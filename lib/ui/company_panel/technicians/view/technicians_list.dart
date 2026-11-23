@@ -3,9 +3,11 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/company_panel/technicians/view/create_update_technicians.dart';
 import 'package:raiser_amc/ui/company_panel/technicians/widget/technicaians_card_widget.dart';
 import 'package:sizer/sizer.dart';
 
@@ -99,6 +101,18 @@ class _TechniciansListState extends State<TechniciansList> {
       backgroundColor: AppColors.background,
       key: _scaffoldKey,
       drawer: CustomSideDrawer(activeMenuId: 'technicians'),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: CustomButton(
+        text: 'Add Technicians',
+        icon: Icons.add_rounded,
+        iconAtStart: true,
+        width: 50.w,
+        height: 5.6.h,
+        fontSize: 14.5.sp,
+        onPressed: () {
+          Get.to(() => CreateUpdateTechnicians());
+        },
+      ),
       body: Stack(
         children: [
           Column(
@@ -176,7 +190,6 @@ class _TechniciansListState extends State<TechniciansList> {
                         children: [
                           Row(
                             children: [
-
                               Expanded(
                                 child: _buildHorizontalStatCard(
                                   count: '2',
@@ -189,7 +202,6 @@ class _TechniciansListState extends State<TechniciansList> {
                               ),
 
                               SizedBox(width: 3.5.w),
-
 
                               Expanded(
                                 child: _buildHorizontalStatCard(
@@ -208,7 +220,6 @@ class _TechniciansListState extends State<TechniciansList> {
 
                           Row(
                             children: [
-
                               Expanded(
                                 child: _buildHorizontalStatCard(
                                   count: '3',
@@ -287,8 +298,9 @@ class _TechniciansListState extends State<TechniciansList> {
                                   area: technician['area'] ?? '',
                                   isVerified:
                                       technician['documentStatus'] ==
-                                          'Verified Docs',
-                                  totalVisits: (technician['done'] ?? 0) +
+                                      'Verified Docs',
+                                  totalVisits:
+                                      (technician['done'] ?? 0) +
                                       (technician['pending'] ?? 0) +
                                       (technician['active'] ?? 0),
                                   completedVisits: technician['done'] ?? 0,
@@ -306,11 +318,13 @@ class _TechniciansListState extends State<TechniciansList> {
                                       yesButtonText: "Yes, Block",
                                       noButtonText: "Cancel",
                                       onYes: () {
-                                        // Block API
+
                                       },
                                     );
                                   },
-                                  onEditTap: () {},
+                                  onEditTap: () {
+                                    Get.to(() => CreateUpdateTechnicians(isEdite: true,));
+                                  },
                                   onDeleteTap: () {
                                     showCustomDialog(
                                       title: "Delete Technicians",

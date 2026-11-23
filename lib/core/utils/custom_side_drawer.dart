@@ -323,7 +323,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                                     child: Text(
                                       'Grewox Infotech',
                                       style: TextStyle(
-                                        fontSize: 14.sp,
+                                        fontSize: 15.sp,
                                         fontFamily: AppFonts.bold,
                                         color: AppColors.textPrimary,
                                       ),
@@ -337,13 +337,13 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFDBEAFE),
+                                      color: AppColors.primarySurface,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
                                       'Admin',
                                       style: TextStyle(
-                                        fontSize: 10.5.sp,
+                                        fontSize: 13.sp,
                                         fontFamily: AppFonts.bold,
                                         color: AppColors.primary,
                                       ),
@@ -355,7 +355,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                               Text(
                                 'grewoxinfotech@gmail.com',
                                 style: TextStyle(
-                                  fontSize: 12.sp,
+                                  fontSize: 13.sp,
                                   fontFamily: AppFonts.regular,
                                   color: AppColors.textMuted,
                                 ),
@@ -388,7 +388,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: const BoxDecoration(
+                          decoration:  BoxDecoration(
                             color: AppColors.success,
                             shape: BoxShape.circle,
                           ),
@@ -432,7 +432,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
           ),
 
           Divider(height: 1, color: AppColors.divider),
-          SizedBox(height: 2.h),
+
 
           Expanded(
             child: ListView.builder(
@@ -457,7 +457,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.primarySurface
+                              ? AppColors.primary
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: isSelected
@@ -475,7 +475,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                             Icon(
                               item['icon'] as IconData,
                               color: isSelected
-                                  ? AppColors.primary
+                                  ? AppColors.white
                                   : AppColors.iconMuted,
                               size: 2.5.h,
                             ),
@@ -489,7 +489,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                                       ? AppFonts.bold
                                       : AppFonts.medium,
                                   color: isSelected
-                                      ? AppColors.primary
+                                      ? AppColors.white
                                       : AppColors.textSecondary,
                                 ),
                               ),
@@ -499,7 +499,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                                 width: 4.5,
                                 height: 18,
                                 decoration: BoxDecoration(
-                                  color: AppColors.primary,
+                                  color: AppColors.white,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -515,9 +515,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
 
           Divider(height: 1, color: AppColors.divider),
 
-          // ==========================================
-          // 3. BOTTOM LOGOUT AREA (WITH DIALOG)
-          // ==========================================
+
           SafeArea(
             top: false,
             child: Padding(
