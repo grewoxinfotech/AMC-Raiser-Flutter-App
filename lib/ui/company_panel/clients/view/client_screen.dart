@@ -116,6 +116,7 @@ class _ClientScreenState extends State<ClientScreen> {
                   _scaffoldKey.currentState?.openDrawer();
                 },
               ).paddingSymmetric(horizontal: 4.w),
+              SizedBox(height: 2.h,),
               CustomTextField(
                 label: '',
                 hintText: 'Enter client name...',

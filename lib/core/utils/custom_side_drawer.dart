@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
+import 'package:raiser_amc/ui/company_panel/amc_contracts/view/amc_contracts_list.dart';
 import 'package:raiser_amc/ui/company_panel/clients/view/client_screen.dart';
 import 'package:raiser_amc/ui/company_panel/equipment/view/equipment_list.dart';
 import 'package:raiser_amc/ui/company_panel/home_screen/view/company_home_screen.dart';
@@ -91,7 +92,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
         Get.back();
         break;
       case 'amc_contracts':
-        // _closeAndGo(() => Get.to(() => const AmcContractsScreen()));
+        _closeAndGo(() => Get.to(() =>  AmcContractsList()));
         Get.back();
         break;
       case 'service_visits':

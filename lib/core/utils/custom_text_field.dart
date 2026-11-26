@@ -54,6 +54,19 @@ class _CustomTextFieldState extends State<CustomTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMultiline =
+        !_obscureText &&
+            ((widget.maxLines != null && widget.maxLines! > 1) ||
+                (widget.minLines != null && widget.minLines! > 1));
+
+    final int? effectiveMinLines = _obscureText
+        ? 1
+        : (widget.minLines ?? (widget.maxLines != null && widget.maxLines! > 1 ? widget.maxLines : 1));
+
+    final int? effectiveMaxLines = _obscureText
+        ? 1
+        : (widget.maxLines ?? (widget.minLines != null && widget.minLines! > 1 ? widget.minLines : 1));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -69,71 +82,98 @@ class _CustomTextFieldState extends State<CustomTextField> {
           SizedBox(height: 1.h),
         ],
 
-        SizedBox(height: 1.h),
-
         TextFormField(
           controller: widget.controller,
-          keyboardType: widget.inputType,
+
+          keyboardType: isMultiline
+              ? TextInputType.multiline
+              : widget.inputType,
+
+          textInputAction: isMultiline
+              ? TextInputAction.newline
+              : TextInputAction.done,
+
           obscureText: _obscureText,
+
           onChanged: widget.onChanged,
           validator: widget.validator,
           onTap: widget.onTap,
           readOnly: widget.isReadOnly,
           maxLength: widget.maxLength,
-          maxLines: _obscureText ? 1 : (widget.maxLines ?? 1),
-          minLines: _obscureText ? 1 : (widget.minLines ?? 1),
+
+          maxLines: effectiveMaxLines,
+          minLines: effectiveMinLines,
+
+          textAlignVertical: isMultiline
+              ? TextAlignVertical.top
+              : TextAlignVertical.center,
 
           style: TextStyle(
             fontSize: 14.sp,
             color: AppColors.textPrimary,
             fontFamily: AppFonts.regular,
           ),
+
           decoration: InputDecoration(
+            alignLabelWithHint: isMultiline,
             hintText: widget.hintText,
+
             hintStyle: TextStyle(
               fontSize: 14.sp,
               color: AppColors.textSecondary,
               fontFamily: AppFonts.semiBold,
             ),
 
+            prefixIcon: isMultiline
+                ? Container(
+                    alignment: Alignment.topCenter,
+                    width: 12.w,
+                    padding: EdgeInsets.only(top: 1.4.h),
+                    child: Icon(
+                      widget.prefixIcon,
+                      color: AppColors.primary,
+                      size: 20.sp,
+                    ),
+                  )
+                : Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3.w),
+                    child: Icon(
+                      widget.prefixIcon,
+                      color: AppColors.primary,
+                      size: 20.sp,
+                    ),
+                  ),
 
-            prefixIcon: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 3.w),
-              child: Icon(
-                widget.prefixIcon,
-                color: AppColors.primary,
-                size: 20.sp,
-              ),
-            ),
             prefixIconConstraints: BoxConstraints(
               minWidth: 12.w,
             ),
 
             suffixIcon: widget.isPassword
                 ? IconButton(
-              icon: Icon(
-                _obscureText ? Icons.visibility_off : Icons.visibility,
-                size: 18.sp,
-                color: AppColors.textPrimary,
-              ),
-              onPressed: () {
-                setState(() {
-                  _obscureText = !_obscureText;
-                });
-              },
-            )
+                    icon: Icon(
+                      _obscureText
+                          ? Icons.visibility_off
+                          : Icons.visibility,
+                      size: 18.sp,
+                      color: AppColors.textPrimary,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscureText = !_obscureText;
+                      });
+                    },
+                  )
                 : (widget.isFilter
-                ? IconButton(
-              icon: Icon(
-                Icons.filter_list,
-                size: 18.sp,
-                color: AppColors.primary,
-              ),
-              onPressed: widget.onFilterChange,
-            )
-                : null),
+                    ? IconButton(
+                        icon: Icon(
+                          Icons.filter_list,
+                          size: 18.sp,
+                          color: AppColors.primary,
+                        ),
+                        onPressed: widget.onFilterChange,
+                      )
+                    : null),
 
-            // ફિગ્મા જેવો ક્લીન વ્હાઇટ લુક આપવા માટે
             filled: true,
             fillColor: Colors.white,
 
@@ -142,26 +182,44 @@ class _CustomTextFieldState extends State<CustomTextField> {
               vertical: 1.6.h,
             ),
 
-            // બધી બોર્ડરને OutlineInputBorder થી પ્રોપર શેપ આપ્યો
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+              borderSide: BorderSide(
+                color: Colors.grey.shade300,
+                width: 1,
+              ),
             ),
+
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+              borderSide: BorderSide(
+                color: Colors.grey.shade300,
+                width: 1,
+              ),
             ),
+
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
+              ),
             ),
+
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red, width: 1),
+              borderSide: const BorderSide(
+                color: Colors.red,
+                width: 1,
+              ),
             ),
+
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red, width: 1.5),
+              borderSide: const BorderSide(
+                color: Colors.red,
+                width: 1.5,
+              ),
             ),
           ),
         ),

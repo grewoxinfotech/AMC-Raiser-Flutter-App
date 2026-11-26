@@ -588,7 +588,7 @@ class _UpdateClientsScreenState extends State<UpdateClientsScreen> {
                                 controller: notesController,
                                 prefixIcon: Icons.note_add,
                                 minLines: 3,
-                                maxLines: 3,
+                                maxLines: 5,
                               ),
                             ],
                           ),

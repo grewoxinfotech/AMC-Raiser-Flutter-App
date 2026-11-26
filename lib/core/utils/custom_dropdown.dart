@@ -465,9 +465,7 @@ class _CustomDropdownState<T> extends State<CustomDropdown<T>> {
                       if (hasPrefixIcon) ...[
                         Icon(
                           widget.prefixIcon,
-                          color: _isOpen
-                              ? AppColors.primary
-                              : AppColors.iconSecondary,
+                          color: AppColors.primary,
                           size: 19.sp,
                         ),
                         SizedBox(width: 2.5.w),

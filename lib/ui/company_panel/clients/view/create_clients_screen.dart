@@ -554,7 +554,7 @@ class _CreateClientsScreenState extends State<CreateClientsScreen> {
                                     ),
                                   ),
                                   Container(
-                                    padding: EdgeInsets.symmetric(
+                                    padding: const EdgeInsets.symmetric(
                                       horizontal: 10,
                                       vertical: 4,
                                     ),
@@ -573,22 +573,25 @@ class _CreateClientsScreenState extends State<CreateClientsScreen> {
                                   ),
                                 ],
                               ),
+
                               SizedBox(height: 1.6.h),
+
                               Divider(
                                 height: 1,
                                 thickness: 1,
                                 color: AppColors.borderLight,
                               ),
+
                               SizedBox(height: 1.8.h),
+
                               CustomTextField(
-                                label:
-                                    'Notes & Special Instructions (Optional)',
+                                label: 'Notes & Special Instructions (Optional)',
                                 hintText:
-                                    'e.g. Visiting hours (10 AM to 6 PM), gate pass required, keys with reception/security...',
+                                'e.g. Visiting hours (10 AM to 6 PM), gate pass required, keys with reception/security...',
                                 controller: notesController,
                                 prefixIcon: Icons.note_add,
                                 minLines: 3,
-                                maxLines: 3,
+                                maxLines: 5,
                               ),
                             ],
                           ),
