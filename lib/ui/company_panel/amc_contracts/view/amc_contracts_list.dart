@@ -7,7 +7,9 @@ import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/company_panel/amc_contracts/view/create_update_amc_contracts.dart';
 import 'package:raiser_amc/ui/company_panel/amc_contracts/widget/amc_contracts_card_widget.dart';
+import 'package:raiser_amc/ui/company_panel/equipment/widgets/equipment_type_bottom_sheet.dart';
 import 'package:sizer/sizer.dart';
 
 class AmcContractsList extends StatefulWidget {
@@ -99,6 +101,17 @@ class _AmcContractsListState extends State<AmcContractsList> {
       backgroundColor: AppColors.background,
       key: _scaffoldKey,
       drawer: CustomSideDrawer(activeMenuId: 'amc_contracts'),
+      floatingActionButton: CustomButton(
+        text: 'Add AMC Contracts',
+        icon: Icons.add_rounded,
+        iconAtStart: true,
+        width: 50.w,
+        height: 5.6.h,
+        fontSize: 14.5.sp,
+        onPressed: () {
+          Get.to(()=> CreateUpdateAmcContracts(isEdit: false,));
+        },
+      ),
       body: Stack(
         children: [
           Column(
@@ -211,7 +224,7 @@ class _AmcContractsListState extends State<AmcContractsList> {
                         // View action
                       },
                       onEditTap: () {
-                        // Edit action
+                        Get.to(()=> CreateUpdateAmcContracts(isEdit: true,));
                       },
                       onDeleteTap: () {
                         // Delete action

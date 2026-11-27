@@ -5,6 +5,7 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/ui/company_panel/amc_contracts/view/create_update_amc_contracts.dart';
 import 'package:raiser_amc/ui/company_panel/company_profile/view/comapny_%20security_profile.dart';
 import 'package:raiser_amc/ui/company_panel/company_profile/view/company_profile.dart';
 import 'package:raiser_amc/ui/company_panel/company_profile/view/personal_information.dart';
@@ -87,7 +88,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                 isBack: false,
                 isMenu: true,
                 isRightMenu: false,
-
+                showProfile: true,
                 onMenuTap: () {
                   _scaffoldKey.currentState?.openDrawer();
                 },
@@ -205,8 +206,8 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                             ),
 
                             // Top highlight
-                            const BoxShadow(
-                              color: Colors.white,
+                             BoxShadow(
+                              color: AppColors.white,
                               blurRadius: 4,
                               offset: Offset(-2, -2),
                             ),
@@ -319,7 +320,9 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                               child: CustomButton(
                                 text: 'New AMC Contract',
                                 width: 20.w,
-                                onPressed: () {},
+                                onPressed: () {
+                                  Get.to(()=>CreateUpdateAmcContracts());
+                                },
                                 fontSize: 15.sp,
                               ),
                             ),

@@ -5,8 +5,12 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/ui/company_panel/amc_contracts/view/amc_contracts_list.dart';
 import 'package:raiser_amc/ui/company_panel/clients/view/client_screen.dart';
+import 'package:raiser_amc/ui/company_panel/complaints/view/complaints_list.dart';
 import 'package:raiser_amc/ui/company_panel/equipment/view/equipment_list.dart';
 import 'package:raiser_amc/ui/company_panel/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/company_panel/invoices/view/invoice_list.dart';
+import 'package:raiser_amc/ui/company_panel/payment/view/payment_list.dart';
+import 'package:raiser_amc/ui/company_panel/service_visits/view/service_visits_list.dart';
 import 'package:raiser_amc/ui/company_panel/subscriptions/view/subscriptions.dart';
 import 'package:raiser_amc/ui/company_panel/technicians/view/technicians_list.dart';
 import 'package:sizer/sizer.dart';
@@ -96,19 +100,19 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
         Get.back();
         break;
       case 'service_visits':
-        // _closeAndGo(() => Get.to(() => const ServiceVisitsScreen()));
+        _closeAndGo(() => Get.to(() => const ServiceVisitsList()));
         Get.back();
         break;
       case 'complaints':
-        // _closeAndGo(() => Get.to(() => const ComplaintsScreen()));
+        _closeAndGo(() => Get.to(() => const ComplaintsList()));
         Get.back();
         break;
       case 'invoices':
-        // _closeAndGo(() => Get.to(() => const InvoicesScreen()));
+        _closeAndGo(() => Get.to(() => const InvoiceList()));
         Get.back();
         break;
       case 'payments':
-        // _closeAndGo(() => Get.to(() => const PaymentsScreen()));
+        _closeAndGo(() => Get.to(() => const PaymentList()));
         Get.back();
         break;
     }

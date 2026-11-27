@@ -422,7 +422,7 @@ class _CustomDropdownState<T> extends State<CustomDropdown<T>> {
                   color: AppColors.textPrimary,
                 ),
               ),
-              SizedBox(height: 2.h),
+              SizedBox(height: 1.h),
             ],
 
             // IMPORTANT: GlobalKey attached here.
