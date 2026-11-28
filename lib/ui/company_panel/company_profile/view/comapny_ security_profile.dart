@@ -4,6 +4,7 @@ import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
+import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/ui/company_panel/company_profile/view/change_password.dart';
 import 'package:sizer/sizer.dart';
 
@@ -15,16 +16,27 @@ class CompanySecurityProfile extends StatefulWidget {
 }
 
 class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      key: _scaffoldKey,
+      drawer: CustomSideDrawer(activeMenuId: 'profiles'),
       body: Stack(
         children: [
           Column(
             children: [
               SizedBox(height: 6.h),
-              CustomAppBar(title: 'Security', isBack: true, isRightMenu: true),
+              CustomAppBar(
+                title: 'Security',
+                isBack: true,
+                isRightMenu: true,
+                onMenuTap: () {
+                  _scaffoldKey.currentState?.openDrawer();
+                },
+              ),
 
               SizedBox(height: 2.h),
               Expanded(
@@ -150,7 +162,7 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                               child: CustomButton(
                                 text: 'Change Password',
                                 onPressed: () {
-                                  Get.to(()=>  ChangePassword());
+                                  Get.to(() => ChangePassword());
                                 },
                                 width: 50.w,
                                 height: 6.h,
@@ -195,7 +207,6 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                           ),
 
                           SizedBox(height: 1.8.h),
-
 
                           Container(
                             width: double.infinity,
@@ -423,12 +434,11 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                         ],
                       ),
 
-                      SizedBox(height: 2.h,),
+                      SizedBox(height: 2.h),
 
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-
                           Row(
                             children: [
                               Container(
@@ -454,7 +464,6 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
 
                           SizedBox(height: 1.8.h),
 
-
                           Container(
                             width: double.infinity,
                             decoration: BoxDecoration(
@@ -465,7 +474,6 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                                 width: 1.2,
                               ),
                               boxShadow: [
-
                                 BoxShadow(
                                   color: AppColors.black.withOpacity(0.08),
                                   offset: const Offset(0, 8),
@@ -489,21 +497,25 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                             ),
                             child: Column(
                               children: [
-
                                 Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 4.w,
+                                    vertical: 2.h,
+                                  ),
                                   child: Row(
                                     children: [
-
                                       Container(
                                         width: 44,
                                         height: 44,
                                         decoration: BoxDecoration(
                                           color: AppColors.primary,
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: AppColors.primary.withOpacity(0.08),
+                                              color: AppColors.primary
+                                                  .withOpacity(0.08),
                                               offset: const Offset(0, 3),
                                               blurRadius: 6,
                                             ),
@@ -520,7 +532,8 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
 
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'ACCOUNT ROLE',
@@ -540,13 +553,14 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                                                     style: TextStyle(
                                                       fontSize: 15.sp,
                                                       fontFamily: AppFonts.bold,
-                                                      color: AppColors.textPrimary,
+                                                      color:
+                                                          AppColors.textPrimary,
                                                     ),
-                                                    overflow: TextOverflow.ellipsis,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
                                                   ),
                                                 ),
                                                 SizedBox(width: 2.w),
-
                                               ],
                                             ),
                                           ],
@@ -563,9 +577,11 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                                   color: AppColors.divider,
                                 ),
 
-
                                 Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 4.w,
+                                    vertical: 2.h,
+                                  ),
                                   child: Row(
                                     children: [
                                       // Key Icon Box[cite: 13]
@@ -574,10 +590,13 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                                         height: 44,
                                         decoration: BoxDecoration(
                                           color: AppColors.primary,
-                                          borderRadius: BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: AppColors.primary.withOpacity(0.08),
+                                              color: AppColors.primary
+                                                  .withOpacity(0.08),
                                               offset: const Offset(0, 3),
                                               blurRadius: 6,
                                             ),
@@ -594,7 +613,8 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                                       // Label & Standard Access Value[cite: 13]
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'PERMISSION LEVEL',
@@ -605,7 +625,7 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                                                 letterSpacing: 0.5,
                                               ),
                                             ),
-                                             SizedBox(height: 0.5.h),
+                                            SizedBox(height: 0.5.h),
                                             Text(
                                               'Standard Access',
                                               style: TextStyle(

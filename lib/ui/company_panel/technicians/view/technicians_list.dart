@@ -3,11 +3,13 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
 import 'package:raiser_amc/ui/company_panel/technicians/view/create_update_technicians.dart';
+import 'package:raiser_amc/ui/company_panel/technicians/view/technicians_details.dart';
 import 'package:raiser_amc/ui/company_panel/technicians/widget/technicaians_card_widget.dart';
 import 'package:sizer/sizer.dart';
 
@@ -102,6 +104,7 @@ class _TechniciansListState extends State<TechniciansList> {
       key: _scaffoldKey,
       drawer: CustomSideDrawer(activeMenuId: 'technicians'),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      bottomNavigationBar: const CustomBottomBar(selected: 4),
       floatingActionButton: CustomButton(
         text: 'Add Technicians',
         icon: Icons.add_rounded,
@@ -307,7 +310,9 @@ class _TechniciansListState extends State<TechniciansList> {
                                   pendingVisits: technician['pending'] ?? 0,
                                   activeVisits: technician['active'] ?? 0,
                                   onMapTap: () {},
-                                  onViewTap: () {},
+                                  onViewTap: () {
+                                    Get.to(() => TechniciansDetails());
+                                  },
                                   onBlockTap: () {
                                     showCustomDialog(
                                       title: "Block Technician",
@@ -317,13 +322,15 @@ class _TechniciansListState extends State<TechniciansList> {
                                       isSuccess: false,
                                       yesButtonText: "Yes, Block",
                                       noButtonText: "Cancel",
-                                      onYes: () {
-
-                                      },
+                                      onYes: () {},
                                     );
                                   },
                                   onEditTap: () {
-                                    Get.to(() => CreateUpdateTechnicians(isEdite: true,));
+                                    Get.to(
+                                      () => CreateUpdateTechnicians(
+                                        isEdite: true,
+                                      ),
+                                    );
                                   },
                                   onDeleteTap: () {
                                     showCustomDialog(

@@ -6,6 +6,7 @@ import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
+import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/ui/company_panel/company_profile/view/edit_company_details.dart';
 import 'package:raiser_amc/ui/company_panel/company_profile/view/edit_personal_information.dart';
 import 'package:sizer/sizer.dart';
@@ -18,10 +19,13 @@ class CompanyProfile extends StatefulWidget {
 }
 
 class _CompanyProfileState extends State<CompanyProfile> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      key: _scaffoldKey,
+      drawer: CustomSideDrawer(activeMenuId: 'Profiles',),
       body: Stack(
         children: [
           Column(
@@ -32,6 +36,9 @@ class _CompanyProfileState extends State<CompanyProfile> {
                 title: 'Company Profile',
                 isBack: true,
                 isRightMenu: true,
+                onMenuTap: (){
+                  _scaffoldKey.currentState?.openDrawer();
+                },
               ).paddingSymmetric(horizontal: 4.w),
               SizedBox(height: 2.h),
 

@@ -5,7 +5,9 @@ import 'package:get/get_utils/get_utils.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
+import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/ui/company_panel/company_profile/view/edit_personal_information.dart';
 import 'package:sizer/sizer.dart';
@@ -18,10 +20,14 @@ class PersonalInformation extends StatefulWidget {
 }
 
 class _PersonalInformationState extends State<PersonalInformation> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      key: _scaffoldKey,
+      drawer: CustomSideDrawer(activeMenuId: 'profiles',),
+      bottomNavigationBar: const CustomBottomBar(selected: -6),
       body: Stack(
         children: [
           Column(
@@ -31,6 +37,9 @@ class _PersonalInformationState extends State<PersonalInformation> {
                 title: "Personal Information",
                 isBack: true,
                 isRightMenu: true,
+                onMenuTap: (){
+                  _scaffoldKey.currentState?.openDrawer();
+                },
               ).paddingSymmetric(horizontal: 4.w),
 
               SizedBox(height: 2.h),

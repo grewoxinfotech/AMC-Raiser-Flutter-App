@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/ui/company_panel/amc_contracts/view/create_update_amc_contracts.dart';
@@ -76,6 +77,9 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
       key: _scaffoldKey,
       drawer:  CustomSideDrawer(activeMenuId: 'dashboard'),
       backgroundColor: AppColors.background,
+      bottomNavigationBar:  CustomBottomBar(
+        selected: 0,
+      ),
       body: Stack(
         children: [
           Column(
@@ -1444,7 +1448,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                             ),
                           ),
 
-                          SizedBox(height: 5.h),
+
                         ],
                       ),
                     ],

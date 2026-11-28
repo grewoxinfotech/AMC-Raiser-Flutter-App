@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
@@ -112,7 +113,7 @@ class _PaymentListState extends State<PaymentList> {
       drawer: CustomSideDrawer(activeMenuId: 'payments'),
       floatingActionButtonLocation:
       FloatingActionButtonLocation.endFloat,
-
+      bottomNavigationBar: const CustomBottomBar(selected: -5),
       floatingActionButton: CustomButton(
         text: 'Record Payments',
         icon: Icons.add_rounded,
@@ -120,6 +121,7 @@ class _PaymentListState extends State<PaymentList> {
         width: 50.w,
         height: 5.6.h,
         fontSize: 14.5.sp,
+
         onPressed: () {
           Get.to(()=>CreateRecordClientPayment());
         },

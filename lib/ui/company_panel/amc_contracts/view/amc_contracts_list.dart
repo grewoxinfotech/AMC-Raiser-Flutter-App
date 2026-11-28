@@ -3,10 +3,12 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/company_panel/amc_contracts/view/amc_contracts_details.dart';
 import 'package:raiser_amc/ui/company_panel/amc_contracts/view/create_update_amc_contracts.dart';
 import 'package:raiser_amc/ui/company_panel/amc_contracts/widget/amc_contracts_card_widget.dart';
 import 'package:raiser_amc/ui/company_panel/equipment/widgets/equipment_type_bottom_sheet.dart';
@@ -101,8 +103,11 @@ class _AmcContractsListState extends State<AmcContractsList> {
       backgroundColor: AppColors.background,
       key: _scaffoldKey,
       drawer: CustomSideDrawer(activeMenuId: 'amc_contracts'),
+      bottomNavigationBar: const CustomBottomBar(
+        selected: 3,
+      ),
       floatingActionButton: CustomButton(
-        text: 'Add AMC Contracts',
+        text: 'Add AMC',
         icon: Icons.add_rounded,
         iconAtStart: true,
         width: 50.w,
@@ -221,7 +226,7 @@ class _AmcContractsListState extends State<AmcContractsList> {
                         // Call action
                       },
                       onViewTap: () {
-                        // View action
+                        Get.to(()=>AmcContractsDetails());
                       },
                       onEditTap: () {
                         Get.to(()=> CreateUpdateAmcContracts(isEdit: true,));

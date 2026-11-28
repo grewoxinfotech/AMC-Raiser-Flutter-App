@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
@@ -178,6 +179,9 @@ class _EquipmentListState extends State<EquipmentList> {
       key: _scaffoldKey,
       drawer: CustomSideDrawer(activeMenuId: 'equipment'),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      bottomNavigationBar: const CustomBottomBar(
+        selected: 2,
+      ),
       floatingActionButton: CustomButton(
         text: 'Add Equipment',
         icon: Icons.add_rounded,

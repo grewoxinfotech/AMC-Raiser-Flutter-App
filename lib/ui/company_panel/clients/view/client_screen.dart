@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
@@ -101,6 +102,9 @@ class _ClientScreenState extends State<ClientScreen> {
         onPressed: () {
           Get.to(()=> CreateClientsScreen());
         },
+      ),
+      bottomNavigationBar: const CustomBottomBar(
+        selected: 1,
       ),
       body: Stack(
         children: [

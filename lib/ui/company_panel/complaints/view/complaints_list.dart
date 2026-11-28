@@ -5,6 +5,7 @@ import 'package:get/get_utils/get_utils.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
@@ -228,6 +229,7 @@ class _ComplaintsListState extends State<ComplaintsList> {
         activeMenuId: 'complaints',
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      bottomNavigationBar: const CustomBottomBar(selected: -3),
       floatingActionButton: CustomButton(
         text: 'Add Complaints',
         icon: Icons.add_rounded,

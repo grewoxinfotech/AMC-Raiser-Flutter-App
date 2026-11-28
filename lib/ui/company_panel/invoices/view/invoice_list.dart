@@ -5,6 +5,7 @@ import 'package:get/get_utils/get_utils.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
@@ -104,7 +105,7 @@ class _InvoiceListState extends State<InvoiceList> {
       drawer: CustomSideDrawer(
         activeMenuId: 'invoices',
       ),
-
+      bottomNavigationBar: const CustomBottomBar(selected: -4),
       floatingActionButtonLocation:
       FloatingActionButtonLocation.endFloat,
 

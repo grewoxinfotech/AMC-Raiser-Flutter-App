@@ -3,6 +3,7 @@ import 'package:get/get_utils/get_utils.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:sizer/sizer.dart';
@@ -24,6 +25,7 @@ class _SubscriptionsState extends State<Subscriptions> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomSideDrawer(activeMenuId: 'subscriptions'),
+      bottomNavigationBar: const CustomBottomBar(selected: -1),
       body: Stack(
         children: [
           Column(
