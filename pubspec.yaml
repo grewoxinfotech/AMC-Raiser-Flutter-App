@@ -41,8 +41,8 @@ dependencies:
   cached_network_image:
   flutter_secure_storage:
   swipe_card_animation:
-  image_picker:
-
+  image_picker: ^1.2.4
+  firebase_core:
 
 dev_dependencies:
   flutter_test:

@@ -2,16 +2,16 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:raiser_amc/ui/company_panel/technicians/view/technicians_list.dart';
+import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_list.dart';
+import 'package:raiser_amc/ui/clients/view/client_screen.dart';
+import 'package:raiser_amc/ui/equipment/view/equipment_list.dart';
+import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/technicians/view/technicians_list.dart';
 import 'package:sizer/sizer.dart';
 
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 
-import 'package:raiser_amc/ui/company_panel/home_screen/view/company_home_screen.dart';
-import 'package:raiser_amc/ui/company_panel/clients/view/client_screen.dart';
-import 'package:raiser_amc/ui/company_panel/equipment/view/equipment_list.dart';
-import 'package:raiser_amc/ui/company_panel/amc_contracts/view/amc_contracts_list.dart';
 
 class CustomBottomBar extends StatefulWidget {
   final int selected;

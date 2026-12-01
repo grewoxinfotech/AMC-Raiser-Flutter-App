@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "819701915836",
+    "project_id": "raiser-amc",
+    "storage_bucket": "raiser-amc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:819701915836:android:087f0b0db50bc4e92cf0b9",
+        "android_client_info": {
+          "package_name": "com.raiser.amc"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmHCtmcXyR_7rc-OTesso5Fa_6cxAflJA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

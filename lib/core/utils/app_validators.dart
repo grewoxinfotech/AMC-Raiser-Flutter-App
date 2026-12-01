@@ -16,8 +16,8 @@ class AppValidators {
       return "Password is Required.";
     }
 
-    if (value.trim().length < 8) {
-      return "Password must be at least 8 characters long";
+    if (value.trim().length < 6) {
+      return "Password must be at least 6 characters long";
     }
     return null;
   }

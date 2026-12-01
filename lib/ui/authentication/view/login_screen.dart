@@ -1,16 +1,19 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:raiser_amc/core/utils/app_validators.dart';
-import 'package:raiser_amc/core/utils/custom_button.dart';
-import 'package:raiser_amc/core/utils/custom_snackbar.dart';
-import 'package:raiser_amc/core/utils/custom_text_field.dart';
-import 'package:raiser_amc/ui/authentication/view/register_screen.dart';
-import 'package:raiser_amc/ui/company_panel/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/authentication/view/otp_verify_screen.dart';
 import 'package:sizer/sizer.dart';
 
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+
+import 'package:raiser_amc/core/utils/app_validators.dart';
+import 'package:raiser_amc/core/utils/custom_button.dart';
+import 'package:raiser_amc/core/utils/custom_snackbar.dart';
+import 'package:raiser_amc/core/utils/custom_text_field.dart';
+
+import 'package:raiser_amc/ui/authentication/controller/authentication_controller.dart';
+import 'package:raiser_amc/ui/authentication/view/register_screen.dart';
+import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,13 +23,16 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool isPasswordLogin = true;
 
+  final AuthenticationController loginController =
+      Get.isRegistered<AuthenticationController>()
+      ? Get.find<AuthenticationController>()
+      : Get.put(AuthenticationController());
+
+  bool isPasswordLogin = true;
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController phoneNumberController =
-  TextEditingController();
-
+  final TextEditingController phoneNumberController = TextEditingController();
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
   @override
@@ -37,39 +43,17 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void handleLogin() {
-
-    if (isPasswordLogin) {
-      AppSnackbar.show(
-        title: 'Login',
-        message: 'Login submitted successfully!',
-        isSuccess: true,
-      );
-
-      Get.off(() =>  CompanyHomeScreen());
-
-      // TODO: Integrate Login API here.
-    } else {
-      AppSnackbar.show(
-        title: 'OTP Login',
-        message: 'OTP request submitted successfully!',
-        isSuccess: true,
-      );
-
-
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       resizeToAvoidBottomInset: true,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           Positioned.fill(
             child: Container(
-              decoration:  BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -114,7 +98,6 @@ class _LoginScreenState extends State<LoginScreen> {
                               children: [
                                 SizedBox(height: 3.h),
 
-                                // LOGO
                                 Container(
                                   height: 25.w,
                                   width: 25.w,
@@ -180,15 +163,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                 SizedBox(height: 4.h),
 
-                                // LOGIN FIELDS
                                 AnimatedSize(
                                   duration: const Duration(milliseconds: 350),
                                   curve: Curves.easeInOut,
                                   alignment: Alignment.topCenter,
                                   child: AnimatedSwitcher(
-                                    duration: const Duration(
-                                      milliseconds: 350,
-                                    ),
+                                    duration: const Duration(milliseconds: 350),
                                     switchInCurve: Curves.easeOutCubic,
                                     switchOutCurve: Curves.easeInCubic,
                                     transitionBuilder: (child, animation) {
@@ -201,64 +181,64 @@ class _LoginScreenState extends State<LoginScreen> {
                                         ),
                                       );
                                     },
+
                                     child: isPasswordLogin
                                         ? Column(
-                                      key: const ValueKey('password_mode'),
-                                      children: [
-                                        // EMAIL FIELD
-                                        CustomTextField(
-                                          label: 'Email Address',
-                                          hintText: 'Enter your email',
-                                          inputType:
-                                          TextInputType.emailAddress,
-                                          prefixIcon:
-                                          Icons.email_outlined,
-                                          controller: emailController,
-                                          validator:
-                                          AppValidators.validateEmail,
-                                        ),
+                                            key: const ValueKey(
+                                              'password_mode',
+                                            ),
+                                            children: [
 
-                                        SizedBox(height: 2.5.h),
+                                              CustomTextField(
+                                                label: 'Email Address',
+                                                hintText: 'Enter your email',
+                                                inputType:
+                                                    TextInputType.emailAddress,
+                                                prefixIcon:
+                                                    Icons.email_outlined,
+                                                controller: emailController,
+                                                validator:
+                                                    AppValidators.validateEmail,
+                                              ),
 
-                                        // PASSWORD FIELD
-                                        CustomTextField(
-                                          label: 'Password',
-                                          hintText: 'Enter your password',
-                                          inputType: TextInputType
-                                              .visiblePassword,
-                                          prefixIcon:
-                                          Icons.lock_outline,
-                                          controller: passwordController,
-                                          isPassword: true,
-                                          validator: AppValidators
-                                              .validatePassword,
-                                        ),
-                                      ],
-                                    )
+                                              SizedBox(height: 2.5.h),
+
+                                              CustomTextField(
+                                                label: 'Password',
+                                                hintText: 'Enter your password',
+                                                inputType: TextInputType
+                                                    .visiblePassword,
+                                                prefixIcon: Icons.lock_outline,
+                                                controller: passwordController,
+                                                isPassword: true,
+                                                validator: AppValidators
+                                                    .validatePassword,
+                                              ),
+                                            ],
+                                          )
                                         : Column(
-                                      key: const ValueKey('otp_mode'),
-                                      children: [
-                                        // ONLY MOBILE NUMBER FIELD
-                                        CustomTextField(
-                                          label: 'Mobile Number',
-                                          hintText:
-                                          'Enter your mobile number',
-                                          inputType: TextInputType.phone,
-                                          prefixIcon:
-                                          Icons.phone_android_outlined,
-                                          controller:
-                                          phoneNumberController,
-                                          validator: AppValidators
-                                              .validatePhoneNumber,
-                                        ),
-                                      ],
-                                    ),
+                                            key:  ValueKey('otp_mode'),
+                                            children: [
+
+                                              CustomTextField(
+                                                label: 'Mobile Number',
+                                                hintText:
+                                                    'Enter your mobile number',
+                                                inputType: TextInputType.phone,
+                                                prefixIcon: Icons
+                                                    .phone_android_outlined,
+                                                controller:
+                                                    phoneNumberController,
+                                                validator: AppValidators
+                                                    .validatePhoneNumber,
+                                              ),
+                                            ],
+                                          ),
                                   ),
                                 ),
 
                                 SizedBox(height: 2.5.h),
 
-                                // LOGIN TYPE SWITCH
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -270,10 +250,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
+
                                     GestureDetector(
                                       onTap: () {
+                                        if (loginController.isLoading.value) {
+                                          return;
+                                        }
+
                                         setState(() {
                                           isPasswordLogin = !isPasswordLogin;
+
                                           emailController.clear();
                                           passwordController.clear();
                                           phoneNumberController.clear();
@@ -283,8 +269,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         duration: const Duration(
                                           milliseconds: 250,
                                         ),
-                                        transitionBuilder:
-                                            (child, animation) {
+                                        transitionBuilder: (child, animation) {
                                           return FadeTransition(
                                             opacity: animation,
                                             child: SlideTransition(
@@ -314,7 +299,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                 SizedBox(height: 3.h),
 
-                                // LOGIN BUTTON
                                 CustomButton(
                                   text: isPasswordLogin
                                       ? 'Sign In'
@@ -327,7 +311,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                 SizedBox(height: 5.h),
 
-                                // SIGN UP
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -339,11 +322,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
+
                                     GestureDetector(
                                       onTap: () {
-                                        Get.to(
-                                              () => const RegisterScreen(),
-                                        );
+                                        if (loginController.isLoading.value) {
+                                          return;
+                                        }
+                                        Get.to(() => const RegisterScreen());
                                       },
                                       child: Text(
                                         'Sign up',
@@ -373,4 +358,32 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+
+
+  Future<void> handleLogin() async {
+    if (loginController.isLoading.value) return;
+
+
+    if (isPasswordLogin) {
+      if (!formKey.currentState!.validate()) {
+        return;
+      }
+
+      await loginController.login(
+        email: emailController.text.trim(),
+        password: passwordController.text.trim(),
+      );
+    } else {
+      if (!formKey.currentState!.validate()) {
+        return;
+      }
+
+      final phoneNumber = phoneNumberController.text.trim();
+
+      await loginController.loginOtp(
+        phoneNumber: phoneNumber,
+      );
+    }
+  }
+
 }

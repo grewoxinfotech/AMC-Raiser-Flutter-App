@@ -3,16 +3,18 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
-import 'package:raiser_amc/ui/company_panel/amc_contracts/view/amc_contracts_list.dart';
-import 'package:raiser_amc/ui/company_panel/clients/view/client_screen.dart';
-import 'package:raiser_amc/ui/company_panel/complaints/view/complaints_list.dart';
-import 'package:raiser_amc/ui/company_panel/equipment/view/equipment_list.dart';
-import 'package:raiser_amc/ui/company_panel/home_screen/view/company_home_screen.dart';
-import 'package:raiser_amc/ui/company_panel/invoices/view/invoice_list.dart';
-import 'package:raiser_amc/ui/company_panel/payment/view/payment_list.dart';
-import 'package:raiser_amc/ui/company_panel/service_visits/view/service_visits_list.dart';
-import 'package:raiser_amc/ui/company_panel/subscriptions/view/subscriptions.dart';
-import 'package:raiser_amc/ui/company_panel/technicians/view/technicians_list.dart';
+import 'package:raiser_amc/core/utils/custom_dialog.dart';
+import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_list.dart';
+import 'package:raiser_amc/ui/authentication/controller/authentication_controller.dart';
+import 'package:raiser_amc/ui/clients/view/client_screen.dart';
+import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
+import 'package:raiser_amc/ui/equipment/view/equipment_list.dart';
+import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/invoices/view/invoice_list.dart';
+import 'package:raiser_amc/ui/payment/view/payment_list.dart';
+import 'package:raiser_amc/ui/service_visits/view/service_visits_list.dart';
+import 'package:raiser_amc/ui/subscriptions/view/subscriptions.dart';
+import 'package:raiser_amc/ui/technicians/view/technicians_list.dart';
 import 'package:sizer/sizer.dart';
 
 const List<Map<String, dynamic>> _kAmcDrawerMenu = [
@@ -84,7 +86,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
         Get.back();
         break;
       case 'clients':
-        _closeAndGo(() => Get.to(() =>  ClientScreen()));
+        _closeAndGo(() => Get.to(() => ClientScreen()));
         Get.back();
         break;
       case 'technicians':
@@ -96,7 +98,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
         Get.back();
         break;
       case 'amc_contracts':
-        _closeAndGo(() => Get.to(() =>  AmcContractsList()));
+        _closeAndGo(() => Get.to(() => AmcContractsList()));
         Get.back();
         break;
       case 'service_visits':
@@ -393,7 +395,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                         Container(
                           width: 8,
                           height: 8,
-                          decoration:  BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.success,
                             shape: BoxShape.circle,
                           ),
@@ -437,7 +439,6 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
           ),
 
           Divider(height: 1, color: AppColors.divider),
-
 
           Expanded(
             child: ListView.builder(
@@ -520,7 +521,6 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
 
           Divider(height: 1, color: AppColors.divider),
 
-
           SafeArea(
             top: false,
             child: Padding(
@@ -528,7 +528,25 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: _logout,
+                  onTap: () {
+                    showCustomDialog(
+                      title: 'Logout',
+                      message: 'Are you sure you want to logout?',
+                      yesButtonText: 'Logout',
+                      noButtonText: 'Cancel',
+                      isSuccess: false,
+                      customIcon: Icons.logout_rounded,
+                      onYes: () {
+                        Scaffold.maybeOf(context)?.closeDrawer();
+                        final authController =
+                            Get.isRegistered<AuthenticationController>()
+                            ? Get.find<AuthenticationController>()
+                            : Get.put(AuthenticationController());
+                        authController.logout();
+                      },
+                    );
+                  },
+
                   borderRadius: BorderRadius.circular(2.w),
                   child: Padding(
                     padding: EdgeInsets.symmetric(

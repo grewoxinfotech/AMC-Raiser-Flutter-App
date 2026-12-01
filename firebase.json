@@ -1,0 +1,22 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "raiser-amc",
+          "appId": "1:819701915836:android:087f0b0db50bc4e92cf0b9",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "raiser-amc",
+          "configurations": {
+            "android": "1:819701915836:android:087f0b0db50bc4e92cf0b9",
+            "ios": "1:819701915836:ios:252d2aa8d32111dd2cf0b9"
+          }
+        }
+      }
+    }
+  }
+}

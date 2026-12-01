@@ -6,7 +6,7 @@ import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:sizer/sizer.dart';
 
-void showCustomDialog({
+void showCustomErrorDialog({
   required String title,
   required String message,
   bool isSuccess = false,
