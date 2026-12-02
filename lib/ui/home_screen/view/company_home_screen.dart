@@ -466,7 +466,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                   ),
 
                                   Text(
-                                    'Billed: ₹28,500',
+                                    'Billed: ₹${data?.financials?.totalRevenue ?? '0'}',
                                     style: TextStyle(
                                       fontSize: 14.sp,
                                       fontFamily: AppFonts.medium,
@@ -523,7 +523,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                           SizedBox(height: 0.5.h),
 
                                           Text(
-                                            '₹12,000',
+                                            '₹${data?.financials?.paidRevenue ?? '0'}',
                                             style: TextStyle(
                                               fontSize: 16.sp,
                                               fontFamily: AppFonts.bold,
@@ -533,14 +533,14 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
 
                                           SizedBox(height: 0.5.h),
 
-                                          Text(
-                                            '42.1% collected',
-                                            style: TextStyle(
-                                              fontSize: 12.sp,
-                                              fontFamily: AppFonts.medium,
-                                              color: const Color(0xFF059669),
-                                            ),
-                                          ),
+                                          // Text(
+                                          //   '42.1% collected',
+                                          //   style: TextStyle(
+                                          //     fontSize: 12.sp,
+                                          //     fontFamily: AppFonts.medium,
+                                          //     color: const Color(0xFF059669),
+                                          //   ),
+                                          // ),
                                         ],
                                       ),
                                     ),
@@ -590,7 +590,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                           SizedBox(height: 0.5.h),
 
                                           Text(
-                                            '₹16,500',
+                                            '₹${data?.financials?.pendingRevenue ?? '0'}',
                                             style: TextStyle(
                                               fontSize: 16.sp,
                                               fontFamily: AppFonts.bold,
@@ -600,14 +600,14 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
 
                                           SizedBox(height: 0.5.h),
 
-                                          Text(
-                                            '57.9% balance',
-                                            style: TextStyle(
-                                              fontSize: 12.sp,
-                                              fontFamily: AppFonts.medium,
-                                              color: const Color(0xFFE11D48),
-                                            ),
-                                          ),
+                                          // Text(
+                                          //   '57.9% balance',
+                                          //   style: TextStyle(
+                                          //     fontSize: 12.sp,
+                                          //     fontFamily: AppFonts.medium,
+                                          //     color:  Color(0xFFE11D48),
+                                          //   ),
+                                          // ),
                                         ],
                                       ),
                                     ),
@@ -691,7 +691,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                           borderRadius: BorderRadius.circular(20),
                                         ),
                                         child: Text(
-                                          '2 Total',
+                                          '${data?.amcBreakdown?.totalAMCs??'0'} Total',
                                           style: TextStyle(
                                             fontSize: 14.sp,
                                             fontFamily: AppFonts.medium,
@@ -709,7 +709,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                       Expanded(
                                         child: _overviewItem(
                                           title: 'Active',
-                                          value: '2',
+                                          value: '${data?.amcBreakdown?.activeAMCs??'0'}',
                                           color: AppColors.primary,
                                         ),
                                       ),
@@ -717,7 +717,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                       Expanded(
                                         child: _overviewItem(
                                           title: 'Expired',
-                                          value: '0',
+                                          value: '${data?.amcBreakdown?.expiredAMCs??'0'}',
                                           color: AppColors.textSecondary,
                                         ),
                                       ),
@@ -725,7 +725,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                       Expanded(
                                         child: _overviewItem(
                                           title: 'Cancelled',
-                                          value: '0',
+                                          value: '${data?.amcBreakdown?.cancelledAMCs??'0'}',
                                           color: AppColors.textSecondary,
                                         ),
                                       ),
@@ -836,7 +836,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                           ],
                                         ),
                                         child: Text(
-                                          '3 Total',
+                                          '${data?.complaintBreakdown?.total ?? '0'} Total',
                                           style: TextStyle(
                                             fontSize: 14.sp,
                                             fontFamily: AppFonts.bold,
@@ -861,25 +861,25 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                     children: [
                                       _complaintOverviewItem(
                                         title: 'Open',
-                                        value: '0',
+                                        value: '${data?.complaintBreakdown?.open ?? '0'}',
                                         color: AppColors.danger,
                                         surfaceColor: AppColors.dangerSurface,
                                       ),
                                       _complaintOverviewItem(
                                         title: 'Assigned',
-                                        value: '0',
+                                        value: '${data?.complaintBreakdown?.assigned ?? '0'}',
                                         color: AppColors.info,
                                         surfaceColor: AppColors.infoSurface,
                                       ),
                                       _complaintOverviewItem(
                                         title: 'In Progress',
-                                        value: '0',
+                                        value: '${data?.complaintBreakdown?.inProgress ?? '0'}',
                                         color: AppColors.warning,
                                         surfaceColor: AppColors.warningSurface,
                                       ),
                                       _complaintOverviewItem(
                                         title: 'Resolved',
-                                        value: '3',
+                                        value: '${data?.complaintBreakdown?.resolved ?? '0'}',
                                         color: AppColors.success,
                                         surfaceColor: AppColors.successSurface,
                                         isHighlighted: true,
@@ -1002,237 +1002,266 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
 
                                   SizedBox(height: 1.5.h),
 
+
                                   SizedBox(
                                     height: 21.h,
-                                    child: ListView.separated(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 1.w,
-                                        vertical: 0.5.h,
-                                      ),
-                                      itemCount: recentComplaints.length,
-                                      separatorBuilder: (context, index) =>
-                                          SizedBox(height: 1.2.h),
-                                      itemBuilder: (context, index) {
-                                        final item = recentComplaints[index];
+                                    child: Builder(
+                                      builder: (context) {
+                                        // API thi recent complaints data
+                                        final recentComplaints =
+                                            data?.recentComplaints ?? [];
 
-                                        final status = item['status'] ?? '';
-                                        final priority = item['priority'] ?? '';
-
-                                        final Color statusColor =
-                                        status == 'RESOLVED'
-                                            ? AppColors.success
-                                            : status == 'OPEN'
-                                            ? AppColors.warning
-                                            : status == 'ASSIGNED'
-                                            ? AppColors.primary
-                                            : AppColors.info;
-
-                                        final Color statusSurface =
-                                        status == 'RESOLVED'
-                                            ? AppColors.successSurface
-                                            : status == 'OPEN'
-                                            ? AppColors.warningSurface
-                                            : status == 'ASSIGNED'
-                                            ? AppColors.primarySurface
-                                            : AppColors.infoSurface;
-
-                                        final Color priorityColor =
-                                        priority == 'CRITICAL'
-                                            ? AppColors.danger
-                                            : priority == 'HIGH'
-                                            ? AppColors.warning
-                                            : AppColors.iconSecondary;
-
-                                        final Color prioritySurface =
-                                        priority == 'CRITICAL'
-                                            ? AppColors.dangerSurface
-                                            : priority == 'HIGH'
-                                            ? AppColors.warningSurface
-                                            : AppColors.surfaceSecondary;
-
-                                        return Container(
-                                          width: double.infinity,
-                                          padding: EdgeInsets.all(3.w),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.background,
-                                            // #F8FAFC
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                            border: Border.all(
-                                              color: AppColors.border, // #E2E8F0
-                                              width: 1,
-                                            ),
-                                            boxShadow: [
-                                              // Top-left white highlight for clean raised look
-                                              BoxShadow(
-                                                color: AppColors.white.withValues(
-                                                  alpha: 0.95,
-                                                ),
-                                                blurRadius: 4,
-                                                offset: const Offset(-2, -2),
+                                        if (recentComplaints.isEmpty) {
+                                          return Center(
+                                            child: Text(
+                                              'No recent complaints found',
+                                              style: TextStyle(
+                                                fontSize: 13.sp,
+                                                fontFamily: AppFonts.regular,
+                                                color: AppColors.textSecondary,
                                               ),
-                                              // Bottom-right soft depth shadow
-                                              BoxShadow(
-                                                color: AppColors.textPrimary
-                                                    .withValues(alpha: 0.06),
-                                                blurRadius: 8,
-                                                spreadRadius: 0.5,
-                                                offset: const Offset(0, 3),
-                                              ),
-                                            ],
+                                            ),
+                                          );
+                                        }
+
+                                        return ListView.separated(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 1.w,
+                                            vertical: 0.5.h,
                                           ),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                            children: [
-                                              // TICKET ID + STATUS + PRIORITY + DATE
-                                              Row(
+                                          itemCount: recentComplaints.length,
+                                          separatorBuilder: (context, index) =>
+                                              SizedBox(height: 1.2.h),
+                                          itemBuilder: (context, index) {
+                                            final item = recentComplaints[index];
+
+                                            // API model data
+                                            final String ticketNumber =
+                                                item.ticketNumber ?? '';
+
+                                            final String status =
+                                            (item.status ?? '').toUpperCase();
+
+                                            final String priority =
+                                            (item.priority ?? '').toUpperCase();
+
+                                            final String customerName =
+                                                item.client?.name ?? '';
+
+                                            final String description =
+                                                item.issueDescription ?? '';
+
+                                            final String date = item.createdAt != null
+                                                ? item.createdAt!.split('T').first
+                                                : '';
+
+                                            // Status colors
+                                            final Color statusColor =
+                                            status == 'RESOLVED' ||
+                                                status == 'CLOSED'
+                                                ? AppColors.success
+                                                : status == 'OPEN'
+                                                ? AppColors.warning
+                                                : status == 'ASSIGNED'
+                                                ? AppColors.primary
+                                                : AppColors.info;
+
+                                            final Color statusSurface =
+                                            status == 'RESOLVED' ||
+                                                status == 'CLOSED'
+                                                ? AppColors.successSurface
+                                                : status == 'OPEN'
+                                                ? AppColors.warningSurface
+                                                : status == 'ASSIGNED'
+                                                ? AppColors.primarySurface
+                                                : AppColors.infoSurface;
+
+                                            // Priority colors
+                                            final Color priorityColor =
+                                            priority == 'CRITICAL'
+                                                ? AppColors.danger
+                                                : priority == 'HIGH'
+                                                ? AppColors.warning
+                                                : AppColors.iconSecondary;
+
+                                            final Color prioritySurface =
+                                            priority == 'CRITICAL'
+                                                ? AppColors.dangerSurface
+                                                : priority == 'HIGH'
+                                                ? AppColors.warningSurface
+                                                : AppColors.surfaceSecondary;
+
+                                            return Container(
+                                              width: double.infinity,
+                                              padding: EdgeInsets.all(3.w),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.background,
+                                                borderRadius: BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: AppColors.border,
+                                                  width: 1,
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: AppColors.white.withValues(
+                                                      alpha: 0.95,
+                                                    ),
+                                                    blurRadius: 4,
+                                                    offset: const Offset(-2, -2),
+                                                  ),
+                                                  BoxShadow(
+                                                    color: AppColors.textPrimary.withValues(
+                                                      alpha: 0.06,
+                                                    ),
+                                                    blurRadius: 8,
+                                                    spreadRadius: 0.5,
+                                                    offset: const Offset(0, 3),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                                 children: [
-                                                  Text(
-                                                    item['id'] ?? '',
-                                                    style: TextStyle(
-                                                      fontSize: 14.sp,
-                                                      fontFamily: AppFonts.bold,
-                                                      color:
-                                                      AppColors.textPrimary,
-                                                    ),
-                                                  ),
-
-                                                  SizedBox(width: 1.8.w),
-
-                                                  // Status Badge
-                                                  Container(
-                                                    padding: EdgeInsets.symmetric(
-                                                      horizontal: 2.w,
-                                                      vertical: 0.35.h,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: statusSurface,
-                                                      borderRadius:
-                                                      BorderRadius.circular(
-                                                        5,
-                                                      ),
-                                                      border: Border.all(
-                                                        color: statusColor
-                                                            .withValues(
-                                                          alpha: 0.2,
-                                                        ),
-                                                        width: 0.8,
-                                                      ),
-                                                    ),
-                                                    child: Text(
-                                                      status,
-                                                      style: TextStyle(
-                                                        fontSize: 13.sp,
-                                                        fontFamily: AppFonts.bold,
-                                                        color: statusColor,
-                                                      ),
-                                                    ),
-                                                  ),
-
-                                                  if (priority != 'NORMAL' &&
-                                                      priority.isNotEmpty) ...[
-                                                    SizedBox(width: 1.5.w),
-                                                    // Priority Badge
-                                                    Container(
-                                                      padding:
-                                                      EdgeInsets.symmetric(
-                                                        horizontal: 2.w,
-                                                        vertical: 0.35.h,
-                                                      ),
-                                                      decoration: BoxDecoration(
-                                                        color: prioritySurface,
-                                                        borderRadius:
-                                                        BorderRadius.circular(
-                                                          5,
-                                                        ),
-                                                        border: Border.all(
-                                                          color: priorityColor
-                                                              .withValues(
-                                                            alpha: 0.2,
+                                                  // TICKET ID + STATUS + PRIORITY + DATE
+                                                  Row(
+                                                    children: [
+                                                      Flexible(
+                                                        child: Text(
+                                                          ticketNumber,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 14.sp,
+                                                            fontFamily: AppFonts.bold,
+                                                            color: AppColors.textPrimary,
                                                           ),
-                                                          width: 0.8,
                                                         ),
                                                       ),
-                                                      child: Text(
-                                                        priority,
+
+                                                      SizedBox(width: 1.8.w),
+
+                                                      // Status Badge
+                                                      Container(
+                                                        padding: EdgeInsets.symmetric(
+                                                          horizontal: 2.w,
+                                                          vertical: 0.35.h,
+                                                        ),
+                                                        decoration: BoxDecoration(
+                                                          color: statusSurface,
+                                                          borderRadius:
+                                                          BorderRadius.circular(5),
+                                                          border: Border.all(
+                                                            color: statusColor.withValues(
+                                                              alpha: 0.2,
+                                                            ),
+                                                            width: 0.8,
+                                                          ),
+                                                        ),
+                                                        child: Text(
+                                                          status,
+                                                          style: TextStyle(
+                                                            fontSize: 13.sp,
+                                                            fontFamily: AppFonts.bold,
+                                                            color: statusColor,
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                      if (priority.isNotEmpty &&
+                                                          priority != 'NORMAL') ...[
+                                                        SizedBox(width: 1.5.w),
+
+                                                        // Priority Badge
+                                                        Container(
+                                                          padding: EdgeInsets.symmetric(
+                                                            horizontal: 2.w,
+                                                            vertical: 0.35.h,
+                                                          ),
+                                                          decoration: BoxDecoration(
+                                                            color: prioritySurface,
+                                                            borderRadius:
+                                                            BorderRadius.circular(5),
+                                                            border: Border.all(
+                                                              color: priorityColor.withValues(
+                                                                alpha: 0.2,
+                                                              ),
+                                                              width: 0.8,
+                                                            ),
+                                                          ),
+                                                          child: Text(
+                                                            priority,
+                                                            style: TextStyle(
+                                                              fontSize: 13.sp,
+                                                              fontFamily: AppFonts.bold,
+                                                              color: priorityColor,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+
+                                                      const Spacer(),
+
+                                                      Text(
+                                                        date,
                                                         style: TextStyle(
                                                           fontSize: 13.sp,
-                                                          fontFamily:
-                                                          AppFonts.bold,
-                                                          color: priorityColor,
+                                                          fontFamily: AppFonts.regular,
+                                                          color: AppColors.textPrimary,
                                                         ),
                                                       ),
-                                                    ),
-                                                  ],
+                                                    ],
+                                                  ),
 
-                                                  const Spacer(),
+                                                  SizedBox(height: 0.9.h),
 
-                                                  Text(
-                                                    item['date'] ?? '',
-                                                    style: TextStyle(
-                                                      fontSize: 13.sp,
-                                                      fontFamily:
-                                                      AppFonts.regular,
-                                                      color:
-                                                      AppColors.textPrimary,
+                                                  // CUSTOMER NAME + DESCRIPTION
+                                                  RichText(
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    text: TextSpan(
+                                                      style: TextStyle(
+                                                        fontSize: 9.2.sp,
+                                                        height: 1.35,
+                                                        fontFamily: AppFonts.regular,
+                                                        color: AppColors.textSecondary,
+                                                      ),
+                                                      children: [
+                                                        TextSpan(
+                                                          text: '$customerName • ',
+                                                          style: TextStyle(
+                                                            fontFamily: AppFonts.bold,
+                                                            color: AppColors.textPrimary,
+                                                            fontSize: 14.sp,
+                                                          ),
+                                                        ),
+                                                        TextSpan(
+                                                          text: description,
+                                                          style: TextStyle(
+                                                            fontSize: 13.sp,
+                                                            fontFamily: AppFonts.regular,
+                                                            color: AppColors.textSecondary,
+                                                          ),
+                                                        ),
+                                                      ],
                                                     ),
                                                   ),
                                                 ],
                                               ),
-
-                                              SizedBox(height: 0.9.h),
-
-                                              // CUSTOMER NAME + DESCRIPTION
-                                              RichText(
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                                text: TextSpan(
-                                                  style: TextStyle(
-                                                    fontSize: 9.2.sp,
-                                                    height: 1.35,
-                                                    fontFamily: AppFonts.regular,
-                                                    color:
-                                                    AppColors.textSecondary,
-                                                  ),
-                                                  children: [
-                                                    TextSpan(
-                                                      text:
-                                                      '${item['name'] ?? ''} • ',
-                                                      style: TextStyle(
-                                                        fontFamily: AppFonts.bold,
-                                                        color:
-                                                        AppColors.textPrimary,
-                                                        fontSize: 14.sp,
-                                                      ),
-                                                    ),
-                                                    TextSpan(
-                                                      text:
-                                                      item['description'] ??
-                                                          '',
-                                                      style: TextStyle(
-                                                        fontSize: 13.sp,
-                                                        fontFamily:
-                                                        AppFonts.regular,
-                                                        color: AppColors
-                                                            .textSecondary,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
+                                            );
+                                          },
                                         );
                                       },
                                     ),
                                   ),
+
                                 ],
                               ),
                             ),
 
                             SizedBox(height: 2.h),
+
+
                             Container(
                               width: double.infinity,
                               padding: EdgeInsets.all(3.5.w),
@@ -1244,7 +1273,6 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                   width: 1,
                                 ),
                                 boxShadow: [
-                                  // Soft outer elevation shadow
                                   BoxShadow(
                                     color: AppColors.textPrimary.withValues(
                                       alpha: 0.06,
@@ -1253,7 +1281,6 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                     spreadRadius: 1,
                                     offset: const Offset(0, 6),
                                   ),
-                                  // Crisp close shadow
                                   BoxShadow(
                                     color: AppColors.textPrimary.withValues(
                                       alpha: 0.03,
@@ -1266,7 +1293,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // HEADER: Upcoming Service Visits + View All
+                                  // HEADER
                                   Row(
                                     children: [
                                       Container(
@@ -1274,7 +1301,6 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                         width: 10.w,
                                         decoration: BoxDecoration(
                                           color: AppColors.secondarySurface,
-                                          // #EEF2FF
                                           borderRadius: BorderRadius.circular(8),
                                           border: Border.all(
                                             color: AppColors.secondary.withValues(
@@ -1283,20 +1309,23 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: AppColors.secondary
-                                                  .withValues(alpha: 0.10),
+                                              color: AppColors.secondary.withValues(
+                                                alpha: 0.10,
+                                              ),
                                               blurRadius: 6,
                                               offset: const Offset(0, 2),
                                             ),
                                           ],
                                         ),
                                         child: Icon(
-                                          Icons.calendar_today_rounded,
-                                          color: AppColors.secondary, // #4F46E5
-                                          size: 20.sp,
+                                          Icons.calendar_today_outlined,
+                                          color: AppColors.secondary,
+                                          size: 19.sp,
                                         ),
                                       ),
+
                                       SizedBox(width: 2.5.w),
+
                                       Expanded(
                                         child: Text(
                                           'Upcoming Service Visits',
@@ -1307,9 +1336,10 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                           ),
                                         ),
                                       ),
+
                                       InkWell(
                                         onTap: () {
-                                          Get.to(()=> ServiceVisitsList());
+                                          Get.to(() => ServiceVisitsList());
                                         },
                                         borderRadius: BorderRadius.circular(6),
                                         child: Padding(
@@ -1325,13 +1355,13 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                                 style: TextStyle(
                                                   fontSize: 14.sp,
                                                   fontFamily: AppFonts.bold,
-                                                  color: AppColors.primary,
+                                                  color: AppColors.secondary,
                                                 ),
                                               ),
-                                              SizedBox(width: 0.5.w),
+                                              SizedBox(width: 0.8.w),
                                               Icon(
-                                                Icons.chevron_right_rounded,
-                                                color: AppColors.primary,
+                                                Icons.arrow_forward_rounded,
+                                                color: AppColors.secondary,
                                                 size: 16.sp,
                                               ),
                                             ],
@@ -1343,122 +1373,297 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
 
                                   SizedBox(height: 1.6.h),
 
-                                  // INNER EMPTY STATE CONTAINER WITH BOX SHADOW
-                                  Container(
-                                    width: double.infinity,
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 4.w,
-                                      vertical: 3.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.background, // #F8FAFC
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: AppColors.border, // #E2E8F0
-                                        width: 1.2,
-                                      ),
-                                      boxShadow: [
-                                        // Top-left white highlight
-                                        BoxShadow(
-                                          color: AppColors.white.withValues(
-                                            alpha: 0.95,
+                                  // API DATA
+                                  Builder(
+                                    builder: (context) {
+                                      final upcomingVisits =
+                                          data?.upcomingVisits ?? [];
+
+                                      if (upcomingVisits.isEmpty) {
+                                        return Container(
+                                          width: double.infinity,
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 4.w,
+                                            vertical: 3.h,
                                           ),
-                                          blurRadius: 4,
-                                          offset: const Offset(-2, -2),
-                                        ),
-                                        // Soft inner-card depth shadow
-                                        BoxShadow(
-                                          color: AppColors.textPrimary.withValues(
-                                            alpha: 0.04,
-                                          ),
-                                          blurRadius: 10,
-                                          spreadRadius: 0.5,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        // Circular Calendar Icon Badge
-                                        Container(
-                                          height: 12.w,
-                                          width: 12.w,
                                           decoration: BoxDecoration(
-                                            color: AppColors.primary, // #FFFFFF
-                                            shape: BoxShape.circle,
+                                            color: AppColors.background,
+                                            borderRadius: BorderRadius.circular(14),
                                             border: Border.all(
                                               color: AppColors.border,
-                                              width: 1,
+                                              width: 1.2,
                                             ),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: AppColors.white,
+                                                color: AppColors.white.withValues(
+                                                  alpha: 0.95,
+                                                ),
                                                 blurRadius: 4,
-                                                offset:  Offset(-2, -2),
+                                                offset: const Offset(-2, -2),
                                               ),
                                               BoxShadow(
-                                                color: AppColors.textPrimary
-                                                    .withValues(alpha: 0.06),
-                                                blurRadius: 8,
-                                                offset: const Offset(0, 3),
+                                                color: AppColors.textPrimary.withValues(
+                                                  alpha: 0.04,
+                                                ),
+                                                blurRadius: 10,
+                                                spreadRadius: 0.5,
+                                                offset: const Offset(0, 4),
                                               ),
                                             ],
                                           ),
-                                          child: Icon(
-                                            Icons.calendar_today_outlined,
-                                            color: AppColors.white, // #94A3B8
-                                            size: 20.sp,
-                                          ),
-                                        ),
-
-                                        SizedBox(height: 1.4.h),
-
-                                        // Empty State Message
-                                        Text(
-                                          'No upcoming service visits in the next 7 days.',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 15.sp,
-                                            fontFamily: AppFonts.regular,
-                                            color: AppColors.textSecondary,
-                                          ),
-                                        ),
-
-                                        SizedBox(height: 0.8.h),
-
-                                        // Schedule a visit CTA Link
-                                        InkWell(
-                                          onTap: () {
-                                            // Open schedule visit screen/modal
-                                          },
-                                          borderRadius: BorderRadius.circular(6),
-                                          child: Padding(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: 2.w,
-                                              vertical: 0.4.h,
-                                            ),
-                                            child: Text(
-                                              'Schedule a visit',
-                                              style: TextStyle(
-                                                fontSize: 14.sp,
-                                                fontFamily: AppFonts.bold,
-                                                color: AppColors.primary,
-                                                decoration:
-                                                TextDecoration.underline,
-                                                decorationColor:
-                                                AppColors.primary,
-                                                decorationThickness: 1.5,
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Container(
+                                                height: 12.w,
+                                                width: 12.w,
+                                                decoration: BoxDecoration(
+                                                  color: AppColors.primary,
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: AppColors.border,
+                                                    width: 1,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: AppColors.white,
+                                                      blurRadius: 4,
+                                                      offset: const Offset(-2, -2),
+                                                    ),
+                                                    BoxShadow(
+                                                      color: AppColors.textPrimary.withValues(
+                                                        alpha: 0.06,
+                                                      ),
+                                                      blurRadius: 8,
+                                                      offset: const Offset(0, 3),
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: Icon(
+                                                  Icons.calendar_today_outlined,
+                                                  color: AppColors.white,
+                                                  size: 20.sp,
+                                                ),
                                               ),
-                                            ),
+
+                                              SizedBox(height: 1.4.h),
+
+                                              Text(
+                                                'No upcoming service visits found.',
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                  fontSize: 15.sp,
+                                                  fontFamily: AppFonts.regular,
+                                                  color: AppColors.textSecondary,
+                                                ),
+                                              ),
+
+                                              SizedBox(height: 0.8.h),
+
+                                              InkWell(
+                                                onTap: () {
+                                                  // Schedule visit action
+                                                },
+                                                borderRadius: BorderRadius.circular(6),
+                                                child: Padding(
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal: 2.w,
+                                                    vertical: 0.4.h,
+                                                  ),
+                                                  child: Text(
+                                                    'Schedule a visit',
+                                                    style: TextStyle(
+                                                      fontSize: 14.sp,
+                                                      fontFamily: AppFonts.bold,
+                                                      color: AppColors.primary,
+                                                      decoration: TextDecoration.underline,
+                                                      decorationColor: AppColors.primary,
+                                                      decorationThickness: 1.5,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ),
-                                      ],
-                                    ),
+                                        );
+                                      }
+
+                                      return ListView.separated(
+                                        shrinkWrap: true,
+                                        physics: const NeverScrollableScrollPhysics(),
+                                        padding: EdgeInsets.zero,
+                                        itemCount: upcomingVisits.length,
+                                        separatorBuilder: (context, index) =>
+                                            SizedBox(height: 1.2.h),
+                                        itemBuilder: (context, index) {
+                                          final visit = upcomingVisits[index];
+
+                                          // API model mathi data
+                                          final companyName =
+                                              visit.amc?.client?.name ?? '';
+
+                                          final amcNumber =
+                                              visit.amc?.contractNumber ?? '';
+
+                                          final technicianName =
+                                              visit.technician?.name ?? '';
+
+                                          final visitStatus =
+                                              visit.status ?? '';
+
+                                          // Date formatting
+                                          String formattedDate = '';
+
+                                          if (visit.scheduledDate != null &&
+                                              visit.scheduledDate!.isNotEmpty) {
+                                            final parsedDate = DateTime.tryParse(
+                                              visit.scheduledDate!,
+                                            );
+
+                                            if (parsedDate != null) {
+                                              final date = parsedDate.toLocal();
+
+                                              formattedDate =
+                                              '${date.day.toString().padLeft(2, '0')}/'
+                                                  '${date.month.toString().padLeft(2, '0')}/'
+                                                  '${(date.year % 100).toString().padLeft(2, '0')}';
+                                            }
+                                          }
+
+                                          return Container(
+                                            width: double.infinity,
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 3.8.w,
+                                              vertical: 1.7.h,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.background,
+                                              borderRadius: BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: AppColors.border,
+                                                width: 1.1,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: AppColors.white.withValues(
+                                                    alpha: 0.95,
+                                                  ),
+                                                  blurRadius: 4,
+                                                  offset: const Offset(-2, -2),
+                                                ),
+                                                BoxShadow(
+                                                  color: AppColors.textPrimary.withValues(
+                                                    alpha: 0.04,
+                                                  ),
+                                                  blurRadius: 10,
+                                                  spreadRadius: 0.5,
+                                                  offset: const Offset(0, 4),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment: CrossAxisAlignment.center,
+                                              children: [
+                                                // COMPANY + AMC + TECHNICIAN
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                    children: [
+                                                      Text(
+                                                        companyName,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 15.sp,
+                                                          fontFamily: AppFonts.bold,
+                                                          color: AppColors.textPrimary,
+                                                        ),
+                                                      ),
+
+                                                      SizedBox(height: 0.6.h),
+
+                                                      Text(
+                                                        'AMC: $amcNumber  •  Tech: $technicianName',
+                                                        maxLines: 2,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 13.sp,
+                                                          fontFamily: AppFonts.regular,
+                                                          color: AppColors.textSecondary,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+
+                                                SizedBox(width: 2.5.w),
+
+                                                // DATE + STATUS
+                                                Column(
+                                                  crossAxisAlignment:
+                                                  CrossAxisAlignment.end,
+                                                  children: [
+                                                    Container(
+                                                      padding: EdgeInsets.symmetric(
+                                                        horizontal: 2.8.w,
+                                                        vertical: 0.55.h,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: AppColors.secondarySurface,
+                                                        borderRadius: BorderRadius.circular(8),
+                                                        border: Border.all(
+                                                          color: AppColors.secondary.withValues(
+                                                            alpha: 0.15,
+                                                          ),
+                                                          width: 0.8,
+                                                        ),
+                                                      ),
+                                                      child: Text(
+                                                        formattedDate,
+                                                        style: TextStyle(
+                                                          fontSize: 13.sp,
+                                                          fontFamily: AppFonts.bold,
+                                                          color: AppColors.secondary,
+                                                        ),
+                                                      ),
+                                                    ),
+
+                                                    SizedBox(height: 0.6.h),
+
+                                                    Container(
+                                                      padding: EdgeInsets.symmetric(
+                                                        horizontal: 2.5.w,
+                                                        vertical: 0.35.h,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: AppColors.secondarySurface.withValues(
+                                                          alpha: 0.65,
+                                                        ),
+                                                        borderRadius: BorderRadius.circular(6),
+                                                      ),
+                                                      child: Text(
+                                                        visitStatus,
+                                                        style: TextStyle(
+                                                          fontSize: 12.sp,
+                                                          fontFamily: AppFonts.bold,
+                                                          color: AppColors.secondary,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
                             ),
+
 
 
                           ],
@@ -1474,6 +1679,8 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
       );
     });
   }
+
+
 
   Widget _overviewItem({
     required String title,

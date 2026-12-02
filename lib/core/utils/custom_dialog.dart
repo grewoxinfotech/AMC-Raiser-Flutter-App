@@ -21,7 +21,8 @@ void showCustomDialog({
   isSuccess ? AppColors.primary : Colors.red;
 
   Get.dialog(
-    Dialog(
+    Builder(
+      builder: (dialogContext) => Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(horizontal: 6.w),
       child: ClipRRect(
@@ -129,7 +130,7 @@ void showCustomDialog({
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
                         onTap: () {
-                          Get.back();
+                          Navigator.of(dialogContext).pop();
                           onNo?.call();
                         },
                         child: Container(
@@ -163,7 +164,7 @@ void showCustomDialog({
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
                         onTap: () {
-                          Get.back();
+                          Navigator.of(dialogContext).pop();
                           onYes?.call();
                         },
                         child: Container(
@@ -214,6 +215,7 @@ void showCustomDialog({
           ),
         ),
       ),
+    ),
     ),
     barrierDismissible: false,
     barrierColor: AppColors.black.withOpacity(0.4),

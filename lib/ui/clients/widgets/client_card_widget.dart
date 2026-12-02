@@ -43,14 +43,29 @@ class ClientCardWidget extends StatelessWidget {
     this.onDeleteTap,
   });
 
+  String _formatValue(String? val) {
+    if (val == null || val.trim().isEmpty) {
+      return 'N/A';
+    }
+    return val.trim();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final String displayName = _formatValue(name);
+    final String displayCompany = _formatValue(companyName);
+    final String displayEmail = _formatValue(email);
+    final String displayPhone = _formatValue(phone);
+    final String displayCityState = _formatValue(cityState);
+    final String displayAddress = _formatValue(address);
+    final String displayClientId =
+        clientId.trim().isEmpty || clientId == '#CL-' ? 'N/A' : clientId;
+
     return GestureDetector(
       onTap: onViewTap,
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.all(4.w),
-
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(20),
@@ -59,39 +74,30 @@ class ClientCardWidget extends StatelessWidget {
             width: 1.2,
           ),
           boxShadow: [
-            // Top-left white highlight
             BoxShadow(
               color: AppColors.white.withOpacity(1),
               offset: const Offset(-5, -5),
               blurRadius: 12,
               spreadRadius: 1,
             ),
-
-            // Main bottom shadow - card elevation
             BoxShadow(
               color: AppColors.black.withOpacity(0.10),
               offset: const Offset(0, 9),
               blurRadius: 22,
               spreadRadius: 1,
             ),
-
-            // Bottom-right depth shadow
             BoxShadow(
               color: AppColors.black.withOpacity(0.05),
               offset: const Offset(4, 5),
               blurRadius: 12,
               spreadRadius: 0,
             ),
-
-            // Soft primary ambient glow
             BoxShadow(
               color: AppColors.primary.withOpacity(0.07),
               offset: const Offset(0, 5),
               blurRadius: 18,
               spreadRadius: -2,
             ),
-
-            // Contact shadow
             BoxShadow(
               color: AppColors.black.withOpacity(0.025),
               offset: const Offset(0, 2),
@@ -110,7 +116,7 @@ class ClientCardWidget extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name,
+                        displayName,
                         style: TextStyle(
                           fontSize: 15.sp,
                           fontFamily: AppFonts.bold,
@@ -119,7 +125,7 @@ class ClientCardWidget extends StatelessWidget {
                       ),
                       SizedBox(height: 0.4.h),
                       Text(
-                        companyName,
+                        displayCompany,
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontFamily: AppFonts.medium,
@@ -148,7 +154,7 @@ class ClientCardWidget extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    status,
+                    status.isEmpty ? 'N/A' : status,
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontFamily: AppFonts.bold,
@@ -161,9 +167,7 @@ class ClientCardWidget extends StatelessWidget {
 
             SizedBox(height: 1.6.h),
 
-            // ==========================================
-            // 2. CONTACT INFO SOFT BOX (Email & Phone)[cite: 14]
-            // ==========================================
+            // CONTACT INFO SOFT BOX (Email & Phone)
             Container(
               width: double.infinity,
               padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.4.h),
@@ -177,7 +181,7 @@ class ClientCardWidget extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  // Email Row[cite: 14]
+                  // Email Row
                   Row(
                     children: [
                       Icon(
@@ -188,7 +192,7 @@ class ClientCardWidget extends StatelessWidget {
                       SizedBox(width: 2.5.w),
                       Expanded(
                         child: Text(
-                          email,
+                          displayEmail,
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontFamily: AppFonts.regular,
@@ -200,7 +204,7 @@ class ClientCardWidget extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: 0.9.h),
-                  // Phone + Alt Phone Row[cite: 14]
+                  // Phone + Alt Phone Row
                   Row(
                     children: [
                       Icon(
@@ -219,8 +223,8 @@ class ClientCardWidget extends StatelessWidget {
                               color: AppColors.textPrimary,
                             ),
                             children: [
-                              TextSpan(text: phone),
-                              if (altPhone.isNotEmpty) ...[
+                              TextSpan(text: displayPhone),
+                              if (altPhone.trim().isNotEmpty) ...[
                                 TextSpan(
                                   text: '  •  ',
                                   style: TextStyle(color: AppColors.primary),
@@ -232,7 +236,7 @@ class ClientCardWidget extends StatelessWidget {
                                     color: AppColors.textPrimary,
                                   ),
                                 ),
-                                TextSpan(text: altPhone),
+                                TextSpan(text: altPhone.trim()),
                               ],
                             ],
                           ),
@@ -246,7 +250,6 @@ class ClientCardWidget extends StatelessWidget {
 
             SizedBox(height: 1.6.h),
 
-
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -255,18 +258,18 @@ class ClientCardWidget extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        cityState,
+                        'City: $displayCityState',
                         style: TextStyle(
-                          fontSize: 13.5.sp,
+                          fontSize: 14.sp,
                           fontFamily: AppFonts.bold,
                           color: AppColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      SizedBox(height: 0.5.h),
                       Text(
-                        address,
+                        'Address: $displayAddress',
                         style: TextStyle(
-                          fontSize: 12.5.sp,
+                          fontSize: 14.sp,
                           fontFamily: AppFonts.regular,
                           color: AppColors.textSecondary,
                         ),
@@ -332,7 +335,7 @@ class ClientCardWidget extends StatelessWidget {
                   Icon(
                     Icons.inventory_2_outlined,
                     size: 16.sp,
-                    color:  AppColors.primary,
+                    color: AppColors.primary,
                   ),
                   SizedBox(width: 2.w),
                   Flexible(
@@ -386,18 +389,17 @@ class ClientCardWidget extends StatelessWidget {
             Divider(height: 1, thickness: 1, color: AppColors.divider),
             SizedBox(height: 1.3.h),
 
-
             Row(
               children: [
                 Text(
-                  'ID: $clientId',
+                  'ID: $displayClientId',
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: AppFonts.medium,
                     color: AppColors.textPrimary,
                   ),
                 ),
-                 Spacer(),
+                Spacer(),
 
                 InkWell(
                   onTap: onEditTap,
@@ -418,7 +420,6 @@ class ClientCardWidget extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: 2.w),
-                // Call Button[cite: 14]
                 InkWell(
                   onTap: onCallTap,
                   borderRadius: BorderRadius.circular(10),
@@ -438,7 +439,6 @@ class ClientCardWidget extends StatelessWidget {
                   ),
                 ),
                 SizedBox(width: 2.w),
-                // Delete Button[cite: 14]
                 InkWell(
                   onTap: onDeleteTap,
                   borderRadius: BorderRadius.circular(10),

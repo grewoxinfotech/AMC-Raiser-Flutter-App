@@ -7,6 +7,12 @@ import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/amc_contracts/controller/amc_contracts_controller.dart';
+import 'package:raiser_amc/ui/clients/modal/clients_list_modal.dart'
+    as client_modal;
+import 'package:raiser_amc/ui/equipment/modal/equipment_list_modal.dart'
+    as equip_modal;
+import 'package:raiser_amc/ui/settings/controller/settings_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class CreateUpdateAmcContracts extends StatefulWidget {
@@ -31,9 +37,14 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
   TextEditingController(text: '0');
   final TextEditingController termsController = TextEditingController();
 
+  static const Map<String, dynamic> _noTaxOption = {
+    'val': 0,
+    'title': 'No Tax (0%)',
+  };
+
   // Selected Dropdown & Date Values
-  String? selectedClient;
-  String? selectedEquipment;
+  client_modal.Users? selectedClient;
+  equip_modal.Equipments? selectedEquipment;
   String? selectedAmcType = 'Comprehensive (With Spares & Parts)';
   String? selectedFrequency;
   String? selectedTechnician;
@@ -42,19 +53,64 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
   DateTime? endDate;
   int? selectedQuickYear;
   String? selectedPaymentStatus = 'Pending';
+  Map<String, dynamic> selectedTaxRate = _noTaxOption;
 
-  // Dropdown Options Lists
-  final List<String> clientList = [
-    'Ramesh Patel - 9825012345',
-    'Jignesh Shah - 9879054321',
-  ];
+  late final AmcContractsController _amcController;
+  late final SettingsController _settingsController;
 
-  final List<String> equipmentList = [
-    '[Other Client] [Schindler] OT & Stretcher Bed Elevator (16 Passenger) • SN: SN-SCH-2024-8841 (Block A - Near Emergency Ward, Ground to 5th Floor)',
-    '[Other Client] [Daikin] Daikin VRV IV Central AC Plant • SN: DK-VRV-99214A (Main Terrace - North Wing)',
-    '[Otis] Otis High-Speed Commercial Elevator (13 Passenger) • SN: OT-G2-2023-5512 (Akshar Heights Tower A, Ground to 14th Floor)',
-    '[Blue Star] Blue Star Ductable Commercial AC Unit • SN: BS-DCT-84721 (Akshar Heights Clubhouse & Reception, 1st Floor)',
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _amcController = Get.isRegistered<AmcContractsController>()
+        ? Get.find<AmcContractsController>()
+        : Get.put(AmcContractsController());
+    _settingsController = Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : Get.put(SettingsController());
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.wait([
+        _amcController.fetchClientsForDropdown(),
+        _amcController.fetchEquipmentsForDropdown(),
+        if (_settingsController.taxRates.isEmpty)
+          _settingsController.getSettings(group: 'invoice')
+        else
+          Future.value(),
+      ]);
+      if (mounted && _settingsController.taxRates.isNotEmpty) {
+        final gst18 = _settingsController.taxRates.firstWhereOrNull(
+          (r) => r['val'] == 18,
+        );
+        if (gst18 != null) {
+          setState(() {
+            selectedTaxRate = gst18;
+          });
+        }
+      }
+    });
+  }
+
+  String _formatEquipmentLabel(equip_modal.Equipments item) {
+    final StringBuffer sb = StringBuffer();
+    if (item.clientId != null &&
+        (selectedClient == null || item.clientId != selectedClient!.id)) {
+      sb.write('[Other Client] ');
+    }
+    final brand = (item.brand ?? '').trim();
+    if (brand.isNotEmpty) {
+      sb.write('[$brand] ');
+    }
+    sb.write(item.name ?? '');
+    final serial = (item.serialNumber ?? '').trim();
+    if (serial.isNotEmpty) {
+      sb.write(' • SN: $serial');
+    }
+    final location = (item.location?.toString() ?? '').trim();
+    if (location.isNotEmpty) {
+      sb.write(' ($location)');
+    }
+    return sb.toString();
+  }
 
   final List<String> amcTypeList = [
     'Comprehensive (With Spares & Parts)',
@@ -225,43 +281,55 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
                         SizedBox(height: 2.h),
 
                         // Client *
-                        CustomDropdown<String>(
-                          label: 'Client',
-                          hintText: 'Select Client',
-                          prefixIcon: Icons.person_outline_rounded,
-                          value: selectedClient,
-                          items: clientList,
-                          itemLabel: (item) => item,
-                          isSearch: true,
-                          searchHintText: 'Search client...',
-                          onChanged: (val) {
-                            setState(() {
-                              selectedClient = val;
-                            });
-                          },
-                          validator: (val) =>
-                          val == null ? 'Please select a client' : null,
-                        ),
+                        Obx(() {
+                          final clients =
+                              _amcController.clientDropdownList.toList();
+                          return CustomDropdown<client_modal.Users>(
+                            label: 'Client',
+                            hintText: 'Select Client',
+                            prefixIcon: Icons.person_outline_rounded,
+                            value: selectedClient,
+                            items: clients,
+                            itemLabel: (item) {
+                              final name = item.name ?? '';
+                              final phone = (item.phone ?? '').trim();
+                              return phone.isNotEmpty ? '$name - $phone' : name;
+                            },
+                            isSearch: true,
+                            searchHintText: 'Search client...',
+                            onChanged: (val) {
+                              setState(() {
+                                selectedClient = val;
+                              });
+                            },
+                            validator: (val) =>
+                                val == null ? 'Please select a client' : null,
+                          );
+                        }),
                         SizedBox(height: 2.h),
 
                         // Equipment *
-                        CustomDropdown<String>(
-                          label: 'Equipment',
-                          hintText: 'Select Equipment',
-                          prefixIcon: Icons.inventory_2_outlined,
-                          value: selectedEquipment,
-                          items: equipmentList,
-                          itemLabel: (item) => item,
-                          isSearch: true,
-                          searchHintText: 'Search equipment...',
-                          onChanged: (val) {
-                            setState(() {
-                              selectedEquipment = val;
-                            });
-                          },
-                          validator: (val) =>
-                          val == null ? 'Please select equipment' : null,
-                        ),
+                        Obx(() {
+                          final equipments =
+                              _amcController.equipmentDropdownList.toList();
+                          return CustomDropdown<equip_modal.Equipments>(
+                            label: 'Equipment',
+                            hintText: 'Select Equipment',
+                            prefixIcon: Icons.inventory_2_outlined,
+                            value: selectedEquipment,
+                            items: equipments,
+                            itemLabel: _formatEquipmentLabel,
+                            isSearch: true,
+                            searchHintText: 'Search equipment...',
+                            onChanged: (val) {
+                              setState(() {
+                                selectedEquipment = val;
+                              });
+                            },
+                            validator: (val) =>
+                                val == null ? 'Please select equipment' : null,
+                          );
+                        }),
                         SizedBox(height: 2.h),
 
                         // AMC Type *
@@ -491,6 +559,35 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
                         ),
                         SizedBox(height: 2.h),
 
+                        Obx(() {
+                          final List<Map<String, dynamic>> rates = [
+                            _noTaxOption,
+                            ..._settingsController.taxRates,
+                          ];
+                          final currentVal = rates.firstWhere(
+                            (r) => r['val'] == selectedTaxRate['val'],
+                            orElse: () => _noTaxOption,
+                          );
+                          return CustomDropdown<Map<String, dynamic>>(
+                            label: 'Tax Rate',
+                            hintText: 'No Tax (0%)',
+                            value: currentVal,
+                            items: rates,
+                            itemLabel: (item) =>
+                                item['title']?.toString() ??
+                                'GST ${item['val'] ?? ''}%',
+                            isSearch: false,
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  selectedTaxRate = val;
+                                });
+                              }
+                            },
+                          );
+                        }),
+                        SizedBox(height: 2.h),
+
 
                         CustomTextField(
                           label: 'Terms & Special Conditions',
@@ -624,13 +721,13 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
             if (hasError) ...[
               SizedBox(height: 0.6.h),
               Padding(
-                padding: EdgeInsets.only(left: 1.w),
+                padding: EdgeInsets.only(left: 2.w),
                 child: Text(
                   fieldState.errorText ?? '',
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 13.5.sp,
                     color: AppColors.error,
-                    fontFamily: AppFonts.regular,
+                    fontFamily: AppFonts.medium,
                   ),
                 ),
               ),

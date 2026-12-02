@@ -5,14 +5,18 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
+import 'package:raiser_amc/core/utils/custom_loader.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/equipment/controller/equipment_controller.dart';
+import 'package:raiser_amc/ui/settings/controller/settings_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class CreateUpdateSparePart extends StatefulWidget {
   bool isEdit;
+  final int? equipmentId;
 
-  CreateUpdateSparePart({super.key, this.isEdit = false});
+  CreateUpdateSparePart({super.key, this.isEdit = false, this.equipmentId});
 
   @override
   State<CreateUpdateSparePart> createState() => _CreateUpdateSparePartState();
@@ -20,13 +24,87 @@ class CreateUpdateSparePart extends StatefulWidget {
 
 class _CreateUpdateSparePartState extends State<CreateUpdateSparePart> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _partNameController = TextEditingController();
   final TextEditingController _brandController = TextEditingController();
   final TextEditingController _sellingPriceController = TextEditingController();
   final TextEditingController _partModelController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
+  static const Map<String, dynamic> _noTaxOption = {
+    'val': 0,
+    'title': 'No Tax (0%)',
+  };
+
   String? _selectedCategory;
+  Map<String, dynamic> _selectedTaxRate = _noTaxOption;
+
+  late final EquipmentController _equipmentController;
+  late final SettingsController _settingsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _equipmentController = Get.isRegistered<EquipmentController>()
+        ? Get.find<EquipmentController>()
+        : Get.put(EquipmentController());
+    _settingsController = Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : Get.put(SettingsController());
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (widget.isEdit && widget.equipmentId != null) {
+        CustomLoader.show(icon: Icons.view_in_ar_outlined);
+        try {
+          final results = await Future.wait([
+            if (_settingsController.taxRates.isEmpty)
+              _settingsController.getSettings(group: 'invoice')
+            else
+              Future.value(),
+            _equipmentController.getEquipmentDetails(id: widget.equipmentId!),
+          ]);
+          final details = results[1];
+          if (details != null) {
+            _applyEquipmentDetails(details.data);
+          }
+        } finally {
+          CustomLoader.hide();
+        }
+      } else if (_settingsController.taxRates.isEmpty) {
+        _settingsController.getSettings(group: 'invoice');
+      }
+    });
+  }
+
+  void _applyEquipmentDetails(dynamic data) {
+    if (!mounted || data == null) return;
+
+    setState(() {
+      _partNameController.text = data.name ?? '';
+      _brandController.text = data.brand ?? '';
+      _sellingPriceController.text = data.price ?? '';
+      _partModelController.text = data.modelNumber ?? '';
+      _notesController.text = data.description ?? '';
+
+      if (data.category != null && data.category!.trim().isNotEmpty) {
+        final cat = data.category!.trim();
+        if (!_categories.contains(cat)) {
+          _categories.insert(0, cat);
+        }
+        _selectedCategory = cat;
+      }
+
+      final num? parsedTax = num.tryParse(data.taxRate ?? '');
+      if (parsedTax != null) {
+        final int taxInt = parsedTax.toInt();
+        final allRates = [_noTaxOption, ..._settingsController.taxRates];
+        _selectedTaxRate = allRates.firstWhere(
+          (r) => r['val'] == taxInt,
+          orElse: () => {'val': taxInt, 'title': 'GST $taxInt%'},
+        );
+      }
+    });
+  }
 
   final List<String> _categories = [
     'HVAC',
@@ -85,8 +163,10 @@ class _CreateUpdateSparePartState extends State<CreateUpdateSparePart> {
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                  child: Column(
-                    children: [
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
                       _buildElevatedCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,6 +294,36 @@ class _CreateUpdateSparePartState extends State<CreateUpdateSparePart> {
                               controller: _partModelController,
                               prefixIcon: Icons.numbers,
                             ),
+
+                            SizedBox(height: 2.h),
+
+                            Obx(() {
+                              final List<Map<String, dynamic>> rates = [
+                                _noTaxOption,
+                                ..._settingsController.taxRates,
+                              ];
+                              final currentVal = rates.firstWhere(
+                                (r) => r['val'] == _selectedTaxRate['val'],
+                                orElse: () => _noTaxOption,
+                              );
+                              return CustomDropdown<Map<String, dynamic>>(
+                                label: 'Default Tax Rate',
+                                hintText: 'No Tax (0%)',
+                                value: currentVal,
+                                items: rates,
+                                itemLabel: (item) =>
+                                    item['title']?.toString() ??
+                                    'GST ${item['val'] ?? ''}%',
+                                isSearch: false,
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() {
+                                      _selectedTaxRate = val;
+                                    });
+                                  }
+                                },
+                              );
+                            }),
                           ],
                         ),
                       ),
@@ -282,7 +392,7 @@ class _CreateUpdateSparePartState extends State<CreateUpdateSparePart> {
                               isOutlined: true,
                               height: 6.h,
                               fontSize: 15.sp,
-                              onPressed: () {},
+                              onPressed: () => Get.back(),
                             ),
                           ),
 
@@ -290,18 +400,54 @@ class _CreateUpdateSparePartState extends State<CreateUpdateSparePart> {
 
                           Expanded(
                             child: CustomButton(
-                              text: "Create",
+                              text: widget.isEdit ? "Update" : "Create",
                               height: 6.h,
                               fontSize: 15.sp,
-                              onPressed: () {},
+                              onPressed: () {
+                                if (!_formKey.currentState!.validate()) {
+                                  return;
+                                }
+                                if (widget.isEdit && widget.equipmentId != null) {
+                                  _equipmentController.updateEquipment(
+                                    id: widget.equipmentId!,
+                                    name: _partNameController.text,
+                                    itemType: 'Spare Part',
+                                    category: _selectedCategory ?? 'Electrical',
+                                    brand: _brandController.text,
+                                    modelNumber: _partModelController.text,
+                                    serialNumber: '',
+                                    capacity: '',
+                                    location: '',
+                                    description: _notesController.text,
+                                    price: _sellingPriceController.text,
+                                    taxRate: (_selectedTaxRate['val'] ?? 0)
+                                        .toString(),
+                                  );
+                                } else {
+                                  _equipmentController.createEquipment(
+                                    name: _partNameController.text,
+                                    itemType: 'Spare Part',
+                                    category: _selectedCategory ?? 'Electrical',
+                                    brand: _brandController.text,
+                                    modelNumber: _partModelController.text,
+                                    serialNumber: '',
+                                    capacity: '',
+                                    location: '',
+                                    description: _notesController.text,
+                                    price: _sellingPriceController.text,
+                                    taxRate: (_selectedTaxRate['val'] ?? 0)
+                                        .toString(),
+                                  );
+                                }
+                              },
                             ),
                           ),
                         ],
                       ),
 
                       SizedBox(height: 5.h),
-                      
                     ],
+                  ),
                   ),
                 ),
               ),

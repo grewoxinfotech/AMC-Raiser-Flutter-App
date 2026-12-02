@@ -24,6 +24,7 @@ class EquipmentCardWidget extends StatelessWidget {
   final VoidCallback? onMapTap;
   final VoidCallback? onCallTap;
   final VoidCallback? onEditTap;
+  final VoidCallback? onViewTap;
   final VoidCallback? onDeleteTap;
   final VoidCallback? onAssignTap;
 
@@ -42,12 +43,13 @@ class EquipmentCardWidget extends StatelessWidget {
     required this.modelNo,
     required this.serialNo,
     required this.installDate,
-    this.price = '-',
+    this.price = 'N/A',
     this.onMapTap,
     this.onCallTap,
     this.onEditTap,
     this.onDeleteTap,
     this.onAssignTap,
+    this.onViewTap,
   });
 
   static const Color primaryColor = Color(0xFF3568F5);
@@ -59,8 +61,27 @@ class EquipmentCardWidget extends StatelessWidget {
   static const Color greenColor = Color(0xFF10A878);
   static const Color redColor = Color(0xFFEF4444);
 
+  String _formatValue(String? val, {String fallback = 'N/A'}) {
+    if (val == null || val.trim().isEmpty || val.trim() == '-') {
+      return fallback;
+    }
+    return val.trim();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final String displayBrand = _formatValue(brand);
+    final String displayCategory = _formatValue(category);
+    final String displayTypeBadge = _formatValue(typeBadge);
+    final String displayTitle = _formatValue(title);
+    final String displayLocation = _formatValue(location);
+    final String displayClientName = _formatValue(clientName);
+    final String displayClientPhone = _formatValue(clientPhone);
+    final String displayModelNo = _formatValue(modelNo);
+    final String displaySerialNo = _formatValue(serialNo);
+    final String displayInstallDate = _formatValue(installDate);
+    final String displayPrice = _formatValue(price);
+
     return Container(
       width: double.infinity,
       margin: EdgeInsets.only(bottom: 1.5.h),
@@ -128,7 +149,7 @@ class EquipmentCardWidget extends StatelessWidget {
                             borderRadius: BorderRadius.circular(5),
                           ),
                           child: Text(
-                            brand.toUpperCase(),
+                            displayBrand.toUpperCase(),
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontFamily: AppFonts.bold,
@@ -137,7 +158,7 @@ class EquipmentCardWidget extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          category,
+                          displayCategory,
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontFamily: AppFonts.regular,
@@ -150,7 +171,7 @@ class EquipmentCardWidget extends StatelessWidget {
                     SizedBox(height: 0.5.h),
 
                     Text(
-                      title,
+                      displayTitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -176,7 +197,7 @@ class EquipmentCardWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: Text(
-                  typeBadge,
+                  displayTypeBadge,
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: AppFonts.medium,
@@ -208,7 +229,7 @@ class EquipmentCardWidget extends StatelessWidget {
 
                 Expanded(
                   child: Text(
-                    location,
+                    displayLocation,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -306,12 +327,12 @@ class EquipmentCardWidget extends StatelessWidget {
                           ),
                           children: [
                             TextSpan(
-                              text: clientName,
+                              text: displayClientName,
                               style: TextStyle(fontFamily: AppFonts.bold),
                             ),
-                            if (clientPhone.isNotEmpty)
+                            if (displayClientPhone != 'N/A')
                               TextSpan(
-                                text: ' ($clientPhone)',
+                                text: ' ($displayClientPhone)',
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontFamily: AppFonts.regular,
@@ -349,78 +370,6 @@ class EquipmentCardWidget extends StatelessWidget {
                   ),
                 ),
               ],
-            )
-          else
-            Row(
-              children: [
-                Container(
-                  height: 10.w,
-                  width: 10.w,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withOpacity(0.30),
-                        blurRadius: 10,
-                        spreadRadius: 1,
-                        offset: const Offset(0, 4),
-                      ),
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.10),
-                        blurRadius: 5,
-                        spreadRadius: 0,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    Icons.inventory_2_outlined,
-                    size: 18.sp,
-                    color: AppColors.white,
-                  ),
-                ),
-                SizedBox(width: 2.w),
-                Text(
-                  'Unassigned Stock',
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontFamily: AppFonts.medium,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                Spacer(),
-                InkWell(
-                  onTap: onAssignTap,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 3.w,
-                      vertical: 1.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.25),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      '+ Assign Client',
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontFamily: AppFonts.semiBold,
-                        color: AppColors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
 
           SizedBox(height: 1.5.h),
@@ -452,11 +401,11 @@ class EquipmentCardWidget extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Expanded(child: _infoItem('MODEL NO.', modelNo)),
+                Expanded(child: _infoItem('MODEL NO.', displayModelNo)),
                 _verticalDivider(),
-                Expanded(child: _infoItem('SERIAL NO.', serialNo)),
+                Expanded(child: _infoItem('SERIAL NO.', displaySerialNo)),
                 _verticalDivider(),
-                Expanded(child: _infoItem('INSTALL DATE', installDate)),
+                Expanded(child: _infoItem('INSTALL DATE', displayInstallDate)),
               ],
             ),
           ),
@@ -482,7 +431,7 @@ class EquipmentCardWidget extends StatelessWidget {
                     ),
                     SizedBox(height: 0.4.h),
                     Text(
-                      '$price',
+                      displayPrice,
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontFamily: AppFonts.bold,
@@ -493,6 +442,13 @@ class EquipmentCardWidget extends StatelessWidget {
                 ),
               ),
 
+              _actionButton(
+                icon: Icons.visibility_outlined,
+                color: AppColors.white,
+                background: AppColors.primary,
+                onTap: onViewTap,
+              ),
+              SizedBox(width: 2.5.w),
               _actionButton(
                 icon: Icons.edit_outlined,
                 color: AppColors.white,

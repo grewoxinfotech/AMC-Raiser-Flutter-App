@@ -1,3 +1,4 @@
+
 import 'dart:ui';
 import 'package:flutter/material.dart';
 
@@ -18,7 +19,8 @@ void showCustomErrorDialog({
   final Color secondaryColor = isSuccess ? AppColors.primary :  Colors.red;
 
   Get.dialog(
-    Dialog(
+    Builder(
+      builder: (dialogContext) => Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(horizontal: 6.w),
       child: ClipRRect(
@@ -101,7 +103,10 @@ void showCustomErrorDialog({
 
                 InkWell(
                   borderRadius: BorderRadius.circular(16),
-                  onTap: onTap ?? () => Get.back(),
+                  onTap: () {
+                    Navigator.of(dialogContext).pop();
+                    onTap?.call();
+                  },
                   child: Container(
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(vertical: 1.6.h),
@@ -139,6 +144,7 @@ void showCustomErrorDialog({
           ),
         ),
       ),
+    ),
     ),
     barrierDismissible: false,
     barrierColor: AppColors.black.withOpacity(0.4),

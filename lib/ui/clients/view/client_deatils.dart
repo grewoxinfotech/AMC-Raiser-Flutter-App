@@ -1,15 +1,21 @@
+
 import 'package:flutter/material.dart';
-import 'package:get/get_utils/src/extensions/widget_extensions.dart';
+import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/ui/clients/controller/client_controller.dart';
+import 'package:raiser_amc/ui/clients/modal/client_overview_modal.dart';
 import 'package:sizer/sizer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ClientDetails extends StatefulWidget {
-  const ClientDetails({super.key});
+  final String? clientUuid;
+
+  const ClientDetails({super.key, this.clientUuid});
 
   @override
   State<ClientDetails> createState() => _ClientDetailsState();
@@ -18,37 +24,74 @@ class ClientDetails extends StatefulWidget {
 class _ClientDetailsState extends State<ClientDetails> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  late final ClientController _clientController;
 
   int _selectedTabIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    _clientController = Get.isRegistered<ClientController>()
+        ? Get.find<ClientController>()
+        : Get.put(ClientController());
 
-  final List<Map<String, dynamic>> _clientTabs = [
-    {
-      'title': 'AMC Contracts',
-      'count': '1',
-      'icon': Icons.description_outlined,
-    },
-    {
-      'title': 'Equipment',
-      'count': '1',
-      'icon': Icons.memory_rounded,
-    },
-    {
-      'title': 'Service Visits',
-      'count': '3',
-      'icon': Icons.calendar_today_outlined,
-    },
-    {
-      'title': 'Complaints',
-      'count': '3',
-      'icon': Icons.error_outline_rounded,
-    },
-    {
-      'title': 'Invoices',
-      'count': '2',
-      'icon': Icons.credit_card_rounded,
-    },
-  ];
+    if (widget.clientUuid != null && widget.clientUuid!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _clientController.getClientOverview(uuid: widget.clientUuid!);
+      });
+    }
+  }
+
+  String _formatDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '-';
+    final parsed = DateTime.tryParse(raw.trim());
+    if (parsed == null) return raw;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
+  }
+
+  List<Map<String, dynamic>> _buildTabs(ClientOverviewData? data) {
+    return [
+      {
+        'title': 'AMC Contracts',
+        'count': '${data?.amcs?.length ?? 0}',
+        'icon': Icons.description_outlined,
+      },
+      {
+        'title': 'Equipment',
+        'count': '${data?.equipments?.length ?? 0}',
+        'icon': Icons.memory_rounded,
+      },
+      {
+        'title': 'Service Visits',
+        'count': '${data?.serviceVisits?.length ?? 0}',
+        'icon': Icons.calendar_today_outlined,
+      },
+      {
+        'title': 'Complaints',
+        'count': '${data?.complaints?.length ?? 0}',
+        'icon': Icons.error_outline_rounded,
+      },
+      {
+        'title': 'Invoices',
+        'count': '${data?.invoices?.length ?? 0}',
+        'icon': Icons.credit_card_rounded,
+      },
+    ];
+  }
 
   final TextEditingController _tabSearchController = TextEditingController();
   String _searchQuery = '';
@@ -87,10 +130,86 @@ class _ClientDetailsState extends State<ClientDetails> {
               SizedBox(height: 2.h),
 
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                  child: Column(
-                    children: [
+                child: Obx(() {
+                  final overviewData =
+                      _clientController.clientOverview.value?.data;
+                  final client = overviewData?.client;
+                  final stats = overviewData?.stats;
+                  final tabs = _buildTabs(overviewData);
+
+                  final String clientName =
+                      (client?.name ?? '').trim().isNotEmpty
+                      ? client!.name!.trim()
+                      : 'N/A';
+                  final String clientStatus =
+                      (client?.status ?? '').trim().isNotEmpty
+                      ? client!.status!.trim()
+                      : 'Active';
+                  final Color statusColor =
+                      clientStatus.toLowerCase() == 'active'
+                      ? AppColors.success
+                      : clientStatus.toLowerCase() == 'blocked'
+                      ? AppColors.danger
+                      : AppColors.warning;
+                  final String phone =
+                      (client?.phone ?? '').trim().isNotEmpty
+                      ? client!.phone!.trim()
+                      : 'N/A';
+                  final String altPhone =
+                      (client?.alternatePhone?.toString() ?? '').trim().isNotEmpty
+                      ? client!.alternatePhone!.toString().trim()
+                      : 'N/A';
+                  final String email =
+                      (client?.email ?? '').trim().isNotEmpty
+                      ? client!.email!.trim()
+                      : 'N/A';
+                  final String gst =
+                      (client?.gstNumber?.toString() ?? '').trim().isNotEmpty
+                      ? client!.gstNumber!.toString().trim()
+                      : 'N/A';
+                  final String clientSince = _formatDate(client?.createdAt);
+
+                  final int totalAmcs = stats?.totalAMCs ?? 0;
+                  final int activeAmcs = stats?.activeAMCs ?? 0;
+                  final int totalEquipments = stats?.totalEquipments ?? 0;
+                  final int totalInvoiced = stats?.totalInvoiced ?? 0;
+                  final int totalPaid = stats?.totalPaid ?? 0;
+                  final int outstandingBalance =
+                      stats?.outstandingBalance ?? 0;
+                  final int totalComplaints = stats?.totalComplaints ?? 0;
+                  final int openComplaints = stats?.openComplaints ?? 0;
+                  final int resolvedComplaints = stats?.resolvedComplaints ?? 0;
+                  final int totalVisits = stats?.totalVisits ?? 0;
+
+                  final double collectionRate = totalInvoiced > 0
+                      ? (totalPaid / totalInvoiced).clamp(0.0, 1.0)
+                      : 0.0;
+                  final int collectionPercent =
+                      (collectionRate * 100).round();
+
+                  final double resolutionRate = totalComplaints > 0
+                      ? (resolvedComplaints / totalComplaints).clamp(0.0, 1.0)
+                      : 0.0;
+                  final int resolutionPercent =
+                      (resolutionRate * 100).round();
+
+                  final String cityBadge =
+                      (client?.city ?? '').trim().isNotEmpty
+                      ? client!.city!.trim().toUpperCase()
+                      : 'N/A';
+                  final String fullAddress = [
+                    client?.street,
+                    client?.landmark?.toString(),
+                    client?.city,
+                    client?.state,
+                    client?.postalCode,
+                    client?.country,
+                  ].where((e) => e != null && e.trim().isNotEmpty).join(', ');
+
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                    child: Column(
+                      children: [
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
@@ -186,7 +305,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                                           vertical: 0.5.h,
                                                         ),
                                                     decoration: BoxDecoration(
-                                                      color: AppColors.success,
+                                                      color: statusColor,
                                                       borderRadius:
                                                           BorderRadius.circular(
                                                             20,
@@ -201,7 +320,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                                           MainAxisSize.min,
                                                       children: [
                                                         Text(
-                                                          'Active',
+                                                          clientStatus,
                                                           style: TextStyle(
                                                             fontSize: 14.sp,
                                                             fontFamily:
@@ -219,7 +338,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                               SizedBox(height: 1.3.h),
 
                                               Text(
-                                                'Shree Ram Hospital &\nTrauma Centre',
+                                                clientName,
                                                 style: TextStyle(
                                                   fontSize: 15.sp,
                                                   fontFamily: AppFonts.bold,
@@ -296,7 +415,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                                 ),
                                                 SizedBox(height: 0.4.h),
                                                 Text(
-                                                  'Ramesh Patel',
+                                                  phone,
                                                   style: TextStyle(
                                                     fontSize: 15.sp,
                                                     fontFamily: AppFonts.bold,
@@ -311,7 +430,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                           // Phone Action Button
                                           InkWell(
                                             onTap: () {
-                                              // Phone call action
+                                              openDialer(phone);
                                             },
                                             borderRadius: BorderRadius.circular(
                                               30,
@@ -336,7 +455,7 @@ class _ClientDetailsState extends State<ClientDetails> {
 
                                           InkWell(
                                             onTap: () {
-                                              // Email action
+                                              openEmail(email);
                                             },
                                             borderRadius: BorderRadius.circular(
                                               30,
@@ -362,9 +481,7 @@ class _ClientDetailsState extends State<ClientDetails> {
 
                                     SizedBox(height: 1.8.h),
 
-                                    // ==========================================================
-                                    // 4. PHONE + ALT PHONE ROW
-                                    // ==========================================================
+
                                     Row(
                                       children: [
                                         Container(
@@ -383,34 +500,13 @@ class _ClientDetailsState extends State<ClientDetails> {
                                         ),
                                         SizedBox(width: 2.5.w),
                                         Expanded(
-                                          child: RichText(
-                                            overflow: TextOverflow.ellipsis,
-                                            text: TextSpan(
-                                              text: '9825012345',
-                                              style: TextStyle(
-                                                fontSize: 14.sp,
-                                                fontFamily: AppFonts.semiBold,
-                                                color: AppColors.textPrimary,
-                                              ),
-                                              children: [
-                                                TextSpan(
-                                                  text: '  |  ',
-                                                  style: TextStyle(
-                                                    fontSize: 13.5.sp,
-                                                    color: Colors.grey.shade400,
-                                                  ),
-                                                ),
-                                                TextSpan(
-                                                  text: 'Alt: 9825012346',
-                                                  style: TextStyle(
-                                                    fontSize: 14.sp,
-                                                    fontFamily:
-                                                        AppFonts.regular,
-                                                    color:
-                                                        AppColors.textSecondary,
-                                                  ),
-                                                ),
-                                              ],
+                                          child: Text(
+                                            'Alt: $altPhone',
+                                            style: TextStyle(
+                                              fontSize: 15.sp,
+                                              fontFamily: AppFonts.bold,
+                                              color:
+                                              AppColors.textPrimary,
                                             ),
                                           ),
                                         ),
@@ -438,7 +534,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                         SizedBox(width: 2.5.w),
                                         Expanded(
                                           child: Text(
-                                            'contact@shreeramhospital.com',
+                                            email,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
@@ -475,7 +571,9 @@ class _ClientDetailsState extends State<ClientDetails> {
                                               ),
                                               children: [
                                                 TextSpan(
-                                                  text: '24AABCS1234F1Z9',
+                                                  text: gst.isNotEmpty
+                                                      ? gst
+                                                      : '-',
                                                   style: TextStyle(
                                                     fontSize: 15.sp,
                                                     fontFamily: AppFonts.bold,
@@ -489,7 +587,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                         ),
                                         SizedBox(width: 2.w),
                                         Text(
-                                          'Client Since Nov 18, 2026',
+                                          'Client Since $clientSince',
                                           style: TextStyle(
                                             fontSize: 13.sp,
                                             fontFamily: AppFonts.regular,
@@ -516,13 +614,13 @@ class _ClientDetailsState extends State<ClientDetails> {
                               Expanded(
                                 child: _buildStatCard(
                                   title: 'AMC CONTRACTS',
-                                  value: '1',
+                                  value: '$totalAmcs',
                                   icon: Icons.description_outlined,
                                   iconColor: const Color(0xFF2563EB),
                                   // Blue
                                   iconBgColor: const Color(0xFFEFF6FF),
                                   subtitleWidget: Text(
-                                    'Active (1 Total)',
+                                    '$activeAmcs Active ($totalAmcs Total)',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -539,7 +637,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                               Expanded(
                                 child: _buildStatCard(
                                   title: 'EQUIPMENT UNITS',
-                                  value: '1',
+                                  value: '$totalEquipments',
                                   icon: Icons.memory_rounded,
                                   iconColor: const Color(0xFF9333EA),
                                   // Purple
@@ -567,7 +665,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                               Expanded(
                                 child: _buildStatCard(
                                   title: 'TOTAL INVOICED',
-                                  value: '₹13,180',
+                                  value: '₹$totalInvoiced',
                                   icon: Icons.credit_card_rounded,
                                   iconColor: const Color(0xFF059669),
                                   // Emerald Green
@@ -585,7 +683,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                       SizedBox(width: 1.5.w),
                                       Expanded(
                                         child: Text(
-                                          'Due: ₹0',
+                                          'Due: ₹$outstandingBalance',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -606,13 +704,13 @@ class _ClientDetailsState extends State<ClientDetails> {
                               Expanded(
                                 child: _buildStatCard(
                                   title: 'COMPLAINTS',
-                                  value: '3',
+                                  value: '$totalComplaints',
                                   icon: Icons.warning_amber_rounded,
                                   iconColor: const Color(0xFFD97706),
                                   // Amber / Orange
                                   iconBgColor: const Color(0xFFFFFBEB),
                                   subtitleWidget: Text(
-                                    '1 Open / Pending',
+                                    '$openComplaints Open / Pending',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -687,8 +785,8 @@ class _ClientDetailsState extends State<ClientDetails> {
                                       scrollDirection: Axis.horizontal,
                                       padding: EdgeInsets.symmetric(horizontal: 3.5.w),
                                       child: Row(
-                                        children: List.generate(_clientTabs.length, (index) {
-                                          final tab = _clientTabs[index];
+                                        children: List.generate(tabs.length, (index) {
+                                          final tab = tabs[index];
                                           final bool isSelected = _selectedTabIndex == index;
 
                                           return GestureDetector(
@@ -798,7 +896,9 @@ class _ClientDetailsState extends State<ClientDetails> {
                             iconBgColor: AppColors.success.withOpacity(0.2),
                             title: 'Billing & Collection',
                             subtitle: 'Invoice payment tracking',
-                            badgeText: 'Settled',
+                            badgeText: outstandingBalance == 0
+                                ? 'Settled'
+                                : 'Due ₹$outstandingBalance',
                             badgeTextColor: AppColors.success,
                             badgeBgColor: AppColors.success.withOpacity(0.1),
                             badgeBorderColor: AppColors.success.withOpacity(
@@ -807,21 +907,23 @@ class _ClientDetailsState extends State<ClientDetails> {
                             rows: [
                               _buildMetricRow(
                                 label: 'Total Invoiced',
-                                value: '₹13,180',
+                                value: '₹$totalInvoiced',
                               ),
                               _buildMetricRow(
                                 label: 'Collected Amount',
-                                value: '₹13,180',
+                                value: '₹$totalPaid',
                               ),
                               _buildMetricRow(
                                 label: 'Outstanding Due',
-                                value: '₹0',
-                                valueColor: AppColors.success,
+                                value: '₹$outstandingBalance',
+                                valueColor: outstandingBalance == 0
+                                    ? AppColors.success
+                                    : AppColors.danger,
                               ),
                             ],
                             progressLabel: 'Collection Rate',
-                            progressPercentageText: '100%',
-                            progressValue: 1.0,
+                            progressPercentageText: '$collectionPercent%',
+                            progressValue: collectionRate,
                             progressColor: AppColors.success.withOpacity(0.9),
                           ),
 
@@ -833,28 +935,28 @@ class _ClientDetailsState extends State<ClientDetails> {
                             iconBgColor: AppColors.primary.withOpacity(0.2),
                             title: 'Service & Support Health',
                             subtitle: 'Maintenance & ticket resolution',
-                            badgeText: '1 Open Issue',
+                            badgeText: '$openComplaints Open Issue',
                             badgeTextColor: AppColors.danger,
                             badgeBgColor: AppColors.dangerSurface,
                             badgeBorderColor: AppColors.danger,
                             rows: [
                               _buildMetricRow(
                                 label: 'Active AMC Contracts',
-                                value: '1',
+                                value: '$activeAmcs',
                               ),
                               _buildMetricRow(
                                 label: 'Service Visits Logged',
-                                value: '3 Visits',
+                                value: '$totalVisits Visits',
                               ),
                               _buildMetricRow(
                                 label: 'Complaints Resolved',
-                                value: '2',
-                                secondaryValue: ' / 3',
+                                value: '$resolvedComplaints',
+                                secondaryValue: ' / $totalComplaints',
                               ),
                             ],
                             progressLabel: 'Resolution Rate',
-                            progressPercentageText: '67%',
-                            progressValue: 0.67,
+                            progressPercentageText: '$resolutionPercent%',
+                            progressValue: resolutionRate,
                             progressColor: AppColors.primary,
                           ),
                         ],
@@ -941,7 +1043,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    'RAJKOT',
+                                    cityBadge,
                                     style: TextStyle(
                                       fontSize: 14.sp,
                                       fontFamily: AppFonts.bold,
@@ -956,7 +1058,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                             SizedBox(height: 1.6.h),
 
                             Text(
-                              'Near Ring Road, Kalawad Road, Opp. Crystal Mall, Rajkot, Gujarat, 360005',
+                              fullAddress.trim().isNotEmpty ? fullAddress : 'N/A',
                               style: TextStyle(
                                 fontSize: 13.5.sp,
                                 fontFamily: AppFonts.medium,
@@ -984,7 +1086,8 @@ class _ClientDetailsState extends State<ClientDetails> {
                       SizedBox(height: 5.h,),
                     ],
                   ),
-                ),
+                );
+                }),
               ),
             ],
           ),
@@ -1560,21 +1663,26 @@ class _ClientDetailsState extends State<ClientDetails> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      _pillBadge(
-                        text: item['contractNo'],
-                        bgColor: AppColors.primarySurface,
-                        textColor: AppColors.primary,
-                      ),
-                      SizedBox(width: 2.w),
-                      _pillBadge(
-                        text: item['type'],
-                        bgColor:  AppColors.primarySurface,
-                        textColor: AppColors.primary,
-                      ),
-                    ],
+                  Expanded(
+                    child: Wrap(
+                      spacing: 2.w,
+                      runSpacing: 0.5.h,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        _pillBadge(
+                          text: item['contractNo'],
+                          bgColor: AppColors.primarySurface,
+                          textColor: AppColors.primary,
+                        ),
+                        _pillBadge(
+                          text: item['type'],
+                          bgColor: AppColors.primarySurface,
+                          textColor: AppColors.primary,
+                        ),
+                      ],
+                    ),
                   ),
+                  SizedBox(width: 2.w),
                   Text(
                     item['value'],
                     style: TextStyle(
@@ -1600,14 +1708,19 @@ class _ClientDetailsState extends State<ClientDetails> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    item['model'],
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontFamily: AppFonts.regular,
-                      color: AppColors.textSecondary,
+                  Expanded(
+                    child: Text(
+                      item['model'],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontFamily: AppFonts.regular,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 2.w),
                   Text(
                     item['duration'],
                     style: TextStyle(
@@ -1699,28 +1812,33 @@ class _ClientDetailsState extends State<ClientDetails> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        item['visitNo'],
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontFamily: AppFonts.bold,
-                          color: AppColors.textPrimary,
+                  Expanded(
+                    child: Wrap(
+                      spacing: 2.w,
+                      runSpacing: 0.5.h,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          item['visitNo'],
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontFamily: AppFonts.bold,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 2.w),
-                      _pillBadge(
-                        text: item['serviceType'],
-                        bgColor:  AppColors.primarySurface,
-                        textColor:  AppColors.primary,
-                      ),
-                    ],
+                        _pillBadge(
+                          text: item['serviceType'],
+                          bgColor: AppColors.primarySurface,
+                          textColor: AppColors.primary,
+                        ),
+                      ],
+                    ),
                   ),
+                  SizedBox(width: 2.w),
                   _pillBadge(
                     text: item['status'],
                     bgColor: isInProgress
-                        ?  AppColors.primarySurface
+                        ? AppColors.primarySurface
                         : AppColors.warning.withOpacity(0.1),
                     textColor: isInProgress
                         ? AppColors.primary
@@ -1732,14 +1850,19 @@ class _ClientDetailsState extends State<ClientDetails> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Tech: ${item['technician']}',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontFamily: AppFonts.semiBold,
-                      color: AppColors.textPrimary,
+                  Expanded(
+                    child: Text(
+                      'Tech: ${item['technician']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontFamily: AppFonts.semiBold,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 2.w),
                   Text(
                     item['date'],
                     style: TextStyle(
@@ -1775,28 +1898,33 @@ class _ClientDetailsState extends State<ClientDetails> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        item['ticketNo'],
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontFamily: AppFonts.bold,
-                          color: const Color(0xFF2563EB),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 2.w,
+                      runSpacing: 0.5.h,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          item['ticketNo'],
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontFamily: AppFonts.bold,
+                            color: const Color(0xFF2563EB),
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 2.w),
-                      _pillBadge(
-                        text: priority,
-                        bgColor: priorityBg,
-                        textColor: priorityText,
-                      ),
-                    ],
+                        _pillBadge(
+                          text: priority,
+                          bgColor: priorityBg,
+                          textColor: priorityText,
+                        ),
+                      ],
+                    ),
                   ),
+                  SizedBox(width: 2.w),
                   _pillBadge(
                     text: item['status'],
                     bgColor: isOpen
-                        ?  AppColors.primarySurface
+                        ? AppColors.primarySurface
                         : AppColors.successSurface,
                     textColor: isOpen
                         ? AppColors.primary
@@ -1844,24 +1972,29 @@ class _ClientDetailsState extends State<ClientDetails> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Text(
-                        item['invoiceNo'],
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontFamily: AppFonts.bold,
-                          color: AppColors.primary,
+                  Expanded(
+                    child: Wrap(
+                      spacing: 2.w,
+                      runSpacing: 0.5.h,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          item['invoiceNo'],
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontFamily: AppFonts.bold,
+                            color: AppColors.primary,
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 2.w),
-                      _pillBadge(
-                        text: item['contract'],
-                        bgColor: AppColors.primarySurface,
-                        textColor: AppColors.primary,
-                      ),
-                    ],
+                        _pillBadge(
+                          text: item['contract'],
+                          bgColor: AppColors.primarySurface,
+                          textColor: AppColors.primary,
+                        ),
+                      ],
+                    ),
                   ),
+                  SizedBox(width: 2.w),
                   Text(
                     item['totalAmount'],
                     style: TextStyle(
@@ -1876,14 +2009,19 @@ class _ClientDetailsState extends State<ClientDetails> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Issued: ${item['issueDate']}',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontFamily: AppFonts.regular,
-                      color: AppColors.textSecondary,
+                  Expanded(
+                    child: Text(
+                      'Issued: ${item['issueDate']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontFamily: AppFonts.regular,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
+                  SizedBox(width: 2.w),
                   Text(
                     'Paid: ${item['paidAmount']}',
                     style: TextStyle(
@@ -1939,128 +2077,102 @@ class _ClientDetailsState extends State<ClientDetails> {
 
 
   List<Map<String, dynamic>> _getTabListData(int tabIndex) {
+    final data = _clientController.clientOverview.value?.data;
+    if (data == null) return [];
+
     switch (tabIndex) {
       case 0: // AMC Contracts
-        return [
-          {
-            'contractNo': 'AMC-GREW-1009',
-            'type': 'Comprehensive',
-            'equipment': 'OT & Stretcher Bed Elevator (16 Passenger)',
-            'model': 'SCH-5500-MED',
-            'duration': 'Sep 1, 2026 - Sep 1, 2027',
-            'value': '₹12,000',
-            'status': 'Active',
-          },
-        ];
+        return (data.amcs ?? []).map((amc) {
+          return {
+            'contractNo': amc.contractNumber ?? '-',
+            'type': amc.amcType ?? '-',
+            'equipment': amc.equipment?.name ?? '-',
+            'model': amc.equipment?.modelNumber ?? '-',
+            'duration':
+                '${_formatDate(amc.startDate)} - ${_formatDate(amc.endDate)}',
+            'value': '₹${amc.totalAmount ?? '0'}',
+            'status': amc.status ?? '-',
+          };
+        }).toList();
 
       case 1: // Equipment
-        return [
-          {
-            'name': 'OT & Stretcher Bed Elevator (16 Passenger)',
-            'category': 'Elevator',
-            'brand': 'Schindler',
-            'modelSerial': 'SCH-5500-MED (SN-SCH-2024-8841)',
-            'location': 'Block A - Main OT Wing',
-            'status': 'Active',
-          },
-        ];
+        return (data.equipments ?? []).map((eq) {
+          return {
+            'name': eq.name ?? '-',
+            'category': eq.category ?? '-',
+            'brand': eq.brand ?? '-',
+            'modelSerial':
+                '${eq.modelNumber ?? '-'} (${eq.serialNumber ?? '-'})',
+            'location': eq.location ?? '-',
+            'status': eq.itemType ?? 'Active',
+          };
+        }).toList();
 
-      case 2:
-        return [
-          {
-            'visitNo': 'VISIT-23',
-            'contract': 'AMC-GREW-1009',
-            'serviceType': 'Maintenance',
-            'date': 'Nov 18, 2026',
-            'technician': 'Haresh Vaghela',
-            'status': 'In Progress',
-          },
-          {
-            'visitNo': 'VISIT-22',
-            'contract': 'AMC-GREW-1009',
-            'serviceType': 'Maintenance',
-            'date': 'Nov 18, 2026',
-            'technician': 'Mahesh Makwana',
-            'status': 'Scheduled',
-          },
-          {
-            'visitNo': 'VISIT-21',
-            'contract': 'AMC-GREW-1009',
-            'serviceType': 'Maintenance',
-            'date': 'Oct 22, 2026',
-            'technician': 'Haresh Vaghela',
-            'status': 'Scheduled',
-          },
-          {
-            'visitNo': 'VISIT-20',
-            'contract': 'AMC-GREW-1009',
-            'serviceType': 'Inspection',
-            'date': 'Sep 15, 2026',
-            'technician': 'Haresh Vaghela',
-            'status': 'Completed',
-          },
-        ];
+      case 2: // Service Visits
+        return (data.serviceVisits ?? []).map((visit) {
+          return {
+            'visitNo': 'VISIT-${visit.id ?? '-'}',
+            'contract': visit.amc?.contractNumber ?? '-',
+            'serviceType': visit.visitType ?? '-',
+            'date': _formatDate(visit.scheduledDate),
+            'technician': visit.technician?.name ?? 'Unassigned',
+            'status': visit.status ?? '-',
+          };
+        }).toList();
 
       case 3: // Complaints
-        return [
-          {
-            'ticketNo': 'TKT202600016',
-            'contract': 'AMC-GREW-1009',
-            'priority': 'High',
-            'tech': 'Unassigned',
-            'loggedOn': 'Nov 20, 2026',
-            'status': 'Open',
-          },
-          {
-            'ticketNo': 'TKT-5037',
-            'contract': 'AMC-GREW-1009',
-            'priority': 'Critical',
-            'tech': 'Unassigned',
-            'loggedOn': 'Nov 18, 2026',
-            'status': 'Resolved',
-          },
-          {
-            'ticketNo': 'TKT-5041',
-            'contract': 'AMC-GREW-1009',
-            'priority': 'Medium',
-            'tech': 'Unassigned',
-            'loggedOn': 'Nov 18, 2026',
-            'status': 'Resolved',
-          },
-          {
-            'ticketNo': 'TKT-5012',
-            'contract': 'AMC-GREW-1009',
-            'priority': 'Low',
-            'tech': 'Haresh Vaghela',
-            'loggedOn': 'Oct 05, 2026',
-            'status': 'Resolved',
-          },
-        ];
+        return (data.complaints ?? []).map((c) {
+          return {
+            'ticketNo': c.ticketNumber ?? '-',
+            'contract': c.amc?.contractNumber ?? '-',
+            'priority': c.priority ?? '-',
+            'tech': c.assignedTechnician?.name ?? 'Unassigned',
+            'loggedOn': _formatDate(c.createdAt),
+            'status': c.status ?? '-',
+          };
+        }).toList();
 
       case 4: // Invoices
-        return [
-          {
-            'invoiceNo': 'INV-2026-0003',
-            'contract': 'General',
-            'issueDate': 'Nov 19, 2026',
-            'dueDate': 'Dec 4, 2026',
-            'totalAmount': '₹1,180',
-            'paidAmount': '₹1,180',
-            'status': 'Paid',
-          },
-          {
-            'invoiceNo': 'INV-GREW-8009',
-            'contract': 'AMC-GREW-1009',
-            'issueDate': 'Oct 29, 2026',
-            'dueDate': 'Nov 28, 2026',
-            'totalAmount': '₹12,000',
-            'paidAmount': '₹12,000',
-            'status': 'Paid',
-          },
-        ];
+        return (data.invoices ?? []).map((inv) {
+          return {
+            'invoiceNo': inv.invoiceNumber ?? '-',
+            'contract': inv.amc?.contractNumber ?? 'General',
+            'issueDate': _formatDate(inv.issueDate),
+            'dueDate': _formatDate(inv.dueDate),
+            'totalAmount': '₹${inv.amount ?? '0'}',
+            'paidAmount': '₹${inv.paidAmount ?? '0'}',
+            'status': inv.status ?? '-',
+          };
+        }).toList();
 
       default:
         return [];
+    }
+  }
+
+  Future<void> openDialer(String phone) async {
+    final Uri uri = Uri(
+      scheme: 'tel',
+      path: phone,
+    );
+
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    } else {
+      Get.snackbar('Error', 'Unable to open phone dialer');
+    }
+  }
+
+  Future<void> openEmail(String email) async {
+    final Uri uri = Uri(
+      scheme: 'mailto',
+      path: email,
+    );
+
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    } else {
+      Get.snackbar('Error', 'Unable to open email app');
     }
   }
 

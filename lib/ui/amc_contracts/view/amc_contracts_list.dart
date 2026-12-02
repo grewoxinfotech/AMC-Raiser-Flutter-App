@@ -9,6 +9,7 @@ import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
 import 'package:raiser_amc/ui//amc_contracts/view/amc_contracts_details.dart';
+import 'package:raiser_amc/ui/amc_contracts/controller/amc_contracts_controller.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/create_update_amc_contracts.dart';
 import 'package:raiser_amc/ui/amc_contracts/widget/amc_contracts_card_widget.dart';
 import 'package:sizer/sizer.dart';
@@ -24,76 +25,43 @@ class _AmcContractsListState extends State<AmcContractsList> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   final TextEditingController searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
-  final List<Map<String, dynamic>> allContracts = [
-    {
-      'contractNo': 'AMC-GREW-1009',
-      'contractType': 'Comprehensive',
-      'status': 'Active',
-      'title': 'OT & Stretcher Bed Elevator (16 Passenger)',
-      'brand': 'Schindler',
-      'location': 'Block A - Near Emergency Ward, Ground to 5th Floor',
-      'clientName': 'Ramesh Patel',
-      'clientPhone': '9825012345',
-      'startDate': DateTime(2026, 9, 1),
-      'endDate': DateTime(2027, 9, 1),
-      'duration': 'Sep 1, 2026 - Sep 1, 2027',
-      'frequency': 'Quarterly',
-      'price': '₹12,000',
-      'paymentStatus': 'Paid',
-    },
-    {
-      'contractNo': 'AMC-GREW-1010',
-      'contractType': 'Non-Comprehensive',
-      'status': 'Inactive',
-      'title': 'Central HVAC Chiller Unit 450 TR',
-      'brand': 'Carrier',
-      'location': 'Terrace Plant Room - Main Building',
-      'clientName': 'Suresh Shah',
-      'clientPhone': '9879054321',
-      'startDate': DateTime(2026, 6, 15),
-      'endDate': DateTime(2027, 6, 14),
-      'duration': 'Jun 15, 2026 - Jun 14, 2027',
-      'frequency': 'Monthly',
-      'price': '₹25,000',
-      'paymentStatus': 'Pending',
-    },
-  ];
+  final AmcContractsController amcController =
+      Get.isRegistered<AmcContractsController>()
+          ? Get.find<AmcContractsController>()
+          : Get.put(AmcContractsController());
 
-  List<Map<String, dynamic>> get filteredContracts {
-    return allContracts.where((contract) {
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
 
-      final search = searchController.text.toLowerCase().trim();
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      amcController.loadMore();
+    }
+  }
 
-      final matchesSearch = search.isEmpty ||
-          contract['contractNo'].toString().toLowerCase().contains(search) ||
-          contract['title'].toString().toLowerCase().contains(search) ||
-          contract['brand'].toString().toLowerCase().contains(search) ||
-          contract['clientName'].toString().toLowerCase().contains(search) ||
-          contract['location'].toString().toLowerCase().contains(search);
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    searchController.dispose();
+    super.dispose();
+  }
 
-
-      final matchesStatus = selectedStatus == 'All' ||
-          contract['status'].toString().toLowerCase() ==
-              selectedStatus.toLowerCase();
-
-
-      final matchesFrequency = selectedFrequency == 'All Frequencies' ||
-          contract['frequency'].toString().toLowerCase() ==
-              selectedFrequency.toLowerCase();
-
-      final startDate = contract['startDate'] as DateTime;
-      final endDate = contract['endDate'] as DateTime;
-
-      final matchesDate = selectedDateRange == null ||
-          (!startDate.isAfter(selectedDateRange!.end) &&
-              !endDate.isBefore(selectedDateRange!.start));
-
-      return matchesSearch &&
-          matchesStatus &&
-          matchesFrequency &&
-          matchesDate;
-    }).toList();
+  String _formatDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '-';
+    final parsed = DateTime.tryParse(raw.trim());
+    if (parsed == null) return raw;
+    final local = parsed.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final year = (local.year % 100).toString().padLeft(2, '0');
+    return '$day/$month/$year';
   }
 
   @override
@@ -116,7 +84,10 @@ class _AmcContractsListState extends State<AmcContractsList> {
           Get.to(()=> CreateUpdateAmcContracts(isEdit: false,));
         },
       ),
-      body: Stack(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: Stack(
         children: [
           Column(
             children: [
@@ -142,9 +113,7 @@ class _AmcContractsListState extends State<AmcContractsList> {
                       hintText: "Search AMC Contracts....",
                       prefixIcon: Icons.search,
                       controller: searchController,
-                      onChanged: (value) {
-                        // Search Logic
-                      },
+                      onChanged: amcController.onSearchChanged,
                     ),
                   ),
 
@@ -173,6 +142,7 @@ class _AmcContractsListState extends State<AmcContractsList> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
                         onTap: () {
+                          FocusManager.instance.primaryFocus?.unfocus();
                           _showFilterDialog();
                         },
                         child: Center(
@@ -191,55 +161,96 @@ class _AmcContractsListState extends State<AmcContractsList> {
               SizedBox(height: 2.h,),
 
               Expanded(
-                child: filteredContracts.isEmpty
-                    ? Center(
-                  child: Text(
-                    'No AMC Contracts Found',
-                    style: TextStyle(
-                      fontSize: 15.sp,
-                      fontFamily: AppFonts.medium,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                )
-                    : ListView.builder(
-                  padding: EdgeInsets.only(bottom: 2.h),
-                  itemCount: filteredContracts.length,
-                  itemBuilder: (context, index) {
-                    final contract = filteredContracts[index];
-
-                    return AmcContractCardWidget(
-                      contractNo: contract['contractNo'],
-                      contractType: contract['contractType'],
-                      status: contract['status'],
-                      title: contract['title'],
-                      brand: contract['brand'],
-                      location: contract['location'],
-                      clientName: contract['clientName'],
-                      clientPhone: contract['clientPhone'],
-                      duration: contract['duration'],
-                      frequency: contract['frequency'],
-                      price: contract['price'],
-                      paymentStatus: contract['paymentStatus'],
-                      onCallTap: () {
-                        // Call action
-                      },
-                      onViewTap: () {
-                        Get.to(()=>AmcContractsDetails());
-                      },
-                      onEditTap: () {
-                        Get.to(()=> CreateUpdateAmcContracts(isEdit: true,));
-                      },
-                      onDeleteTap: () {
-                        // Delete action
-                      },
+                child: Obx(() {
+                  if (!amcController.isLoading.value &&
+                      amcController.items.isEmpty) {
+                    return RefreshIndicator(
+                      onRefresh: amcController.refreshList,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(height: 15.h),
+                          Center(
+                            child: Text(
+                              amcController.errorMessage.value.isNotEmpty
+                                  ? amcController.errorMessage.value
+                                  : 'No AMC Contracts Found',
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontFamily: AppFonts.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     );
-                  },
-                ),
+                  }
+
+                  final contracts = amcController.items;
+                  final bool isPaging = amcController.isPaging.value;
+
+                  return RefreshIndicator(
+                    onRefresh: amcController.refreshList,
+                    child: ListView.builder(
+                      key: const PageStorageKey('amc_contracts_list_view'),
+                      controller: _scrollController,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.only(bottom: 2.h),
+                      itemCount: contracts.length + (isPaging ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index >= contracts.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+
+                        final contract = contracts[index];
+
+                        return AmcContractCardWidget(
+                          key: ValueKey(contract.id ?? index),
+                          contractNo: contract.contractNumber ?? '-',
+                          contractType: contract.amcType ?? '-',
+                          status: contract.status ?? '-',
+                          title: contract.equipment?.name ?? '-',
+                          brand: contract.equipment?.brand ?? '-',
+                          location:
+                              contract.equipment?.location?.toString().trim() ??
+                              '-',
+                          clientName: contract.client?.name ?? '-',
+                          clientPhone: contract.client?.phone ?? '',
+                          duration:
+                              '${_formatDate(contract.startDate)} - ${_formatDate(contract.endDate)}',
+                          frequency: contract.serviceFrequency ?? '-',
+                          price: '₹${contract.totalAmount ?? '0'}',
+                          paymentStatus: contract.paymentStatus ?? '-',
+                          onCallTap: () {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                          },
+                          onViewTap: () {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            Get.to(() => AmcContractsDetails());
+                          },
+                          onEditTap: () {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            Get.to(() => CreateUpdateAmcContracts(isEdit: true));
+                          },
+                          onDeleteTap: () {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                          },
+                        );
+                      },
+                    ),
+                  );
+                }),
               ),
             ],
           ).paddingSymmetric(horizontal: 4.w, vertical: 1.h),
         ],
+      ),
       ),
     );
   }
@@ -251,10 +262,11 @@ class _AmcContractsListState extends State<AmcContractsList> {
 
 
   final List<String> statusList = [
-    'All',
+    'All Statuses',
     'Active',
-    'Inactive',
-    'Blocked',
+    'Expired',
+    'Cancelled',
+    'Pending',
   ];
 
   final List<String> frequencyList = [
@@ -265,9 +277,9 @@ class _AmcContractsListState extends State<AmcContractsList> {
     'Yearly',
   ];
   void _showFilterDialog() {
-    String tempStatus = selectedStatus;
-    DateTimeRange? tempDateRange = selectedDateRange;
-    String tempFrequency = selectedFrequency;
+    String tempStatus = amcController.selectedStatus.value;
+    DateTimeRange? tempDateRange = amcController.selectedDateRange.value;
+    String tempFrequency = amcController.selectedFrequency.value;
 
     String formatDate(DateTime date) {
       const months = [
@@ -481,10 +493,12 @@ class _AmcContractsListState extends State<AmcContractsList> {
                             isOutlined: true,
                             onPressed: () {
                               setDialogState(() {
-                                tempStatus = 'All';
+                                tempStatus = 'All Statuses';
                                 tempDateRange = null;
                                 tempFrequency = 'All Frequencies';
                               });
+                              amcController.resetFilters();
+                              Navigator.pop(context);
                             },
                           ),
                         ),
@@ -495,12 +509,11 @@ class _AmcContractsListState extends State<AmcContractsList> {
                             height: 5.2.h,
                             fontSize: 14.sp,
                             onPressed: () {
-                              setState(() {
-                                selectedStatus = tempStatus;
-                                selectedDateRange = tempDateRange;
-                                selectedFrequency = tempFrequency;
-                              });
-                            //  _applyContractFilters();
+                              amcController.applyFilters(
+                                status: tempStatus,
+                                frequency: tempFrequency,
+                                dateRange: tempDateRange,
+                              );
                               Navigator.pop(context);
                             },
                           ),

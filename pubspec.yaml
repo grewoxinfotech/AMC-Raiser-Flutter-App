@@ -43,6 +43,7 @@ dependencies:
   swipe_card_animation:
   image_picker: ^1.2.4
   firebase_core:
+  url_launcher:
 
 dev_dependencies:
   flutter_test:

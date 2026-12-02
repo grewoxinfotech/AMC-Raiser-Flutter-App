@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:get/get_utils/src/extensions/export.dart';
+import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/app_validators.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/clients/controller/client_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class CreateClientsScreen extends StatefulWidget {
@@ -17,6 +19,7 @@ class CreateClientsScreen extends StatefulWidget {
 
 class _CreateClientsScreenState extends State<CreateClientsScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController companyNameController = TextEditingController();
@@ -67,269 +70,244 @@ class _CreateClientsScreenState extends State<CreateClientsScreen> {
                   child: Column(
                     children: [
                       if (currentStep == 1) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.all(4.w),
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: AppColors.white.withOpacity(0.9),
-                              width: 1.2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.white.withOpacity(1),
-                                offset: const Offset(-5, -5),
-                                blurRadius: 12,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.12),
-                                offset: const Offset(0, 10),
-                                blurRadius: 24,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.06),
-                                offset: const Offset(4, 6),
-                                blurRadius: 14,
-                                spreadRadius: 0,
-                              ),
-                              BoxShadow(
-                                color: AppColors.primary.withOpacity(0.07),
-                                offset: const Offset(0, 4),
-                                blurRadius: 16,
-                                spreadRadius: -2,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.025),
-                                offset: const Offset(0, 2),
-                                blurRadius: 5,
-                              ),
-                            ],
-                          ),
+                        Form(
+                          key: _formKey,
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.person_outline_rounded,
-                                      color: AppColors.white,
-                                      size: 19.sp,
-                                    ),
+                              Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.all(4.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: AppColors.white.withOpacity(0.9),
+                                    width: 1.2,
                                   ),
-                                  SizedBox(width: 3.w),
-                                  Text(
-                                    'Basic Information',
-                                    style: TextStyle(
-                                      fontSize: 15.sp,
-                                      fontFamily: AppFonts.bold,
-                                      color: AppColors.textPrimary,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.white.withOpacity(1),
+                                      offset: const Offset(-5, -5),
+                                      blurRadius: 12,
+                                      spreadRadius: 1,
                                     ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 1.6.h),
-                              Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: AppColors.borderLight,
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                hintText: 'John Doe',
-                                controller: fullNameController,
-                                inputType: TextInputType.text,
-                                prefixIcon: Icons.person,
-                                label: 'Full Name',
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                label: 'Business / Company Name',
-                                hintText:
-                                    'e.g. Patel Traders, Sunshine Hospital',
-                                prefixIcon: Icons.apartment_rounded,
-                                controller: companyNameController,
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                hintText: 'john@example.com',
-                                prefixIcon: Icons.mail_outline_rounded,
-                                inputType: TextInputType.emailAddress,
-                                controller: emailController,
-                                label: 'Email Address',
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                hintText: 'Enter your phone number',
-                                prefixIcon: Icons.phone,
-                                inputType: TextInputType.phone,
-                                controller: phoneController,
-                                label: 'Phone Number',
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                label: 'Alternate Phone / WhatsApp',
-                                hintText: '9876543211 (Optional)',
-                                prefixIcon: Icons.chat_bubble_outline_rounded,
-                                inputType: TextInputType.phone,
-                                controller: altPhoneController,
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                label: 'GST Number (GSTIN)',
-                                hintText: '24AAAAA0000A1Z5 (Optional)',
-                                prefixIcon: Icons.credit_card_outlined,
-                                controller: gstController,
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: 2.h),
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.all(4.w),
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: AppColors.white,
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.white,
-                                offset: const Offset(-6, -6),
-                                blurRadius: 14,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.14),
-                                offset: const Offset(0, 12),
-                                blurRadius: 26,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.07),
-                                offset: const Offset(5, 7),
-                                blurRadius: 16,
-                                spreadRadius: 0,
-                              ),
-                              BoxShadow(
-                                color: AppColors.primary.withOpacity(0.10),
-                                offset: const Offset(0, 5),
-                                blurRadius: 20,
-                                spreadRadius: -2,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.04),
-                                offset: const Offset(0, 2),
-                                blurRadius: 6,
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      borderRadius: BorderRadius.circular(10),
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.12),
+                                      offset: const Offset(0, 10),
+                                      blurRadius: 24,
+                                      spreadRadius: 1,
                                     ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.lock_outline_rounded,
-                                      color: AppColors.white,
-                                      size: 19.sp,
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.06),
+                                      offset: const Offset(4, 6),
+                                      blurRadius: 14,
+                                      spreadRadius: 0,
                                     ),
-                                  ),
-                                  SizedBox(width: 3.w),
-                                  Text(
-                                    'Security',
-                                    style: TextStyle(
-                                      fontSize: 15.sp,
-                                      fontFamily: AppFonts.bold,
-                                      color: AppColors.textPrimary,
+                                    BoxShadow(
+                                      color: AppColors.primary.withOpacity(0.07),
+                                      offset: const Offset(0, 4),
+                                      blurRadius: 16,
+                                      spreadRadius: -2,
                                     ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 1.6.h),
-                              Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: AppColors.borderLight,
-                              ),
-                              SizedBox(height: 1.6.h),
-                              CustomTextField(
-                                label: 'Password for Client Portal',
-                                hintText: 'Enter password',
-                                prefixIcon: Icons.lock_outline_rounded,
-                                controller: portalPasswordController,
-                                isPassword: true,
-                                onChanged: (val) {
-                                  setState(() {
-                                    if (val.isEmpty) {
-                                      portalPasswordStrength = 0;
-                                    } else if (val.length < 6) {
-                                      portalPasswordStrength = 1;
-                                    } else if (val.length < 8) {
-                                      portalPasswordStrength = 2;
-                                    } else {
-                                      portalPasswordStrength = 3;
-                                    }
-                                  });
-                                },
-                              ),
-                              SizedBox(height: 1.2.h),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Minimum 8 characters',
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontFamily: AppFonts.regular,
-                                      color: AppColors.textSecondary,
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.025),
+                                      offset: const Offset(0, 2),
+                                      blurRadius: 5,
                                     ),
-                                  ),
-                                  Row(
-                                    children: List.generate(3, (index) {
-                                      final bool isActive =
-                                          index < portalPasswordStrength;
-                                      return Container(
-                                        width: 18,
-                                        height: 4,
-                                        margin: EdgeInsets.only(
-                                          left: index > 0 ? 5 : 0,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isActive
-                                              ? AppColors.success
-                                              : AppColors.divider,
-                                          borderRadius: BorderRadius.circular(
-                                            10,
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary,
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Icon(
+                                            Icons.person_outline_rounded,
+                                            color: AppColors.white,
+                                            size: 19.sp,
                                           ),
                                         ),
-                                      );
-                                    }),
+                                        SizedBox(width: 3.w),
+                                        Text(
+                                          'Basic Information',
+                                          style: TextStyle(
+                                            fontSize: 15.sp,
+                                            fontFamily: AppFonts.bold,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 1.6.h),
+                                    Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: AppColors.borderLight,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      hintText: 'Enter Full Name',
+                                      controller: fullNameController,
+                                      inputType: TextInputType.text,
+                                      prefixIcon: Icons.person,
+                                      label: 'Full Name',
+                                      validator: AppValidators.validateName,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      label: 'Business / Company Name',
+                                      hintText:
+                                          'e.g. Patel Traders, Sunshine Hospital',
+                                      prefixIcon: Icons.apartment_rounded,
+                                      controller: companyNameController,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      hintText: 'Enter your email',
+                                      prefixIcon: Icons.mail_outline_rounded,
+                                      inputType: TextInputType.emailAddress,
+                                      controller: emailController,
+                                      label: 'Email Address',
+                                      validator: AppValidators.validateEmail,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      hintText: 'Enter your phone number',
+                                      prefixIcon: Icons.phone,
+                                      inputType: TextInputType.phone,
+                                      controller: phoneController,
+                                      label: 'Phone Number',
+                                      validator: AppValidators.validatePhoneNumber,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      label: 'Alternate Phone / WhatsApp',
+                                      hintText: '9876543211 (Optional)',
+                                      prefixIcon: Icons.chat_bubble_outline_rounded,
+                                      inputType: TextInputType.phone,
+                                      controller: altPhoneController,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      label: 'GST Number (GSTIN)',
+                                      hintText: '24AAAAA0000A1Z5 (Optional)',
+                                      prefixIcon: Icons.credit_card_outlined,
+                                      controller: gstController,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(height: 2.h),
+                              Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.all(4.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: AppColors.white,
+                                    width: 1.5,
                                   ),
-                                ],
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.white,
+                                      offset: const Offset(-6, -6),
+                                      blurRadius: 14,
+                                      spreadRadius: 1,
+                                    ),
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.14),
+                                      offset: const Offset(0, 12),
+                                      blurRadius: 26,
+                                      spreadRadius: 1,
+                                    ),
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.07),
+                                      offset: const Offset(5, 7),
+                                      blurRadius: 16,
+                                      spreadRadius: 0,
+                                    ),
+                                    BoxShadow(
+                                      color: AppColors.primary.withOpacity(0.10),
+                                      offset: const Offset(0, 5),
+                                      blurRadius: 20,
+                                      spreadRadius: -2,
+                                    ),
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.04),
+                                      offset: const Offset(0, 2),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary,
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Icon(
+                                            Icons.lock_outline_rounded,
+                                            color: AppColors.white,
+                                            size: 19.sp,
+                                          ),
+                                        ),
+                                        SizedBox(width: 3.w),
+                                        Text(
+                                          'Security',
+                                          style: TextStyle(
+                                            fontSize: 15.sp,
+                                            fontFamily: AppFonts.bold,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 1.6.h),
+                                    Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: AppColors.borderLight,
+                                    ),
+                                    SizedBox(height: 1.6.h),
+                                    CustomTextField(
+                                      label: 'Password for Client Portal',
+                                      hintText: 'Enter password',
+                                      prefixIcon: Icons.lock_outline_rounded,
+                                      controller: portalPasswordController,
+                                      isPassword: true,
+                                      validator: AppValidators.validatePassword,
+                                      onChanged: (val) {
+                                        setState(() {
+                                          if (val.isEmpty) {
+                                            portalPasswordStrength = 0;
+                                          } else if (val.length < 6) {
+                                            portalPasswordStrength = 1;
+                                          } else if (val.length < 8) {
+                                            portalPasswordStrength = 2;
+                                          } else {
+                                            portalPasswordStrength = 3;
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -626,16 +604,34 @@ class _CreateClientsScreenState extends State<CreateClientsScreen> {
                                   : Icons.check_circle_outline_rounded,
                               onPressed: () {
                                 if (currentStep == 1) {
+                                  if (!_formKey.currentState!.validate()) {
+                                    return;
+                                  }
                                   setState(() {
                                     currentStep = 2;
                                   });
                                 } else {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Connect your Create Client API here.',
-                                      ),
-                                    ),
+                                  final clientController =
+                                      Get.isRegistered<ClientController>()
+                                      ? Get.find<ClientController>()
+                                      : Get.put(ClientController());
+
+                                  clientController.addClient(
+                                    name: fullNameController.text,
+                                    email: emailController.text,
+                                    phone: phoneController.text,
+                                    alternatePhone: altPhoneController.text,
+                                    businessName: companyNameController.text,
+                                    gstNumber: gstController.text,
+                                    street: streetAddressController.text,
+                                    landmark: landmarkController.text,
+                                    city: cityController.text,
+                                    state: stateController.text,
+                                    postalCode: pincodeController.text,
+                                    country: countryController.text,
+                                    mapUrl: mapLinkController.text,
+                                    notes: notesController.text,
+                                    password: portalPasswordController.text,
                                   );
                                 }
                               },

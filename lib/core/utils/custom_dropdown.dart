@@ -513,9 +513,9 @@ class _CustomDropdownState<T> extends State<CustomDropdown<T>> {
                 child: Text(
                   fieldState.errorText ?? '',
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 13.5.sp,
                     color: AppColors.error,
-                    fontFamily: AppFonts.regular,
+                    fontFamily: AppFonts.medium,
                   ),
                 ),
               ),

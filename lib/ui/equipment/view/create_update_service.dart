@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:get/get_utils/get_utils.dart';
+import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
+import 'package:raiser_amc/core/utils/custom_loader.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/equipment/controller/equipment_controller.dart';
+import 'package:raiser_amc/ui/settings/controller/settings_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class CreateUpdateService extends StatefulWidget {
   bool isEdit;
+  final int? equipmentId;
 
-  CreateUpdateService({super.key, this.isEdit = false});
+  CreateUpdateService({super.key, this.isEdit = false, this.equipmentId});
 
   @override
   State<CreateUpdateService> createState() => _CreateUpdateServiceState();
@@ -20,30 +24,106 @@ class CreateUpdateService extends StatefulWidget {
 
 class _CreateUpdateServiceState extends State<CreateUpdateService> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _serviceNameController = TextEditingController();
   final TextEditingController _serviceRateController = TextEditingController();
   final TextEditingController _serviceScopeController = TextEditingController();
 
+  static const Map<String, dynamic> _noTaxOption = {
+    'val': 0,
+    'title': 'No Tax (0%)',
+  };
+
   String? _selectedCategory;
+  Map<String, dynamic> _selectedTaxRate = _noTaxOption;
+
+  late final EquipmentController _equipmentController;
+  late final SettingsController _settingsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _equipmentController = Get.isRegistered<EquipmentController>()
+        ? Get.find<EquipmentController>()
+        : Get.put(EquipmentController());
+    _settingsController = Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : Get.put(SettingsController());
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (widget.isEdit && widget.equipmentId != null) {
+        CustomLoader.show(icon: Icons.view_in_ar_outlined);
+        try {
+          final results = await Future.wait([
+            if (_settingsController.taxRates.isEmpty)
+              _settingsController.getSettings(group: 'invoice')
+            else
+              Future.value(),
+            _equipmentController.getEquipmentDetails(id: widget.equipmentId!),
+          ]);
+          final details = results[1];
+          if (details != null) {
+            _applyEquipmentDetails(details.data);
+          }
+        } finally {
+          CustomLoader.hide();
+        }
+      } else if (_settingsController.taxRates.isEmpty) {
+        _settingsController.getSettings(group: 'invoice');
+      }
+    });
+  }
+
+  void _applyEquipmentDetails(dynamic data) {
+    if (!mounted || data == null) return;
+
+    setState(() {
+      _serviceNameController.text = data.name ?? '';
+      _serviceRateController.text = data.price ?? '';
+      _serviceScopeController.text = data.description ?? '';
+
+      if (data.category != null && data.category!.trim().isNotEmpty) {
+        final cat = data.category!.trim();
+        if (!_categories.contains(cat)) {
+          _categories.insert(0, cat);
+        }
+        _selectedCategory = cat;
+      }
+
+      final num? parsedTax = num.tryParse(data.taxRate ?? '');
+      if (parsedTax != null) {
+        final int taxInt = parsedTax.toInt();
+        final allRates = [_noTaxOption, ..._settingsController.taxRates];
+        _selectedTaxRate = allRates.firstWhere(
+          (r) => r['val'] == taxInt,
+          orElse: () => {'val': taxInt, 'title': 'GST $taxInt%'},
+        );
+      }
+    });
+  }
 
   final List<String> _categories = [
-    'Preventive',
-    'Breakdown',
-    'Inspection',
-    'Routine Maintenance',
-    'Installation & Commissioning',
-    'Calibration & Testing',
-    'Overhauling & Repair',
-    'Annual AMC Visit',
+    'HVAC',
+    'Electrical',
+    'Electronics',
+    'UPS/Power Backup',
+    'DG/Generator',
+    'CCTV & Surveillance',
+    'Access Control & Biometrics',
+    'Fire Safety',
+    'IT & Networking',
+    'Water Purifier/RO',
+    'Lift & Elevator',
+    'Industrial Machinery',
+    'Kitchen Equipment',
+    'Solar & Renewable',
+    'Medical Equipment',
+    'Appliances',
+    'Plumbing & Pumps',
+    'HVAC / Air Conditioning',
   ];
 
-  final List<String> _quickCategories = [
-    'Preventive',
-    'Breakdown',
-    'Inspection',
-    'Routine Maintenance',
-  ];
 
   @override
   void dispose() {
@@ -78,8 +158,10 @@ class _CreateUpdateServiceState extends State<CreateUpdateService> {
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                  child: Column(
-                    children: [
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
                       _buildElevatedCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,6 +248,36 @@ class _CreateUpdateServiceState extends State<CreateUpdateService> {
                                 });
                               },
                             ),
+
+                            SizedBox(height: 2.h),
+
+                            Obx(() {
+                              final List<Map<String, dynamic>> rates = [
+                                _noTaxOption,
+                                ..._settingsController.taxRates,
+                              ];
+                              final currentVal = rates.firstWhere(
+                                (r) => r['val'] == _selectedTaxRate['val'],
+                                orElse: () => _noTaxOption,
+                              );
+                              return CustomDropdown<Map<String, dynamic>>(
+                                label: 'Default Tax Rate',
+                                hintText: 'No Tax (0%)',
+                                value: currentVal,
+                                items: rates,
+                                itemLabel: (item) =>
+                                    item['title']?.toString() ??
+                                    'GST ${item['val'] ?? ''}%',
+                                isSearch: false,
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() {
+                                      _selectedTaxRate = val;
+                                    });
+                                  }
+                                },
+                              );
+                            }),
                           ],
                         ),
                       ),
@@ -232,7 +344,7 @@ class _CreateUpdateServiceState extends State<CreateUpdateService> {
                               isOutlined: true,
                               height: 6.h,
                               fontSize: 15.sp,
-                              onPressed: () {},
+                              onPressed: () => Get.back(),
                             ),
                           ),
 
@@ -240,10 +352,48 @@ class _CreateUpdateServiceState extends State<CreateUpdateService> {
 
                           Expanded(
                             child: CustomButton(
-                              text: "Create",
+                              text: widget.isEdit ? "Update" : "Create",
                               height: 6.h,
                               fontSize: 15.sp,
-                              onPressed: () {},
+                              onPressed: () {
+                                if (!_formKey.currentState!.validate()) {
+                                  return;
+                                }
+                                if (widget.isEdit && widget.equipmentId != null) {
+                                  _equipmentController.updateEquipment(
+                                    id: widget.equipmentId!,
+                                    name: _serviceNameController.text,
+                                    itemType: 'Service / Labor',
+                                    category: _selectedCategory ?? 'Preventive',
+                                    brand: '',
+                                    modelNumber: '',
+                                    serialNumber: '',
+                                    capacity: '',
+                                    location: '',
+                                    description: _serviceScopeController.text,
+                                    price: _serviceRateController.text,
+                                    hsnCode: '9987',
+                                    taxRate: (_selectedTaxRate['val'] ?? 0)
+                                        .toString(),
+                                  );
+                                } else {
+                                  _equipmentController.createEquipment(
+                                    name: _serviceNameController.text,
+                                    itemType: 'Service / Labor',
+                                    category: _selectedCategory ?? 'Preventive',
+                                    brand: '',
+                                    modelNumber: '',
+                                    serialNumber: '',
+                                    capacity: '',
+                                    location: '',
+                                    description: _serviceScopeController.text,
+                                    price: _serviceRateController.text,
+                                    hsnCode: '9987',
+                                    taxRate: (_selectedTaxRate['val'] ?? 0)
+                                        .toString(),
+                                  );
+                                }
+                              },
                             ),
                           ),
                         ],
@@ -251,6 +401,7 @@ class _CreateUpdateServiceState extends State<CreateUpdateService> {
 
                       SizedBox(height: 5.h),
                     ],
+                  ),
                   ),
                 ),
               ),

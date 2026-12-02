@@ -5,14 +5,20 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
+import 'package:raiser_amc/core/utils/custom_loader.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/clients/modal/clients_list_modal.dart'
+    as client_modal;
+import 'package:raiser_amc/ui/equipment/controller/equipment_controller.dart';
+import 'package:raiser_amc/ui/settings/controller/settings_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class CreateUpdateEquipmnet extends StatefulWidget {
   bool isEdit;
+  final int? equipmentId;
 
-  CreateUpdateEquipmnet({super.key, this.isEdit = false});
+  CreateUpdateEquipmnet({super.key, this.isEdit = false, this.equipmentId});
 
   @override
   State<CreateUpdateEquipmnet> createState() => _CreateUpdateEquipmnetState();
@@ -35,14 +41,118 @@ class _CreateUpdateEquipmnetState extends State<CreateUpdateEquipmnet> {
   final TextEditingController _warrantyDateController = TextEditingController();
   final TextEditingController _notesController = TextEditingController();
 
-  String? _selectedCategory = 'Electrical';
-  String? _selectedClient = 'None / General Stock Asset (Unassigned)';
+  static const Map<String, dynamic> _noTaxOption = {
+    'val': 0,
+    'title': 'No Tax (0%)',
+  };
 
-  final List<String> _clientsList = [
-    'None / General Stock Asset (Unassigned)',
-    'Ramesh Patel (9825012345) - Rajkot',
-    'Jignesh Shah (9879054321) - Ahmedabad',
-  ];
+  String? _selectedCategory = 'Electrical';
+  client_modal.Users? _selectedClient;
+  Map<String, dynamic> _selectedTaxRate = _noTaxOption;
+
+  late final EquipmentController _equipmentController;
+  late final SettingsController _settingsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _equipmentController = Get.isRegistered<EquipmentController>()
+        ? Get.find<EquipmentController>()
+        : Get.put(EquipmentController());
+    _settingsController = Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : Get.put(SettingsController());
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (widget.isEdit && widget.equipmentId != null) {
+        CustomLoader.show(icon: Icons.view_in_ar_outlined);
+        try {
+          final detailsFuture = _equipmentController.getEquipmentDetails(
+            id: widget.equipmentId!,
+          );
+          await Future.wait([
+            _equipmentController.fetchClientsForDropdown(),
+            _settingsController.getSettings(group: 'invoice'),
+            detailsFuture,
+          ]);
+          final details = await detailsFuture;
+          if (details != null) {
+            _applyEquipmentDetails(details.data);
+          }
+        } finally {
+          CustomLoader.hide();
+        }
+      } else {
+        _equipmentController.fetchClientsForDropdown();
+        _settingsController.getSettings(group: 'invoice');
+      }
+    });
+  }
+
+  String _formatPickerDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '';
+    final parsed = DateTime.tryParse(raw.trim());
+    if (parsed == null) return '';
+    final local = parsed.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
+  }
+
+  void _applyEquipmentDetails(dynamic data) {
+    if (!mounted || data == null) return;
+
+    setState(() {
+      _equipmentNameController.text = data.name ?? '';
+      _brandController.text = data.brand ?? '';
+      _priceController.text = data.price ?? '';
+      _modelNumberController.text = data.modelNumber ?? '';
+      _capacityController.text = data.capacity ?? '';
+      _serialNumberController.text = data.serialNumber ?? '';
+      _locationController.text = data.location ?? '';
+      _mapLinkController.text = data.mapUrl ?? '';
+      _notesController.text = data.description ?? '';
+      _installDateController.text = _formatPickerDate(data.installationDate);
+      _warrantyDateController.text = _formatPickerDate(data.warrantyExpiry);
+
+      if (data.category != null && data.category!.trim().isNotEmpty) {
+        final cat = data.category!.trim();
+        if (!_categories.contains(cat)) {
+          _categories.insert(0, cat);
+        }
+        _selectedCategory = cat;
+      }
+
+      final num? parsedTax = num.tryParse(data.taxRate ?? '');
+      if (parsedTax != null) {
+        final int taxInt = parsedTax.toInt();
+        final allRates = [_noTaxOption, ..._settingsController.taxRates];
+        _selectedTaxRate = allRates.firstWhere(
+          (r) => r['val'] == taxInt,
+          orElse: () => {'val': taxInt, 'title': 'GST $taxInt%'},
+        );
+      }
+
+      if (data.clientId != null) {
+        for (final c in _equipmentController.clientDropdownList) {
+          if (c.id == data.clientId) {
+            _selectedClient = c;
+            break;
+          }
+        }
+      }
+    });
+  }
+
+  String? _toIsoDate(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    final parts = text.split('/');
+    if (parts.length != 3) return null;
+    final day = int.tryParse(parts[0]);
+    final month = int.tryParse(parts[1]);
+    final year = int.tryParse(parts[2]);
+    if (day == null || month == null || year == null) return null;
+    return DateTime(year, month, day).toUtc().toIso8601String();
+  }
 
   final List<String> _categories = [
     'HVAC',
@@ -101,6 +211,11 @@ class _CreateUpdateEquipmnetState extends State<CreateUpdateEquipmnet> {
     _modelNumberController.dispose();
     _capacityController.dispose();
     _serialNumberController.dispose();
+    _locationController.dispose();
+    _mapLinkController.dispose();
+    _installDateController.dispose();
+    _warrantyDateController.dispose();
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -301,6 +416,36 @@ class _CreateUpdateEquipmnetState extends State<CreateUpdateEquipmnet> {
                               prefixIcon: Icons.qr_code_2_rounded,
                               controller: _serialNumberController,
                             ),
+
+                            SizedBox(height: 2.2.h),
+
+                            Obx(() {
+                              final List<Map<String, dynamic>> rates = [
+                                _noTaxOption,
+                                ..._settingsController.taxRates,
+                              ];
+                              final currentVal = rates.firstWhere(
+                                (r) => r['val'] == _selectedTaxRate['val'],
+                                orElse: () => _noTaxOption,
+                              );
+                              return CustomDropdown<Map<String, dynamic>>(
+                                label: 'Default Tax Rate',
+                                hintText: 'No Tax (0%)',
+                                value: currentVal,
+                                items: rates,
+                                itemLabel: (item) =>
+                                    item['title']?.toString() ??
+                                    'GST ${item['val'] ?? ''}%',
+                                isSearch: false,
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() {
+                                      _selectedTaxRate = val;
+                                    });
+                                  }
+                                },
+                              );
+                            }),
                           ],
                         ),
                       ),
@@ -375,23 +520,41 @@ class _CreateUpdateEquipmnetState extends State<CreateUpdateEquipmnet> {
                             Divider(color: Colors.grey.shade200, thickness: 1),
                             SizedBox(height: 1.8.h),
 
-                            CustomDropdown<String>(
-                              label: 'Installed At / Client (Customer)',
-                              hintText:
-                                  'None / General Stock Asset (Unassigned)',
-                              prefixIcon: Icons.apartment_rounded,
-                              value: _selectedClient,
-                              items: _clientsList,
-                              itemLabel: (item) => item,
-                              isSearch: true,
-                              searchHintText:
-                                  'Search client name, phone or city...',
-                              onChanged: (val) {
-                                setState(() {
-                                  _selectedClient = val;
-                                });
-                              },
-                            ),
+                            Obx(() {
+                              final List<client_modal.Users?> items = [
+                                null,
+                                ..._equipmentController.clientDropdownList,
+                              ];
+                              return CustomDropdown<client_modal.Users?>(
+                                label: 'Installed At / Client (Customer)',
+                                hintText:
+                                    'None / General Stock Asset (Unassigned)',
+                                prefixIcon: Icons.apartment_rounded,
+                                value: _selectedClient,
+                                items: items,
+                                itemLabel: (item) {
+                                  if (item == null) {
+                                    return 'None / General Stock Asset (Unassigned)';
+                                  }
+                                  final name = item.name ?? '';
+                                  final phone = item.phone ?? '';
+                                  final city = item.city ?? '';
+                                  final phonePart =
+                                      phone.isNotEmpty ? ' ($phone)' : '';
+                                  final cityPart =
+                                      city.isNotEmpty ? ' - $city' : '';
+                                  return '$name$phonePart$cityPart';
+                                },
+                                isSearch: true,
+                                searchHintText:
+                                    'Search client name, phone or city...',
+                                onChanged: (val) {
+                                  setState(() {
+                                    _selectedClient = val;
+                                  });
+                                },
+                              );
+                            }),
 
                             SizedBox(height: 2.h),
 
@@ -474,7 +637,7 @@ class _CreateUpdateEquipmnetState extends State<CreateUpdateEquipmnet> {
                               isOutlined: true,
                               height: 6.h,
                               fontSize: 15.sp,
-                              onPressed: () {},
+                              onPressed: () => Get.back(),
                             ),
                           ),
 
@@ -482,10 +645,59 @@ class _CreateUpdateEquipmnetState extends State<CreateUpdateEquipmnet> {
 
                           Expanded(
                             child: CustomButton(
-                              text: "Create",
+                              text: widget.isEdit ? "Update" : "Create",
                               height: 6.h,
                               fontSize: 15.sp,
-                              onPressed: () {},
+                              onPressed: () {
+                                if (widget.isEdit && widget.equipmentId != null) {
+                                  _equipmentController.updateEquipment(
+                                    id: widget.equipmentId!,
+                                    name: _equipmentNameController.text,
+                                    itemType: 'Asset / Machine',
+                                    category: _selectedCategory ?? 'Electrical',
+                                    brand: _brandController.text,
+                                    modelNumber: _modelNumberController.text,
+                                    serialNumber: _serialNumberController.text,
+                                    capacity: _capacityController.text,
+                                    location: _locationController.text,
+                                    mapUrl: _mapLinkController.text,
+                                    description: _notesController.text,
+                                    installationDate: _toIsoDate(
+                                      _installDateController.text,
+                                    ),
+                                    warrantyExpiry: _toIsoDate(
+                                      _warrantyDateController.text,
+                                    ),
+                                    price: _priceController.text,
+                                    taxRate: (_selectedTaxRate['val'] ?? 0)
+                                        .toString(),
+                                    clientId: _selectedClient?.id,
+                                  );
+                                } else {
+                                  _equipmentController.createEquipment(
+                                    name: _equipmentNameController.text,
+                                    itemType: 'Asset / Machine',
+                                    category: _selectedCategory ?? 'Electrical',
+                                    brand: _brandController.text,
+                                    modelNumber: _modelNumberController.text,
+                                    serialNumber: _serialNumberController.text,
+                                    capacity: _capacityController.text,
+                                    location: _locationController.text,
+                                    mapUrl: _mapLinkController.text,
+                                    description: _notesController.text,
+                                    installationDate: _toIsoDate(
+                                      _installDateController.text,
+                                    ),
+                                    warrantyExpiry: _toIsoDate(
+                                      _warrantyDateController.text,
+                                    ),
+                                    price: _priceController.text,
+                                    taxRate: (_selectedTaxRate['val'] ?? 0)
+                                        .toString(),
+                                    clientId: _selectedClient?.id,
+                                  );
+                                }
+                              },
                             ),
                           ),
                         ],

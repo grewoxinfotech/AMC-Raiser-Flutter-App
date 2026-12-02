@@ -206,6 +206,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
               ),
             ),
 
+            errorStyle: TextStyle(
+              fontSize: 13.5.sp,
+              fontFamily: AppFonts.medium,
+              color: Colors.red,
+            ),
+
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
