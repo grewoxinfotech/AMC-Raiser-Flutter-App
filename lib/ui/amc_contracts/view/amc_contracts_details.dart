@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,13 +10,16 @@ import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/amc_contracts/controller/amc_contracts_controller.dart';
+import 'package:raiser_amc/ui/amc_contracts/modal/amc_overview_modal.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
-import 'package:raiser_amc/ui/service_visits/view/create_update_service_visits.dart';
+import 'package:raiser_amc/ui/service_visits/controller/service_visits_controller.dart';
 import 'package:raiser_amc/ui/service_visits/view/update_service_visits.dart';
 import 'package:sizer/sizer.dart';
 
 class AmcContractsDetails extends StatefulWidget {
-  const AmcContractsDetails({super.key});
+  final int? amcId;
+  const AmcContractsDetails({super.key, this.amcId});
 
   @override
   State<AmcContractsDetails> createState() => _AmcContractsDetailsState();
@@ -26,41 +28,130 @@ class AmcContractsDetails extends StatefulWidget {
 class _AmcContractsDetailsState extends State<AmcContractsDetails> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  final AmcContractsController amcController =
+      Get.isRegistered<AmcContractsController>()
+          ? Get.find<AmcContractsController>()
+          : Get.put(AmcContractsController());
+
   int selectedVisitTab = 0;
-  final List<Map<String, String>> pendingVisits = [
-    {
-      'visitId': 'Visit #21',
-      'type': 'ROUTINE',
-      'status': 'Scheduled',
-      'dateTech': 'Oct 22, 2026, 12:00 AM • Haresh Vaghela (9909011223)',
-      'notes':
-          'Routine comprehensive checkup. Lubricated pulleys, tightened terminal connectors, and tested emergency stop sensor.',
-    },
-    {
-      'visitId': 'Visit #22',
-      'type': 'ROUTINE',
-      'status': 'Scheduled',
-      'dateTech': 'Nov 18, 2026, 12:00 AM • Mahesh Makwana (9727033445)',
-      'notes':
-          'Routine quarterly maintenance visit scheduled for today morning.',
-    },
-    {
-      'visitId': 'Visit #23',
-      'type': 'ROUTINE',
-      'status': 'In Progress',
-      'dateTech': 'Nov 18, 2026, 02:30 PM • Haresh Vaghela (9909011223)',
-      'notes': 'Technician on-site inspecting motor bearing and control panel.',
-    },
-    {
-      'visitId': 'Visit #24',
-      'type': 'ROUTINE',
-      'status': 'Scheduled',
-      'dateTech': 'Dec 15, 2026, 10:00 AM • Haresh Vaghela (9909011223)',
-      'notes': 'Scheduled fourth quarterly preventive maintenance visit.',
-    },
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.amcId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        amcController.getAmcOverview(id: widget.amcId!);
+      });
+    }
+  }
+
+  static const List<String> _fullMonths = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
-  final List<Map<String, String>> completedVisits = [];
+  static const List<String> _shortMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  DateTime? _parseDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    return DateTime.tryParse(raw.trim())?.toLocal();
+  }
+
+  String _formatFullDate(String? raw) {
+    final dt = _parseDate(raw);
+    if (dt == null) return 'N/A';
+    return '${_fullMonths[dt.month - 1]} ${dt.day}, ${dt.year}';
+  }
+
+  String _formatVisitDateTime(String? raw) {
+    final dt = _parseDate(raw);
+    if (dt == null) return 'N/A';
+    final int hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final String minute = dt.minute.toString().padLeft(2, '0');
+    final String period = dt.hour >= 12 ? 'PM' : 'AM';
+    return '${_shortMonths[dt.month - 1]} ${dt.day}, ${dt.year}, ${hour12.toString().padLeft(2, '0')}:$minute $period';
+  }
+
+  String _formatCurrency(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '₹0';
+    final double? val = double.tryParse(raw.trim());
+    if (val == null) return '₹$raw';
+    final bool isWhole = val == val.roundToDouble();
+    final String numStr = isWhole ? val.round().toString() : val.toStringAsFixed(2);
+    final parts = numStr.split('.');
+    final intPart = parts[0];
+    final String formattedInt = _formatIndianNumber(intPart);
+    return parts.length > 1 ? '₹$formattedInt.${parts[1]}' : '₹$formattedInt';
+  }
+
+  String _formatIndianNumber(String digits) {
+    if (digits.length <= 3) return digits;
+    final lastThree = digits.substring(digits.length - 3);
+    var remaining = digits.substring(0, digits.length - 3);
+    final buffer = StringBuffer();
+    while (remaining.length > 2) {
+      buffer.write(',${remaining.substring(remaining.length - 2)}');
+      remaining = remaining.substring(0, remaining.length - 2);
+    }
+    return '$remaining${buffer.toString().split(',').reversed.where((e) => e.isNotEmpty).map((e) => ',$e').join('')},$lastThree';
+  }
+
+  String _computeTermLabel(DateTime? start, DateTime? end, String? frequency) {
+    final String freq = (frequency ?? '').trim().isNotEmpty ? frequency!.trim() : 'N/A';
+    if (start == null || end == null) return freq;
+    final int totalDays = end.difference(start).inDays;
+    String term;
+    if (totalDays >= 360 && totalDays <= 370) {
+      term = '1 Year';
+    } else if (totalDays > 370) {
+      final years = (totalDays / 365).round();
+      term = '$years Years';
+    } else if (totalDays >= 28) {
+      final months = (totalDays / 30).round();
+      term = '$months ${months == 1 ? 'Month' : 'Months'}';
+    } else {
+      term = '$totalDays Days';
+    }
+    return '$term • $freq';
+  }
+
+  String _computeDaysLeft(DateTime? end) {
+    if (end == null) return 'N/A';
+    final int days = end.difference(DateTime.now()).inDays;
+    if (days < 0) return 'Expired';
+    return '$days ${days == 1 ? 'Day' : 'Days'}';
+  }
+
+  double _computeTimelineProgress(DateTime? start, DateTime? end) {
+    if (start == null || end == null) return 0.0;
+    final int totalMs = end.difference(start).inMilliseconds;
+    if (totalMs <= 0) return 1.0;
+    final int elapsedMs = DateTime.now().difference(start).inMilliseconds;
+    return (elapsedMs / totalMs).clamp(0.0, 1.0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,535 +174,619 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
               ),
               SizedBox(height: 2.h),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.only(bottom: 3.h),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: EdgeInsets.all(3.8.w),
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: AppColors.border.withOpacity(0.85),
-                                  width: 1,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primaryDark.withOpacity(
-                                      0.06,
-                                    ),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 5),
+                child: Obx(() {
+                  final data = amcController.amcOverview.value?.data;
+                  if (data == null && amcController.isOverviewLoading.value) {
+                    return const SizedBox.shrink();
+                  }
+                  if (data == null) {
+                    return Center(
+                      child: Text(
+                        'Unable to load AMC details',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontFamily: AppFonts.medium,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    );
+                  }
+
+                  final startDt = _parseDate(data.startDate);
+                  final endDt = _parseDate(data.endDate);
+                  final timelineProgress = _computeTimelineProgress(
+                    startDt,
+                    endDt,
+                  );
+                  final timelinePercent = (timelineProgress * 100).round();
+
+                  final allVisits = data.visits ?? <Visits>[];
+                  final pendingVisits = allVisits
+                      .where(
+                        (v) => (v.status ?? '').toLowerCase() != 'completed',
+                      )
+                      .toList();
+                  final completedVisits = allVisits
+                      .where(
+                        (v) => (v.status ?? '').toLowerCase() == 'completed',
+                      )
+                      .toList();
+
+                  final String nextVisitLabel = pendingVisits.isNotEmpty
+                      ? _formatVisitDateTime(pendingVisits.first.scheduledDate)
+                      : 'To be scheduled';
+                  final String coveragePlanLabel =
+                      (data.amcType ?? '').trim().isNotEmpty
+                      ? '${data.amcType} Maintenance'
+                      : 'Standard Maintenance';
+
+                  final int totalComplaints = data.totalComplaints ?? 0;
+                  final int pendingComplaints = data.pendingComplaints ?? 0;
+                  final int resolvedComplaints = data.resolvedComplaints ?? 0;
+                  final int resolvedPercent = totalComplaints > 0
+                      ? ((resolvedComplaints / totalComplaints) * 100).round()
+                      : 0;
+                  final double resolvedProgress = totalComplaints > 0
+                      ? (resolvedComplaints / totalComplaints).clamp(0.0, 1.0)
+                      : 0.0;
+
+                  final bool isPaid =
+                      (data.paymentStatus ?? '').toLowerCase() == 'paid';
+                  final bool isActive =
+                      (data.status ?? '').toLowerCase() == 'active';
+                  final bool isHealthy = isActive && pendingComplaints <= 1;
+
+                  final equipment = data.equipment;
+                  final String equipSub = [
+                    equipment?.brand,
+                    if ((equipment?.modelNumber ?? '').trim().isNotEmpty)
+                      'Model ${equipment!.modelNumber}',
+                    equipment?.capacity,
+                  ].where((e) => e != null && e.trim().isNotEmpty).join(' • ');
+
+                  final latestComplaintsList =
+                      data.latestComplaints ?? <LatestComplaints>[];
+
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.only(bottom: 3.h),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Container(
+                                padding: EdgeInsets.all(3.8.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: AppColors.border.withOpacity(0.85),
+                                    width: 1,
                                   ),
-                                ],
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primaryDark.withOpacity(
+                                        0.06,
+                                      ),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            'Contract Value',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13.sp,
+                                              fontFamily: AppFonts.medium,
+                                              color: AppColors.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(width: 1.5.w),
+                                        Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 2.4.w,
+                                            vertical: 0.35.h,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isPaid
+                                                ? AppColors.successSurface
+                                                : AppColors.warningSurface,
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            data.paymentStatus ?? 'N/A',
+                                            style: TextStyle(
+                                              fontSize: 12.sp,
+                                              fontFamily: AppFonts.semiBold,
+                                              color: isPaid
+                                                  ? AppColors.success
+                                                  : AppColors.warning,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 1.h),
+                                    Text(
+                                      _formatCurrency(data.totalAmount),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16.sp,
+                                        fontFamily: AppFonts.bold,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 0.7.h),
+                                    Text(
+                                      'Paid: ${_formatCurrency(data.paidAmount)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        fontFamily: AppFonts.regular,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            ),
+
+                            SizedBox(width: 3.w),
+
+                            // 2. AMC Type & Term Card
+                            Expanded(
+                              child: Container(
+                                padding: EdgeInsets.all(3.8.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: AppColors.border.withOpacity(0.85),
+                                    width: 1,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primaryDark.withOpacity(
+                                        0.06,
+                                      ),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'AMC Type & Term',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        fontFamily: AppFonts.medium,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 1.h),
+                                    Text(
+                                      data.amcType ?? 'N/A',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16.sp,
+                                        fontFamily: AppFonts.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 0.7.h),
+                                    Text(
+                                      _computeTermLabel(
+                                        startDt,
+                                        endDt,
+                                        data.serviceFrequency,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        fontFamily: AppFonts.regular,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        SizedBox(height: 1.6.h),
+
+                        Row(
+                          children: [
+                            // 3. Days Left Card
+                            Expanded(
+                              child: Container(
+                                padding: EdgeInsets.all(3.8.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: AppColors.border.withOpacity(0.85),
+                                    width: 1,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primaryDark.withOpacity(
+                                        0.06,
+                                      ),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Days Left',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        fontFamily: AppFonts.medium,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 1.h),
+                                    Text(
+                                      _computeDaysLeft(endDt),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16.sp,
+                                        fontFamily: AppFonts.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 0.7.h),
+                                    Text(
+                                      'Until expiry',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        fontFamily: AppFonts.regular,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                            SizedBox(width: 3.w),
+
+                            // 4. Preventive Visits Card
+                            Expanded(
+                              child: Container(
+                                padding: EdgeInsets.all(3.8.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: AppColors.border.withOpacity(0.85),
+                                    width: 1,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primaryDark.withOpacity(
+                                        0.06,
+                                      ),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Preventive Visits',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        fontFamily: AppFonts.medium,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 1.h),
+                                    Text(
+                                      '${data.completedVisits ?? 0} / ${data.numberOfServices ?? data.totalVisits ?? 0}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16.sp,
+                                        fontFamily: AppFonts.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    SizedBox(height: 0.7.h),
+                                    Text(
+                                      'Tech: ${data.technician?.name ?? 'Unassigned'}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.2.sp,
+                                        fontFamily: AppFonts.regular,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        SizedBox(height: 2.h),
+
+                        // CONTRACT TIMELINE CARD
+                        Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(4.w),
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppColors.border.withOpacity(0.85),
+                              width: 1,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryDark.withOpacity(0.07),
+                                blurRadius: 18,
+                                spreadRadius: 0,
+                                offset: const Offset(0, 7),
+                              ),
+                              BoxShadow(
+                                color: AppColors.black.withOpacity(0.035),
+                                blurRadius: 5,
+                                spreadRadius: 0,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Flexible(
-                                        child: Text(
-                                          'Contract Value',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 13.sp,
-                                            fontFamily: AppFonts.medium,
-                                            color: AppColors.textSecondary,
-                                          ),
-                                        ),
+                                      Icon(
+                                        Icons.calendar_today_outlined,
+                                        size: 18.sp,
+                                        color: AppColors.primary,
                                       ),
-                                      SizedBox(width: 1.5.w),
-                                      Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 2.4.w,
-                                          vertical: 0.35.h,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.successSurface,
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          'Paid',
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
-                                            fontFamily: AppFonts.semiBold,
-                                            color: AppColors.success,
-                                          ),
+                                      SizedBox(width: 2.w),
+                                      Text(
+                                        'Contract Timeline',
+                                        style: TextStyle(
+                                          fontSize: 15.sp,
+                                          fontFamily: AppFonts.bold,
+                                          color: AppColors.textPrimary,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  SizedBox(height: 1.h),
-                                  Text(
-                                    '₹12,000',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 16.sp,
-                                      fontFamily: AppFonts.bold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 0.7.h),
-                                  Text(
-                                    'Annual value',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontFamily: AppFonts.regular,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          SizedBox(width: 3.w),
-
-                          // 2. AMC Type & Term Card
-                          Expanded(
-                            child: Container(
-                              padding: EdgeInsets.all(3.8.w),
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: AppColors.border.withOpacity(0.85),
-                                  width: 1,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primaryDark.withOpacity(
-                                      0.06,
-                                    ),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'AMC Type & Term',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontFamily: AppFonts.medium,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 1.h),
-                                  Text(
-                                    'Comprehensive',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 16.sp,
-                                      fontFamily: AppFonts.bold,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 0.7.h),
-                                  Text(
-                                    '1 Year • Quarterly',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontFamily: AppFonts.regular,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      SizedBox(height: 1.6.h),
-
-                      Row(
-                        children: [
-                          // 3. Days Left Card
-                          Expanded(
-                            child: Container(
-                              padding: EdgeInsets.all(3.8.w),
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: AppColors.border.withOpacity(0.85),
-                                  width: 1,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primaryDark.withOpacity(
-                                      0.06,
-                                    ),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Days Left',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontFamily: AppFonts.medium,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 1.h),
-                                  Text(
-                                    '277 Days',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 16.sp,
-                                      fontFamily: AppFonts.bold,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 0.7.h),
-                                  Text(
-                                    'Until expiry',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontFamily: AppFonts.regular,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          SizedBox(width: 3.w),
-
-                          // 4. Preventive Visits Card
-                          Expanded(
-                            child: Container(
-                              padding: EdgeInsets.all(3.8.w),
-                              decoration: BoxDecoration(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: AppColors.border.withOpacity(0.85),
-                                  width: 1,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primaryDark.withOpacity(
-                                      0.06,
-                                    ),
-                                    blurRadius: 14,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Preventive Visits',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13.sp,
-                                      fontFamily: AppFonts.medium,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 1.h),
-                                  Text(
-                                    '0 / 4',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 16.sp,
-                                      fontFamily: AppFonts.bold,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 0.7.h),
-                                  Text(
-                                    'Tech: Haresh Vaghela',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12.2.sp,
-                                      fontFamily: AppFonts.regular,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      SizedBox(height: 2.h),
-
-                      // CONTRACT TIMELINE CARD
-                      Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.all(4.w),
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: AppColors.border.withOpacity(0.85),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primaryDark.withOpacity(0.07),
-                              blurRadius: 18,
-                              spreadRadius: 0,
-                              offset: const Offset(0, 7),
-                            ),
-                            BoxShadow(
-                              color: AppColors.black.withOpacity(0.035),
-                              blurRadius: 5,
-                              spreadRadius: 0,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.calendar_today_outlined,
-                                      size: 18.sp,
-                                      color: AppColors.primary,
-                                    ),
-                                    SizedBox(width: 2.w),
-                                    Text(
-                                      'Contract Timeline',
-                                      style: TextStyle(
-                                        fontSize: 15.sp,
-                                        fontFamily: AppFonts.bold,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 3.w,
-                                    vertical: 0.45.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primarySurface,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    '24% Complete',
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontFamily: AppFonts.semiBold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            SizedBox(height: 1.6.h),
-
-                            // 2. Progress Bar (24% -> 0.24)
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: LinearProgressIndicator(
-                                value: 0.24,
-                                minHeight: 0.9.h,
-                                backgroundColor: AppColors.surfaceSecondary,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  AppColors.primary,
-                                ),
-                              ),
-                            ),
-
-                            SizedBox(height: 1.8.h),
-
-                            // 3. Start Date & Expiry Date Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'START DATE',
-                                      style: TextStyle(
-                                        fontSize: 13.sp,
-                                        fontFamily: AppFonts.semiBold,
-                                        color: AppColors.textSecondary,
-                                        letterSpacing: 0.3,
-                                      ),
-                                    ),
-                                    SizedBox(height: 0.4.h),
-                                    Text(
-                                      'September 1, 2026',
-                                      style: TextStyle(
-                                        fontSize: 14.sp,
-                                        fontFamily: AppFonts.bold,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      'EXPIRY DATE',
-                                      style: TextStyle(
-                                        fontSize: 13.sp,
-                                        fontFamily: AppFonts.semiBold,
-                                        color: AppColors.textSecondary,
-                                        letterSpacing: 0.3,
-                                      ),
-                                    ),
-                                    SizedBox(height: 0.4.h),
-                                    Text(
-                                      'September 1, 2027',
-                                      style: TextStyle(
-                                        fontSize: 14.sp,
-                                        fontFamily: AppFonts.bold,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-
-                            Padding(
-                              padding: EdgeInsets.symmetric(vertical: 1.5.h),
-                              child: Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: AppColors.divider,
-                              ),
-                            ),
-
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Container(
+                                  Container(
                                     padding: EdgeInsets.symmetric(
-                                      horizontal: 3.2.w,
-                                      vertical: 1.3.h,
+                                      horizontal: 3.w,
+                                      vertical: 0.45.h,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.surfaceSecondary,
-                                      borderRadius: BorderRadius.circular(12),
+                                      color: AppColors.primarySurface,
+                                      borderRadius: BorderRadius.circular(20),
                                     ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'NEXT VISIT',
-                                          style: TextStyle(
-                                            fontSize: 13.sp,
-                                            fontFamily: AppFonts.semiBold,
-                                            color: AppColors.textSecondary,
-                                            letterSpacing: 0.3,
-                                          ),
-                                        ),
-                                        SizedBox(height: 0.5.h),
-                                        Text(
-                                          'To be scheduled',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 14.sp,
-                                            fontFamily: AppFonts.bold,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
-                                      ],
+                                    child: Text(
+                                      '$timelinePercent% Complete',
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontFamily: AppFonts.semiBold,
+                                        color: AppColors.primary,
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
+                              ),
 
-                                SizedBox(width: 3.w),
+                              SizedBox(height: 1.6.h),
 
-                                Expanded(
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 3.2.w,
-                                      vertical: 1.3.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surfaceSecondary,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'COVERAGE PLAN',
-                                          style: TextStyle(
-                                            fontSize: 13.sp,
-                                            fontFamily: AppFonts.semiBold,
-                                            color: AppColors.textSecondary,
-                                            letterSpacing: 0.3,
-                                          ),
-                                        ),
-                                        SizedBox(height: 0.5.h),
-                                        Text(
-                                          'Standard Maintenance',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 14.sp,
-                                            fontFamily: AppFonts.bold,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                              // 2. Progress Bar
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: LinearProgressIndicator(
+                                  value: timelineProgress,
+                                  minHeight: 0.9.h,
+                                  backgroundColor: AppColors.surfaceSecondary,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppColors.primary,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ],
+                              ),
+
+                              SizedBox(height: 1.8.h),
+
+                              // 3. Start Date & Expiry Date Row
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'START DATE',
+                                        style: TextStyle(
+                                          fontSize: 13.sp,
+                                          fontFamily: AppFonts.semiBold,
+                                          color: AppColors.textSecondary,
+                                          letterSpacing: 0.3,
+                                        ),
+                                      ),
+                                      SizedBox(height: 0.4.h),
+                                      Text(
+                                        _formatFullDate(data.startDate),
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          fontFamily: AppFonts.bold,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        'EXPIRY DATE',
+                                        style: TextStyle(
+                                          fontSize: 13.sp,
+                                          fontFamily: AppFonts.semiBold,
+                                          color: AppColors.textSecondary,
+                                          letterSpacing: 0.3,
+                                        ),
+                                      ),
+                                      SizedBox(height: 0.4.h),
+                                      Text(
+                                        _formatFullDate(data.endDate),
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          fontFamily: AppFonts.bold,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+
+                              Padding(
+                                padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                                child: Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: AppColors.divider,
+                                ),
+                              ),
+
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 3.2.w,
+                                        vertical: 1.3.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.surfaceSecondary,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'NEXT VISIT',
+                                            style: TextStyle(
+                                              fontSize: 13.sp,
+                                              fontFamily: AppFonts.semiBold,
+                                              color: AppColors.textSecondary,
+                                              letterSpacing: 0.3,
+                                            ),
+                                          ),
+                                          SizedBox(height: 0.5.h),
+                                          Text(
+                                            nextVisitLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 14.sp,
+                                              fontFamily: AppFonts.bold,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+
+                                  SizedBox(width: 3.w),
+
+                                  Expanded(
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 3.2.w,
+                                        vertical: 1.3.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.surfaceSecondary,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'COVERAGE PLAN',
+                                            style: TextStyle(
+                                              fontSize: 13.sp,
+                                              fontFamily: AppFonts.semiBold,
+                                              color: AppColors.textSecondary,
+                                              letterSpacing: 0.3,
+                                            ),
+                                          ),
+                                          SizedBox(height: 0.5.h),
+                                          Text(
+                                            coveragePlanLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 14.sp,
+                                              fontFamily: AppFonts.bold,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
 
                       SizedBox(height: 2.h),
 
@@ -795,14 +970,28 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                           ? pendingVisits.length
                                           : completedVisits.length,
                                       itemBuilder: (context, index) {
-                                        final visit = selectedVisitTab == 0
+                                        final Visits visit = selectedVisitTab == 0
                                             ? pendingVisits[index]
                                             : completedVisits[index];
                                         final status =
-                                            visit['status'] ?? 'Scheduled';
+                                            visit.status ?? 'Scheduled';
                                         final bool isInProgress =
                                             status.toLowerCase() ==
                                             'in progress';
+                                        final bool isCompleted =
+                                            status.toLowerCase() ==
+                                            'completed';
+                                        final String techName =
+                                            visit.technician?.name ?? '-';
+                                        final String techPhone =
+                                            visit.technician?.phone ?? '';
+                                        final String dateStr =
+                                            _formatVisitDateTime(
+                                              visit.scheduledDate,
+                                            );
+                                        final String dateTech = techPhone.isNotEmpty
+                                            ? '$dateStr • $techName ($techPhone)'
+                                            : '$dateStr • $techName';
 
                                         return Container(
                                           width: double.infinity,
@@ -824,7 +1013,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              // Row 1: Visit #21 + ROUTINE Badge + Status Badge
+                                              // Row 1: Visit #id + Type Badge + Status Badge
                                               Row(
                                                 mainAxisAlignment:
                                                     MainAxisAlignment
@@ -833,7 +1022,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                                   Row(
                                                     children: [
                                                       Text(
-                                                        visit['visitId'] ?? '',
+                                                        'Visit #${visit.id ?? '-'}',
                                                         style: TextStyle(
                                                           fontSize: 15.sp,
                                                           fontFamily:
@@ -858,7 +1047,9 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                                               ),
                                                         ),
                                                         child: Text(
-                                                          visit['type'] ?? '',
+                                                          (visit.visitType ??
+                                                                  '-')
+                                                              .toUpperCase(),
                                                           style: TextStyle(
                                                             fontSize: 13.sp,
                                                             fontFamily:
@@ -878,11 +1069,14 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                                           vertical: 0.4.h,
                                                         ),
                                                     decoration: BoxDecoration(
-                                                      color: isInProgress
+                                                      color: isCompleted
                                                           ? AppColors
-                                                                .infoSurface
-                                                          : AppColors
-                                                                .warningSurface,
+                                                                .successSurface
+                                                          : isInProgress
+                                                              ? AppColors
+                                                                    .infoSurface
+                                                              : AppColors
+                                                                    .warningSurface,
                                                       borderRadius:
                                                           BorderRadius.circular(
                                                             20,
@@ -894,9 +1088,12 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                                         fontSize: 13.sp,
                                                         fontFamily:
                                                             AppFonts.semiBold,
-                                                        color: isInProgress
-                                                            ? AppColors.info
-                                                            : AppColors.warning,
+                                                        color: isCompleted
+                                                            ? AppColors.success
+                                                            : isInProgress
+                                                                ? AppColors.info
+                                                                : AppColors
+                                                                      .warning,
                                                       ),
                                                     ),
                                                   ),
@@ -907,7 +1104,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                                               // Row 2: Date, Time & Technician Details
                                               Text(
-                                                visit['dateTech'] ?? '',
+                                                dateTech,
                                                 style: TextStyle(
                                                   fontSize: 13.sp,
                                                   height: 1.35,
@@ -921,7 +1118,11 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                                               // Row 3: Visit Description
                                               Text(
-                                                visit['notes'] ?? '',
+                                                (visit.serviceNotes ?? '')
+                                                        .trim()
+                                                        .isNotEmpty
+                                                    ? visit.serviceNotes!
+                                                    : 'No service notes',
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
@@ -949,11 +1150,22 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                                       MainAxisAlignment.end,
                                                   children: [
                                                     InkWell(
-                                                      onTap: () {
-                                                        Get.to(
+                                                      onTap: () async {
+                                                        await Get.to(
                                                           () =>
-                                                              UpdateServiceVisits(),
+                                                              UpdateServiceVisits(
+                                                                visitId:
+                                                                    visit.id,
+                                                              ),
                                                         );
+                                                        if (widget.amcId !=
+                                                            null) {
+                                                          amcController
+                                                              .getAmcOverview(
+                                                                id: widget
+                                                                    .amcId!,
+                                                              );
+                                                        }
                                                       },
                                                       borderRadius:
                                                           BorderRadius.circular(
@@ -994,7 +1206,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                                     InkWell(
                                                       onTap: () {
                                                         _showCompleteVisitBottomSheet(
-                                                          index,
+                                                          visit,
                                                         );
                                                       },
                                                       borderRadius:
@@ -1098,15 +1310,21 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                     vertical: 0.45.h,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.successSurface,
+                                    color: isActive
+                                        ? AppColors.successSurface
+                                        : AppColors.warningSurface,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'Active Coverage',
+                                    isActive
+                                        ? 'Active Coverage'
+                                        : (data.status ?? 'N/A'),
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontFamily: AppFonts.semiBold,
-                                      color: AppColors.success,
+                                      color: isActive
+                                          ? AppColors.success
+                                          : AppColors.warning,
                                     ),
                                   ),
                                 ),
@@ -1117,7 +1335,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                             // Equipment Title
                             Text(
-                              'OT & Stretcher Bed Elevator (16 Passenger)',
+                              equipment?.name ?? 'N/A',
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontFamily: AppFonts.bold,
@@ -1129,7 +1347,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                             // Brand, Model & Capacity
                             Text(
-                              'Schindler • Model SCH-5500-MED • 1150 KG / 16 Person',
+                              equipSub.isNotEmpty ? equipSub : 'N/A',
                               style: TextStyle(
                                 fontSize: 13.sp,
                                 height: 1.35,
@@ -1142,7 +1360,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                             // Serial Number (Blue Bold)
                             Text(
-                              'S/N: SN-SCH-2024-8841',
+                              'S/N: ${equipment?.serialNumber ?? 'N/A'}',
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontFamily: AppFonts.bold,
@@ -1155,7 +1373,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                             // Installation Location
                             Text(
-                              'Block A - Near Emergency Ward, Ground to 5th Floor',
+                              equipment?.location ?? 'N/A',
                               style: TextStyle(
                                 fontSize: 13.sp,
                                 height: 1.35,
@@ -1212,7 +1430,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                   ),
                                 ),
                                 Text(
-                                  '3 Total (67% Resolved)',
+                                  '$totalComplaints Total ($resolvedPercent% Resolved)',
                                   style: TextStyle(
                                     fontSize: 13.sp,
                                     fontFamily: AppFonts.semiBold,
@@ -1224,11 +1442,11 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                             SizedBox(height: 1.5.h),
 
-                            // Green Progress Bar (67% -> 0.67)
+                            // Green Progress Bar
                             ClipRRect(
                               borderRadius: BorderRadius.circular(10),
                               child: LinearProgressIndicator(
-                                value: 0.67,
+                                value: resolvedProgress,
                                 minHeight: 0.9.h,
                                 backgroundColor: AppColors.surfaceSecondary,
                                 valueColor: AlwaysStoppedAnimation<Color>(
@@ -1239,7 +1457,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                             SizedBox(height: 1.4.h),
 
-                            // Bottom Row: Pending : 1 & Resolved : 2
+                            // Bottom Row: Pending & Resolved
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -1253,7 +1471,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                     ),
                                     children: [
                                       TextSpan(
-                                        text: '1',
+                                        text: '$pendingComplaints',
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontFamily: AppFonts.bold,
@@ -1273,7 +1491,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                     ),
                                     children: [
                                       TextSpan(
-                                        text: '2',
+                                        text: '$resolvedComplaints',
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontFamily: AppFonts.bold,
@@ -1339,15 +1557,19 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                     vertical: 0.45.h,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.successSurface,
+                                    color: isHealthy
+                                        ? AppColors.successSurface
+                                        : AppColors.warningSurface,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'Healthy',
+                                    isHealthy ? 'Healthy' : 'Attention',
                                     style: TextStyle(
                                       fontSize: 12.sp,
                                       fontFamily: AppFonts.semiBold,
-                                      color: AppColors.success,
+                                      color: isHealthy
+                                          ? AppColors.success
+                                          : AppColors.warning,
                                     ),
                                   ),
                                 ),
@@ -1356,7 +1578,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
 
                             SizedBox(height: 1.4.h),
 
-                            // Bottom Row: Renewal Probability & Very High
+                            // Bottom Row: Renewal Probability
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -1369,11 +1591,13 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                   ),
                                 ),
                                 Text(
-                                  'Very High',
+                                  isHealthy ? 'Very High' : 'Moderate',
                                   style: TextStyle(
                                     fontSize: 14.sp,
                                     fontFamily: AppFonts.bold,
-                                    color: AppColors.success,
+                                    color: isHealthy
+                                        ? AppColors.success
+                                        : AppColors.warning,
                                   ),
                                 ),
                               ],
@@ -1473,7 +1697,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                         final item =
                                             latestComplaintsList[index];
                                         final String status =
-                                            item['status'] ?? 'Open';
+                                            item.status ?? 'Open';
                                         final bool isOpen =
                                             status.toLowerCase() == 'open';
 
@@ -1503,7 +1727,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                                       CrossAxisAlignment.start,
                                                   children: [
                                                     Text(
-                                                      item['ticketNo'] ?? '',
+                                                      item.ticketNumber ?? '-',
                                                       maxLines: 1,
                                                       overflow:
                                                           TextOverflow.ellipsis,
@@ -1518,7 +1742,8 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                                     ),
                                                     SizedBox(height: 0.45.h),
                                                     Text(
-                                                      item['description'] ?? '',
+                                                      item.issueDescription ??
+                                                          '-',
                                                       maxLines: 1,
                                                       overflow:
                                                           TextOverflow.ellipsis,
@@ -1573,7 +1798,8 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                       ),
                     ],
                   ),
-                ),
+                );
+                }),
               ),
             ],
           ).paddingSymmetric(horizontal: 4.w, vertical: 1.h),
@@ -1582,30 +1808,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
     );
   }
 
-  final List<Map<String, String>> latestComplaintsList = [
-    {
-      'ticketNo': 'TKT202600016',
-      'description': 'Abc .............',
-      'status': 'Open',
-    },
-    {
-      'ticketNo': 'TKT-5037',
-      'description': 'Abnormal rattling sound observed in drive unit',
-      'status': 'Resolved',
-    },
-    {
-      'ticketNo': 'TKT-5041',
-      'description': 'Door alignment slightly delayed when opening',
-      'status': 'Resolved',
-    },
-    {
-      'ticketNo': 'TKT-5043',
-      'description': 'Indicator lights on main panel flickering intermittently',
-      'status': 'Resolved',
-    },
-  ];
-
-  void _showCompleteVisitBottomSheet(int index) {
+  void _showCompleteVisitBottomSheet(Visits visit) {
     final TextEditingController notesController = TextEditingController();
     final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
@@ -2204,7 +2407,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                 iconAtStart: true,
                                 height: 5.4.h,
                                 fontSize: 14.sp,
-                                onPressed: () {
+                                onPressed: () async {
                                   // Prevent completion while photos are loading
                                   if (isLoadingServicePhotos) return;
 
@@ -2212,33 +2415,34 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
                                     return;
                                   }
 
-                                  setState(() {
-                                    final completedItem =
-                                        Map<String, String>.from(
-                                          pendingVisits[index],
-                                        );
+                                  if (visit.id == null) return;
 
-                                    completedItem['status'] = 'Completed';
+                                  final serviceVisitsController =
+                                      Get.isRegistered<
+                                              ServiceVisitsController>()
+                                          ? Get.find<ServiceVisitsController>()
+                                          : Get.put(ServiceVisitsController());
 
-                                    completedItem['notes'] = notesController
-                                        .text
-                                        .trim();
+                                  final bool success =
+                                      await serviceVisitsController
+                                          .completeServiceVisit(
+                                            id: visit.id!,
+                                            serviceNotes:
+                                                notesController.text.trim(),
+                                            photos: selectedServicePhotos,
+                                            signature: selectedSignature,
+                                          );
 
-                                    completedItem['servicePhotos'] = jsonEncode(
-                                      selectedServicePhotos
-                                          .map((photo) => photo.path)
-                                          .toList(),
-                                    );
-
-                                    completedItem['clientSignature'] =
-                                        selectedSignature?.path ?? '';
-
-                                    completedVisits.insert(0, completedItem);
-
-                                    pendingVisits.removeAt(index);
-                                  });
-
-                                  Navigator.pop(sheetContext);
+                                  if (success) {
+                                    if (sheetContext.mounted) {
+                                      Navigator.pop(sheetContext);
+                                    }
+                                    if (widget.amcId != null) {
+                                      await amcController.getAmcOverview(
+                                        id: widget.amcId!,
+                                      );
+                                    }
+                                  }
                                 },
                               ),
                             ),
@@ -2254,7 +2458,9 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
         );
       },
     ).whenComplete(() {
-      notesController.dispose();
+      Future.delayed(const Duration(milliseconds: 400), () {
+        notesController.dispose();
+      });
     });
   }
 }

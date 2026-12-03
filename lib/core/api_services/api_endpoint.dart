@@ -33,10 +33,43 @@ class ApiEndpoint {
 
   // AMC Contracts Module API
   static String amcContractsList = "${BASEURL}amcs";
+  static String createAmc = "${BASEURL}amcs";
+  static String amcDetails = "${BASEURL}amcs";
+  static String updateAmc = "${BASEURL}amcs";
+  static String deleteAmc = "${BASEURL}amcs";
+  static String amcOverview = "${BASEURL}amcs";
 
+  // Technicians Module API
+  static String techniciansList = "${BASEURL}companies/users/list";
+  static String createTechnician = "${BASEURL}companies/users/create";
+  static String technicianDetails = "${BASEURL}companies/users";
+  static String updateTechnician = "${BASEURL}companies/users";
+  static String deleteTechnician = "${BASEURL}companies/users";
+  static String technicianOverview = "${BASEURL}companies/users/technicians";
+
+  // Services Module API
+  static String serviceVisitsList = "${BASEURL}service-visits";
+  static String createServiceVisits = "${BASEURL}service-visits";
+  static String detailsServiceVisits = "${BASEURL}service-visits";
+  static String updateServiceVisits = "${BASEURL}service-visits";
+  static String completeServiceVisits = "${BASEURL}service-visits";
+  static String statusServiceVisits = "${BASEURL}service-visits";
+
+  // Complaints Module API
+  static String complaintsList = "${BASEURL}complaints";
+  static String createComplaints = "${BASEURL}complaints";
+  static String detailsComplaints = "${BASEURL}complaints";
+  static String updateComplaints = "${BASEURL}complaints";
+  static String deleteComplaints = "${BASEURL}complaints";
+  static String statusComplaints = "${BASEURL}complaints";
+  static String technicianAssigned = "${BASEURL}complaints";
+
+  // Invoices Module API
+  static String invoiceList = "${BASEURL}invoices";
 
   // Settings Module API
   static String settings = "${BASEURL}settings";
-
-
+ 
+  
 }
+ 

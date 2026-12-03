@@ -1,25 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:get/get_utils/src/extensions/widget_extensions.dart';
+import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/app_validators.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/technicians/controller/technicians_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class CreateUpdateTechnicians extends StatefulWidget {
-  bool isEdite;
-   CreateUpdateTechnicians({super.key,this.isEdite = false});
+  final bool isEdit;
+  final String? technicianUuid;
+  const CreateUpdateTechnicians({
+    super.key,
+    this.isEdit = false,
+    this.technicianUuid,
+  });
 
   @override
-  State<CreateUpdateTechnicians> createState() => _CreateUpdateTechniciansState();
+  State<CreateUpdateTechnicians> createState() =>
+      _CreateUpdateTechniciansState();
 }
 
 class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
+  final TechniciansController techController =
+      Get.isRegistered<TechniciansController>()
+      ? Get.find<TechniciansController>()
+      : Get.put(TechniciansController());
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController companyNameController = TextEditingController();
@@ -40,18 +53,90 @@ class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
   final TextEditingController notesController = TextEditingController();
 
   final TextEditingController portalPasswordController =
-  TextEditingController();
+      TextEditingController();
   bool obscurePortalPassword = true;
   int portalPasswordStrength = 2;
   int currentStep = 1;
 
   String? selectedVerificationStatus = 'Non-Verified';
+  String _technicianRole = 'Technician';
+  String _technicianStatus = 'Active';
 
   final List<String> verificationOptions = [
     'Verified',
     'Non-Verified',
     'Pending',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isEdit &&
+        widget.technicianUuid != null &&
+        widget.technicianUuid!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _loadTechnicianDetails();
+      });
+    }
+  }
+
+  Future<void> _loadTechnicianDetails() async {
+    final result = await techController.getTechnicianDetails(
+      uuid: widget.technicianUuid!,
+    );
+    final data = result?.data;
+    if (!mounted || data == null) return;
+
+    setState(() {
+      fullNameController.text = data.name ?? '';
+      companyNameController.text = data.businessName?.toString() ?? '';
+      emailController.text = data.email ?? '';
+      phoneController.text = data.phone ?? '';
+      altPhoneController.text = data.alternatePhone ?? '';
+      gstController.text = data.gstNumber?.toString() ?? '';
+      streetAddressController.text = data.street ?? '';
+      landmarkController.text = data.landmark ?? '';
+      pincodeController.text = data.postalCode ?? '';
+      cityController.text = data.city ?? '';
+      stateController.text = data.state ?? '';
+      countryController.text =
+          (data.country != null && data.country!.isNotEmpty)
+          ? data.country!
+          : 'India';
+      mapLinkController.text = data.mapUrl?.toString() ?? '';
+      notesController.text = data.notes ?? '';
+      if (data.documentStatus != null &&
+          verificationOptions.contains(data.documentStatus)) {
+        selectedVerificationStatus = data.documentStatus;
+      }
+      if (data.role != null && data.role!.isNotEmpty) {
+        _technicianRole = data.role!;
+      }
+      if (data.status != null && data.status!.isNotEmpty) {
+        _technicianStatus = data.status!;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    fullNameController.dispose();
+    companyNameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    altPhoneController.dispose();
+    gstController.dispose();
+    streetAddressController.dispose();
+    landmarkController.dispose();
+    pincodeController.dispose();
+    cityController.dispose();
+    stateController.dispose();
+    countryController.dispose();
+    mapLinkController.dispose();
+    notesController.dispose();
+    portalPasswordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +150,9 @@ class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
             children: [
               SizedBox(height: 6.h),
               CustomAppBar(
-                title: widget.isEdite ? 'Update Technicians' : 'Create Technicians',
+                title: widget.isEdit
+                    ? 'Update Technician'
+                    : 'Create Technician',
                 isRightMenu: true,
                 isBack: true,
                 onMenuTap: () {
@@ -73,7 +160,7 @@ class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
                 },
               ).paddingSymmetric(horizontal: 4.w),
 
-              SizedBox(height: 2.h,),
+              SizedBox(height: 2.h),
 
               Expanded(
                 child: SingleChildScrollView(
@@ -81,276 +168,304 @@ class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
                   child: Column(
                     children: [
                       if (currentStep == 1) ...[
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.all(4.w),
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: AppColors.white.withOpacity(0.9),
-                              width: 1.2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.white.withOpacity(1),
-                                offset: const Offset(-5, -5),
-                                blurRadius: 12,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.12),
-                                offset: const Offset(0, 10),
-                                blurRadius: 24,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.06),
-                                offset: const Offset(4, 6),
-                                blurRadius: 14,
-                                spreadRadius: 0,
-                              ),
-                              BoxShadow(
-                                color: AppColors.primary.withOpacity(0.07),
-                                offset: const Offset(0, 4),
-                                blurRadius: 16,
-                                spreadRadius: -2,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.025),
-                                offset: const Offset(0, 2),
-                                blurRadius: 5,
-                              ),
-                            ],
-                          ),
+                        Form(
+                          key: _formKey,
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.person_outline_rounded,
-                                      color: AppColors.white,
-                                      size: 19.sp,
-                                    ),
+                              Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.all(4.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: AppColors.white.withOpacity(0.9),
+                                    width: 1.2,
                                   ),
-                                  SizedBox(width: 3.w),
-                                  Text(
-                                    'Basic Information',
-                                    style: TextStyle(
-                                      fontSize: 15.sp,
-                                      fontFamily: AppFonts.bold,
-                                      color: AppColors.textPrimary,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.white.withOpacity(1),
+                                      offset: const Offset(-5, -5),
+                                      blurRadius: 12,
+                                      spreadRadius: 1,
                                     ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 1.6.h),
-                              Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: AppColors.borderLight,
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                hintText: 'John Doe',
-                                controller: fullNameController,
-                                inputType: TextInputType.text,
-                                prefixIcon: Icons.person,
-                                label: 'Full Name',
-                              ),
-                              SizedBox(height: 1.8.h),
-
-                              CustomTextField(
-                                hintText: 'john@example.com',
-                                prefixIcon: Icons.mail_outline_rounded,
-                                inputType: TextInputType.emailAddress,
-                                controller: emailController,
-                                label: 'Email Address',
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                hintText: 'Enter your phone number',
-                                prefixIcon: Icons.phone,
-                                inputType: TextInputType.phone,
-                                controller: phoneController,
-                                label: 'Phone Number',
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomTextField(
-                                label: 'Alternate Phone / WhatsApp',
-                                hintText: '9876543211 (Optional)',
-                                prefixIcon: Icons.chat_bubble_outline_rounded,
-                                inputType: TextInputType.phone,
-                                controller: altPhoneController,
-                              ),
-                              SizedBox(height: 1.8.h),
-                              CustomDropdown<String>(
-                                label: 'Document Verification',
-                                hintText: 'Select Verification Status',
-                                prefixIcon: Icons.verified_user_outlined, // ઈમેજ મુજબનો શિલ્ડ આઈકન
-                                value: selectedVerificationStatus,
-                                items: verificationOptions,
-                                itemLabel: (String item) => item,
-                                onChanged: (String? newValue) {
-                                  setState(() {
-                                    selectedVerificationStatus = newValue;
-                                  });
-                                },
-                                // જો Form validation ની જરૂર હોય તો:
-                                validator: (String? value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please select document verification status';
-                                  }
-                                  return null;
-                                },
-                              )
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: 2.h),
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.all(4.w),
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: AppColors.white,
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.white,
-                                offset: const Offset(-6, -6),
-                                blurRadius: 14,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.14),
-                                offset: const Offset(0, 12),
-                                blurRadius: 26,
-                                spreadRadius: 1,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.07),
-                                offset: const Offset(5, 7),
-                                blurRadius: 16,
-                                spreadRadius: 0,
-                              ),
-                              BoxShadow(
-                                color: AppColors.primary.withOpacity(0.10),
-                                offset: const Offset(0, 5),
-                                blurRadius: 20,
-                                spreadRadius: -2,
-                              ),
-                              BoxShadow(
-                                color: AppColors.black.withOpacity(0.04),
-                                offset: const Offset(0, 2),
-                                blurRadius: 6,
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary,
-                                      borderRadius: BorderRadius.circular(10),
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.12),
+                                      offset: const Offset(0, 10),
+                                      blurRadius: 24,
+                                      spreadRadius: 1,
                                     ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      Icons.lock_outline_rounded,
-                                      color: AppColors.white,
-                                      size: 19.sp,
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.06),
+                                      offset: const Offset(4, 6),
+                                      blurRadius: 14,
+                                      spreadRadius: 0,
                                     ),
-                                  ),
-                                  SizedBox(width: 3.w),
-                                  Text(
-                                    'Security',
-                                    style: TextStyle(
-                                      fontSize: 15.sp,
-                                      fontFamily: AppFonts.bold,
-                                      color: AppColors.textPrimary,
+                                    BoxShadow(
+                                      color: AppColors.primary.withOpacity(
+                                        0.07,
+                                      ),
+                                      offset: const Offset(0, 4),
+                                      blurRadius: 16,
+                                      spreadRadius: -2,
                                     ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 1.6.h),
-                              Divider(
-                                height: 1,
-                                thickness: 1,
-                                color: AppColors.borderLight,
-                              ),
-                              SizedBox(height: 1.6.h),
-                              CustomTextField(
-                                label: 'Password for Client Portal',
-                                hintText: 'Enter password',
-                                prefixIcon: Icons.lock_outline_rounded,
-                                controller: portalPasswordController,
-                                isPassword: true,
-                                onChanged: (val) {
-                                  setState(() {
-                                    if (val.isEmpty) {
-                                      portalPasswordStrength = 0;
-                                    } else if (val.length < 6) {
-                                      portalPasswordStrength = 1;
-                                    } else if (val.length < 8) {
-                                      portalPasswordStrength = 2;
-                                    } else {
-                                      portalPasswordStrength = 3;
-                                    }
-                                  });
-                                },
-                              ),
-                              SizedBox(height: 1.2.h),
-                              Row(
-                                mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Minimum 8 characters',
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontFamily: AppFonts.regular,
-                                      color: AppColors.textSecondary,
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.025),
+                                      offset: const Offset(0, 2),
+                                      blurRadius: 5,
                                     ),
-                                  ),
-                                  Row(
-                                    children: List.generate(3, (index) {
-                                      final bool isActive =
-                                          index < portalPasswordStrength;
-                                      return Container(
-                                        width: 18,
-                                        height: 4,
-                                        margin: EdgeInsets.only(
-                                          left: index > 0 ? 5 : 0,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isActive
-                                              ? AppColors.success
-                                              : AppColors.divider,
-                                          borderRadius: BorderRadius.circular(
-                                            10,
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary,
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Icon(
+                                            Icons.person_outline_rounded,
+                                            color: AppColors.white,
+                                            size: 19.sp,
                                           ),
                                         ),
-                                      );
-                                    }),
+                                        SizedBox(width: 3.w),
+                                        Text(
+                                          'Basic Information',
+                                          style: TextStyle(
+                                            fontSize: 15.sp,
+                                            fontFamily: AppFonts.bold,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 1.6.h),
+                                    Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: AppColors.borderLight,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      hintText: 'John Doe',
+                                      controller: fullNameController,
+                                      inputType: TextInputType.text,
+                                      prefixIcon: Icons.person,
+                                      label: 'Full Name',
+                                      validator: AppValidators.validateName,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      hintText: 'john@example.com',
+                                      prefixIcon: Icons.mail_outline_rounded,
+                                      inputType: TextInputType.emailAddress,
+                                      controller: emailController,
+                                      label: 'Email Address',
+                                      validator: AppValidators.validateEmail,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      hintText: 'Enter your phone number',
+                                      prefixIcon: Icons.phone,
+                                      inputType: TextInputType.phone,
+                                      controller: phoneController,
+                                      label: 'Phone Number',
+                                      validator:
+                                          AppValidators.validatePhoneNumber,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomTextField(
+                                      label: 'Alternate Phone / WhatsApp',
+                                      hintText: '9876543211 (Optional)',
+                                      prefixIcon:
+                                          Icons.chat_bubble_outline_rounded,
+                                      inputType: TextInputType.phone,
+                                      controller: altPhoneController,
+                                    ),
+                                    SizedBox(height: 1.8.h),
+                                    CustomDropdown<String>(
+                                      label: 'Document Verification',
+                                      hintText: 'Select Verification Status',
+                                      prefixIcon: Icons.verified_user_outlined,
+                                      value: selectedVerificationStatus,
+                                      items: verificationOptions,
+                                      itemLabel: (String item) => item,
+                                      onChanged: (String? newValue) {
+                                        setState(() {
+                                          selectedVerificationStatus = newValue;
+                                        });
+                                      },
+                                      validator: (String? value) {
+                                        if (value == null ||
+                                            value.trim().isEmpty) {
+                                          return 'Please select document verification status';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(height: 2.h),
+                              Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.all(4.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: AppColors.white,
+                                    width: 1.5,
                                   ),
-                                ],
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.white,
+                                      offset: const Offset(-6, -6),
+                                      blurRadius: 14,
+                                      spreadRadius: 1,
+                                    ),
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.14),
+                                      offset: const Offset(0, 12),
+                                      blurRadius: 26,
+                                      spreadRadius: 1,
+                                    ),
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.07),
+                                      offset: const Offset(5, 7),
+                                      blurRadius: 16,
+                                      spreadRadius: 0,
+                                    ),
+                                    BoxShadow(
+                                      color: AppColors.primary.withOpacity(
+                                        0.10,
+                                      ),
+                                      offset: const Offset(0, 5),
+                                      blurRadius: 20,
+                                      spreadRadius: -2,
+                                    ),
+                                    BoxShadow(
+                                      color: AppColors.black.withOpacity(0.04),
+                                      offset: const Offset(0, 2),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primary,
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Icon(
+                                            Icons.lock_outline_rounded,
+                                            color: AppColors.white,
+                                            size: 19.sp,
+                                          ),
+                                        ),
+                                        SizedBox(width: 3.w),
+                                        Text(
+                                          'Security',
+                                          style: TextStyle(
+                                            fontSize: 15.sp,
+                                            fontFamily: AppFonts.bold,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 1.6.h),
+                                    Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: AppColors.borderLight,
+                                    ),
+                                    SizedBox(height: 1.6.h),
+                                    CustomTextField(
+                                      label: 'Password for Portal',
+                                      hintText: 'Enter password',
+                                      prefixIcon: Icons.lock_outline_rounded,
+                                      controller: portalPasswordController,
+                                      isPassword: true,
+                                      validator: (value) {
+                                        if (!widget.isEdit ||
+                                            (value != null &&
+                                                value.trim().isNotEmpty)) {
+                                          return AppValidators.validatePassword(
+                                            value,
+                                          );
+                                        }
+                                        return null;
+                                      },
+                                      onChanged: (val) {
+                                        setState(() {
+                                          if (val.isEmpty) {
+                                            portalPasswordStrength = 0;
+                                          } else if (val.length < 6) {
+                                            portalPasswordStrength = 1;
+                                          } else if (val.length < 8) {
+                                            portalPasswordStrength = 2;
+                                          } else {
+                                            portalPasswordStrength = 3;
+                                          }
+                                        });
+                                      },
+                                    ),
+                                    SizedBox(height: 1.2.h),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'Minimum 8 characters',
+                                          style: TextStyle(
+                                            fontSize: 14.sp,
+                                            fontFamily: AppFonts.regular,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                        Row(
+                                          children: List.generate(3, (index) {
+                                            final bool isActive =
+                                                index < portalPasswordStrength;
+                                            return Container(
+                                              width: 18,
+                                              height: 4,
+                                              margin: EdgeInsets.only(
+                                                left: index > 0 ? 5 : 0,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: isActive
+                                                    ? AppColors.success
+                                                    : AppColors.divider,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                            );
+                                          }),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -510,13 +625,12 @@ class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
                                 controller: mapLinkController,
                                 label: 'Google Map Link',
                               ),
-
-                              SizedBox(height: 1.8.h,),
-
+                              SizedBox(height: 1.8.h),
                               CustomTextField(
-                                label: 'Notes & Special Instructions (Optional)',
+                                label:
+                                    'Notes & Special Instructions (Optional)',
                                 hintText:
-                                'e.g. Visiting hours (10 AM to 6 PM), gate pass required, keys with reception/security...',
+                                    'e.g. Visiting hours (10 AM to 6 PM), gate pass required, keys with reception/security...',
                                 controller: notesController,
                                 prefixIcon: Icons.note_add,
                                 minLines: 3,
@@ -525,7 +639,6 @@ class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
                             ],
                           ),
                         ),
-
                       ],
                       SizedBox(height: 3.h),
                       Row(
@@ -552,21 +665,67 @@ class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
                             child: CustomButton(
                               text: currentStep == 1
                                   ? 'Next'
-                                  : widget.isEdite
+                                  : widget.isEdit
                                   ? 'Edit Technician'
                                   : 'Add Technician',
                               height: 6.h,
                               fontSize: 15.sp,
                               onPressed: () {
                                 if (currentStep == 1) {
+                                  if (!_formKey.currentState!.validate()) {
+                                    return;
+                                  }
                                   setState(() {
                                     currentStep = 2;
                                   });
                                 } else {
-                                  if (widget.isEdite) {
-                                    // Update API
+                                  if (widget.isEdit) {
+                                    techController.updateTechnician(
+                                      uuid: widget.technicianUuid ?? '',
+                                      name: fullNameController.text,
+                                      email: emailController.text,
+                                      phone: phoneController.text,
+                                      alternatePhone: altPhoneController.text,
+                                      businessName: companyNameController.text,
+                                      gstNumber: gstController.text,
+                                      street: streetAddressController.text,
+                                      landmark: landmarkController.text,
+                                      city: cityController.text,
+                                      state: stateController.text,
+                                      postalCode: pincodeController.text,
+                                      country: countryController.text,
+                                      mapUrl: mapLinkController.text,
+                                      notes: notesController.text,
+                                      password: portalPasswordController.text,
+                                      documentStatus:
+                                          selectedVerificationStatus ??
+                                          'Non-Verified',
+                                      role: _technicianRole,
+                                      status: _technicianStatus,
+                                    );
                                   } else {
-                                    // Create API
+                                    techController.createTechnician(
+                                      name: fullNameController.text,
+                                      email: emailController.text,
+                                      phone: phoneController.text,
+                                      alternatePhone: altPhoneController.text,
+                                      businessName: companyNameController.text,
+                                      gstNumber: gstController.text,
+                                      street: streetAddressController.text,
+                                      landmark: landmarkController.text,
+                                      city: cityController.text,
+                                      state: stateController.text,
+                                      postalCode: pincodeController.text,
+                                      country: countryController.text,
+                                      mapUrl: mapLinkController.text,
+                                      notes: notesController.text,
+                                      password: portalPasswordController.text,
+                                      documentStatus:
+                                          selectedVerificationStatus ??
+                                          'Non-Verified',
+                                      role: _technicianRole,
+                                      status: _technicianStatus,
+                                    );
                                   }
                                 }
                               },
@@ -579,10 +738,8 @@ class _CreateUpdateTechniciansState extends State<CreateUpdateTechnicians> {
                   ),
                 ),
               ),
-
-
             ],
-          )
+          ),
         ],
       ),
     );

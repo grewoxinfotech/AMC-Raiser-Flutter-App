@@ -203,10 +203,10 @@ class TechniciansCardWidget extends StatelessWidget {
                     vertical: 0.6.h,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.successSurface,
+                    color: statusBackground,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: AppColors.successSurface.withOpacity(0.25),
+                      color: statusColor.withOpacity(0.25),
                     ),
                   ),
                   child: Row(
@@ -216,7 +216,7 @@ class TechniciansCardWidget extends StatelessWidget {
                         height: 5,
                         width: 5,
                         decoration: BoxDecoration(
-                          color: AppColors.success,
+                          color: statusColor,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -226,7 +226,7 @@ class TechniciansCardWidget extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontFamily: AppFonts.bold,
-                          color: AppColors.success,
+                          color: statusColor,
                         ),
                       ),
                     ],
@@ -521,10 +521,16 @@ class TechniciansCardWidget extends StatelessWidget {
                 SizedBox(width: 2.w,),
 
                 _actionButton(
-                  icon: Icons.block_rounded,
+                  icon: status.toLowerCase() == 'blocked'
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.block_rounded,
                   color: AppColors.white,
-                  backgroundColor: AppColors.danger,
-                  borderColor: AppColors.danger,
+                  backgroundColor: status.toLowerCase() == 'blocked'
+                      ? greenColor
+                      : AppColors.danger,
+                  borderColor: status.toLowerCase() == 'blocked'
+                      ? greenColor
+                      : AppColors.danger,
                   onTap: onBlockTap,
                 ),
 

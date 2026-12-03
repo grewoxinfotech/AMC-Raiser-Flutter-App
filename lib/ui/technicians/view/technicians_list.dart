@@ -8,6 +8,7 @@ import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/technicians/controller/technicians_controller.dart';
 import 'package:raiser_amc/ui/technicians/view/create_update_technicians.dart';
 import 'package:raiser_amc/ui/technicians/view/technicians_details.dart';
 import 'package:raiser_amc/ui/technicians/widget/technicaians_card_widget.dart';
@@ -24,8 +25,12 @@ class _TechniciansListState extends State<TechniciansList> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey _filterKey = GlobalKey();
   final TextEditingController searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
-  String _selectedTechnicianStatus = 'All';
+  final TechniciansController techController =
+      Get.isRegistered<TechniciansController>()
+          ? Get.find<TechniciansController>()
+          : Get.put(TechniciansController());
 
   final List<String> _technicianStatusList = [
     'All',
@@ -34,71 +39,29 @@ class _TechniciansListState extends State<TechniciansList> {
     'Blocked',
   ];
 
-  final List<Map<String, dynamic>> technicians = [
-    {
-      'name': 'Haresh Vaghela',
-      'initials': 'HV',
-      'email': 'haresh.tech@grewox.com',
-      'phone': '9909011223',
-      'alternateContact': '9909011224',
-      'documentStatus': 'Non-Verified Docs',
-      'status': 'Active',
-      'location': 'Gandhinagar, Gujarat',
-      'area': 'Sector 21',
-      'done': 0,
-      'pending': 1,
-      'active': 1,
-    },
-    {
-      'name': 'Mahesh Makwana',
-      'initials': 'MM',
-      'email': 'mahesh.tech@grewox.com',
-      'phone': '9876543210',
-      'alternateContact': '9876543211',
-      'documentStatus': 'Verified Docs',
-      'status': 'Active',
-      'location': 'Ahmedabad, Gujarat',
-      'area': 'Satellite',
-      'done': 2,
-      'pending': 1,
-      'active': 0,
-    },
-    {
-      'name': 'Rajesh Patel',
-      'initials': 'RP',
-      'email': 'rajesh.tech@grewox.com',
-      'phone': '9898989898',
-      'alternateContact': '9898989899',
-      'documentStatus': 'Verified Docs',
-      'status': 'Inactive',
-      'location': 'Surat, Gujarat',
-      'area': 'Adajan',
-      'done': 3,
-      'pending': 0,
-      'active': 0,
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
 
-  List<Map<String, dynamic>> get filteredTechnicians {
-    final String query = searchController.text.trim().toLowerCase();
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      techController.loadMore();
+    }
+  }
 
-    return technicians.where((technician) {
-      final bool matchesStatus =
-          _selectedTechnicianStatus == 'All' ||
-          technician['status'] == _selectedTechnicianStatus;
-
-      final bool matchesSearch =
-          technician['name'].toString().toLowerCase().contains(query) ||
-          technician['email'].toString().toLowerCase().contains(query) ||
-          technician['phone'].toString().contains(query);
-
-      return matchesStatus && matchesSearch;
-    }).toList();
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    searchController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final data = filteredTechnicians;
     return Scaffold(
       backgroundColor: AppColors.background,
       key: _scaffoldKey,
@@ -113,10 +76,14 @@ class _TechniciansListState extends State<TechniciansList> {
         height: 5.6.h,
         fontSize: 14.5.sp,
         onPressed: () {
+          FocusManager.instance.primaryFocus?.unfocus();
           Get.to(() => CreateUpdateTechnicians());
         },
       ),
-      body: Stack(
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: Stack(
         children: [
           Column(
             children: [
@@ -139,9 +106,7 @@ class _TechniciansListState extends State<TechniciansList> {
                       hintText: 'Search Technicians....',
                       prefixIcon: Icons.search,
                       controller: searchController,
-                      onChanged: (val) {
-                        setState(() {});
-                      },
+                      onChanged: techController.onSearchChanged,
                     ),
                   ),
 
@@ -168,7 +133,10 @@ class _TechniciansListState extends State<TechniciansList> {
                       color: Colors.transparent,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
-                        onTap: _showTechnicianFilterPopup,
+                        onTap: () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          _showTechnicianFilterPopup();
+                        },
                         child: Center(
                           child: Icon(
                             Icons.filter_list_rounded,
@@ -185,177 +153,268 @@ class _TechniciansListState extends State<TechniciansList> {
               SizedBox(height: 2.h),
 
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.only(bottom: 3.h),
-                  child: Column(
-                    children: [
-                      Column(
+                child: Obx(() {
+                  final data = techController.items;
+                  final bool isPaging = techController.isPaging.value;
+                  final int totalTechs = techController.totalItems.value > 0
+                      ? techController.totalItems.value
+                      : data.length;
+                  final int completedSum = data.fold<int>(
+                    0,
+                    (sum, t) => sum + (t.serviceStats?.completedServices ?? 0),
+                  );
+                  final int pendingSum = data.fold<int>(
+                    0,
+                    (sum, t) => sum + (t.serviceStats?.pendingServices ?? 0),
+                  );
+                  final int inProgressSum = data.fold<int>(
+                    0,
+                    (sum, t) => sum + (t.serviceStats?.inProgressServices ?? 0),
+                  );
+
+                  return RefreshIndicator(
+                    onRefresh: techController.refreshList,
+                    child: SingleChildScrollView(
+                      key: const PageStorageKey('technicians_list_view'),
+                      controller: _scrollController,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.only(bottom: 3.h),
+                      child: Column(
                         children: [
-                          Row(
+                          Column(
                             children: [
-                              Expanded(
-                                child: _buildHorizontalStatCard(
-                                  count: '2',
-                                  countColor: AppColors.textPrimary,
-                                  label: 'Field\nTechnicians',
-                                  icon: Icons.settings_outlined,
-                                  iconColor: AppColors.primary,
-                                  iconBgColor: AppColors.primarySurface,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildHorizontalStatCard(
+                                      count: '$totalTechs',
+                                      countColor: AppColors.textPrimary,
+                                      label: 'Field\nTechnicians',
+                                      icon: Icons.settings_outlined,
+                                      iconColor: AppColors.primary,
+                                      iconBgColor: AppColors.primarySurface,
+                                    ),
+                                  ),
+
+                                  SizedBox(width: 3.5.w),
+
+                                  Expanded(
+                                    child: _buildHorizontalStatCard(
+                                      count: '$completedSum',
+                                      countColor: AppColors.success,
+                                      label: 'Services Done',
+                                      icon: Icons.check_circle_outline_rounded,
+                                      iconColor: AppColors.success,
+                                      iconBgColor: AppColors.successSurface,
+                                    ),
+                                  ),
+                                ],
                               ),
 
-                              SizedBox(width: 3.5.w),
+                              SizedBox(height: 2.h),
 
-                              Expanded(
-                                child: _buildHorizontalStatCard(
-                                  count: '1',
-                                  countColor: AppColors.success,
-                                  label: 'Services Done',
-                                  icon: Icons.check_circle_outline_rounded,
-                                  iconColor: AppColors.success,
-                                  iconBgColor: AppColors.successSurface,
-                                ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildHorizontalStatCard(
+                                      count: '$pendingSum',
+                                      countColor: AppColors.warning,
+                                      label: 'Services\nPending',
+                                      icon: Icons.access_time_rounded,
+                                      iconColor: AppColors.warning,
+                                      iconBgColor: AppColors.warningSurface,
+                                    ),
+                                  ),
+
+                                  SizedBox(width: 3.5.w),
+
+                                  Expanded(
+                                    child: _buildHorizontalStatCard(
+                                      count: '$inProgressSum',
+                                      countColor: AppColors.secondary,
+                                      label: 'Active In-\nProgress',
+                                      icon: Icons.bolt_rounded,
+                                      iconColor: AppColors.secondary,
+                                      iconBgColor: AppColors.secondarySurface,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
-                          ),
+                          ).paddingSymmetric(horizontal: 4.w),
 
                           SizedBox(height: 2.h),
 
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildHorizontalStatCard(
-                                  count: '3',
-                                  countColor: AppColors.warning,
-                                  label: 'Services\nPending',
-                                  icon: Icons.access_time_rounded,
-                                  iconColor: AppColors.warning,
-                                  iconBgColor: AppColors.warningSurface,
-                                ),
-                              ),
-
-                              SizedBox(width: 3.5.w),
-
-                              Expanded(
-                                child: _buildHorizontalStatCard(
-                                  count: '1',
-                                  countColor: AppColors.secondary,
-                                  label: 'Active In-\nProgress',
-                                  icon: Icons.bolt_rounded,
-                                  iconColor: AppColors.secondary,
-                                  iconBgColor: AppColors.secondarySurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ).paddingSymmetric(horizontal: 4.w),
-
-                      SizedBox(height: 2.h),
-
-                      data.isEmpty
-                          ? Center(
+                          if (!techController.isLoading.value && data.isEmpty)
+                            Center(
                               child: Padding(
                                 padding: EdgeInsets.symmetric(vertical: 4.h),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      Icons.people_outline_rounded,
-                                      size: 40.sp,
-                                      color: Colors.grey.shade400,
-                                    ),
-                                    SizedBox(height: 1.h),
+
                                     Text(
-                                      'No technicians found',
+                                      techController
+                                              .errorMessage
+                                              .value
+                                              .isNotEmpty
+                                          ? techController.errorMessage.value
+                                          : 'No technicians found',
                                       style: TextStyle(
-                                        fontSize: 13.sp,
-                                        fontFamily: AppFonts.medium,
-                                        color: AppColors.textSecondary,
+                                        fontSize: 15.sp,
+                                        fontFamily: AppFonts.bold,
+                                        color: AppColors.textPrimary,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             )
-                          : ListView.builder(
+                          else
+                            ListView.builder(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               padding: EdgeInsets.symmetric(
                                 horizontal: 4.w,
                                 vertical: 1.h,
                               ),
-                              itemCount: data.length,
+                              itemCount: data.length + (isPaging ? 1 : 0),
                               itemBuilder: (context, index) {
+                                if (index >= data.length) {
+                                  return const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 16),
+                                    child: Center(
+                                      child: CircularProgressIndicator(),
+                                    ),
+                                  );
+                                }
+
                                 final technician = data[index];
+                                final String location = [
+                                  technician.city,
+                                  technician.state,
+                                ]
+                                    .where((e) => e != null && e.isNotEmpty)
+                                    .join(', ');
+                                final String area = [
+                                  technician.street,
+                                  technician.landmark?.toString(),
+                                ]
+                                    .where((e) => e != null && e.isNotEmpty)
+                                    .join(', ');
+                                final stats = technician.serviceStats;
 
                                 return TechniciansCardWidget(
-                                  id: index + 1,
-                                  name: technician['name'] ?? '',
-                                  email: technician['email'] ?? '',
-                                  phone: technician['phone'] ?? '',
+                                  key: ValueKey(
+                                    technician.uuid ?? technician.id ?? index,
+                                  ),
+                                  id: technician.id ?? (index + 1),
+                                  name: technician.name ?? '',
+                                  email: technician.email ?? '',
+                                  phone: technician.phone ?? '',
                                   alternatePhone:
-                                      technician['alternateContact'] ?? '',
-                                  status: technician['status'] ?? 'Inactive',
-                                  location: technician['location'] ?? '',
-                                  area: technician['area'] ?? '',
+                                      technician.alternatePhone?.toString() ??
+                                      '',
+                                  status: technician.status ?? 'Inactive',
+                                  location: location,
+                                  area: area,
                                   isVerified:
-                                      technician['documentStatus'] ==
-                                      'Verified Docs',
-                                  totalVisits:
-                                      (technician['done'] ?? 0) +
-                                      (technician['pending'] ?? 0) +
-                                      (technician['active'] ?? 0),
-                                  completedVisits: technician['done'] ?? 0,
-                                  pendingVisits: technician['pending'] ?? 0,
-                                  activeVisits: technician['active'] ?? 0,
-                                  onMapTap: () {},
+                                      (technician.documentStatus ?? '')
+                                          .toLowerCase() ==
+                                      'verified',
+                                  totalVisits: stats?.totalServices ?? 0,
+                                  completedVisits:
+                                      stats?.completedServices ?? 0,
+                                  pendingVisits: stats?.pendingServices ?? 0,
+                                  activeVisits: stats?.inProgressServices ?? 0,
+                                  onMapTap: () {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                  },
                                   onViewTap: () {
-                                    Get.to(() => TechniciansDetails());
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                    Get.to(
+                                      () => TechniciansDetails(
+                                        technicianUuid: technician.uuid,
+                                      ),
+                                    );
                                   },
                                   onBlockTap: () {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                    final bool isBlocked =
+                                        (technician.status ?? '')
+                                            .toLowerCase() ==
+                                        'blocked';
                                     showCustomDialog(
-                                      title: "Block Technician",
-                                      message:
-                                          "Are you sure you want to block this technician? They will no longer be able to access their account.",
-                                      customIcon: Icons.block_rounded,
-                                      isSuccess: false,
-                                      yesButtonText: "Yes, Block",
+                                      title: isBlocked
+                                          ? "Unblock Technician"
+                                          : "Block Technician",
+                                      message: isBlocked
+                                          ? "Are you sure you want to unblock this technician? They will be able to access their account again."
+                                          : "Are you sure you want to block this technician? They will no longer be able to access their account.",
+                                      customIcon: isBlocked
+                                          ? Icons.check_circle_outline_rounded
+                                          : Icons.block_rounded,
+                                      isSuccess: isBlocked,
+                                      yesButtonText: isBlocked
+                                          ? "Yes, Unblock"
+                                          : "Yes, Block",
                                       noButtonText: "Cancel",
-                                      onYes: () {},
+                                      onYes: () {
+                                        techController.updateTechnicianStatus(
+                                          uuid: technician.uuid ?? '',
+                                          status: isBlocked
+                                              ? 'Active'
+                                              : 'Blocked',
+                                        );
+                                      },
                                     );
                                   },
                                   onEditTap: () {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
                                     Get.to(
                                       () => CreateUpdateTechnicians(
-                                        isEdite: true,
+                                        isEdit: true,
+                                        technicianUuid: technician.uuid,
                                       ),
                                     );
                                   },
                                   onDeleteTap: () {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
                                     showCustomDialog(
-                                      title: "Delete Technicians",
+                                      title: "Delete Technician",
                                       message:
-                                          "Are you sure you want to delete this Technicians?",
+                                          "Are you sure you want to delete this technician?",
                                       customIcon: Icons.delete_outline_rounded,
                                       isSuccess: false,
                                       yesButtonText: "Yes",
                                       noButtonText: "No",
                                       onYes: () {
-                                        // Delete API
+                                        techController.deleteTechnician(
+                                          uuid: technician.uuid ?? '',
+                                        );
                                       },
                                     );
                                   },
                                 );
                               },
                             ),
-                    ],
-                  ),
-                ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
               ),
             ],
           ),
         ],
+      ),
       ),
     );
   }
@@ -384,7 +443,8 @@ class _TechniciansListState extends State<TechniciansList> {
       color: AppColors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       items: _technicianStatusList.map((status) {
-        final bool isSelected = _selectedTechnicianStatus == status;
+        final bool isSelected =
+            techController.selectedStatus.value == status;
 
         return PopupMenuItem<String>(
           value: status,
@@ -420,9 +480,7 @@ class _TechniciansListState extends State<TechniciansList> {
     );
 
     if (selected != null) {
-      setState(() {
-        _selectedTechnicianStatus = selected;
-      });
+      techController.onStatusChanged(selected);
     }
   }
 

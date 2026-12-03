@@ -13,12 +13,16 @@ import 'package:raiser_amc/ui/clients/modal/clients_list_modal.dart'
 import 'package:raiser_amc/ui/equipment/modal/equipment_list_modal.dart'
     as equip_modal;
 import 'package:raiser_amc/ui/settings/controller/settings_controller.dart';
+import 'package:raiser_amc/ui/technicians/controller/technicians_controller.dart';
+import 'package:raiser_amc/ui/technicians/modal/technicians__list_modal.dart'
+    as tech_modal;
 import 'package:sizer/sizer.dart';
 
 class CreateUpdateAmcContracts extends StatefulWidget {
   final bool isEdit;
+  final int? amcId;
 
-  const CreateUpdateAmcContracts({super.key, this.isEdit = false});
+  const CreateUpdateAmcContracts({super.key, this.isEdit = false, this.amcId});
 
   @override
   State<CreateUpdateAmcContracts> createState() =>
@@ -47,16 +51,20 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
   equip_modal.Equipments? selectedEquipment;
   String? selectedAmcType = 'Comprehensive (With Spares & Parts)';
   String? selectedFrequency;
-  String? selectedTechnician;
+  tech_modal.Users? selectedTechnician;
 
   DateTime? startDate;
   DateTime? endDate;
   int? selectedQuickYear;
   String? selectedPaymentStatus = 'Pending';
+  String? selectedContractStatus = 'Active';
+  String? _contractNumber;
+  String? _hsnCode;
   Map<String, dynamic> selectedTaxRate = _noTaxOption;
 
   late final AmcContractsController _amcController;
   late final SettingsController _settingsController;
+  late final TechniciansController _techController;
 
   @override
   void initState() {
@@ -67,17 +75,140 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
     _settingsController = Get.isRegistered<SettingsController>()
         ? Get.find<SettingsController>()
         : Get.put(SettingsController());
+    _techController = Get.isRegistered<TechniciansController>()
+        ? Get.find<TechniciansController>()
+        : Get.put(TechniciansController());
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final detailsFuture = (widget.isEdit && widget.amcId != null)
+          ? _amcController.getAmcDetails(id: widget.amcId!)
+          : Future.value(null);
+
       await Future.wait([
         _amcController.fetchClientsForDropdown(),
         _amcController.fetchEquipmentsForDropdown(),
+        if (_techController.items.isEmpty && !_techController.isLoading.value)
+          _techController.loadInitial()
+        else
+          Future.value(),
         if (_settingsController.taxRates.isEmpty)
           _settingsController.getSettings(group: 'invoice')
         else
           Future.value(),
+        detailsFuture,
       ]);
-      if (mounted && _settingsController.taxRates.isNotEmpty) {
+
+      final details = await detailsFuture;
+      if (!mounted) return;
+
+      if (details?.data != null) {
+        final data = details!.data!;
+        final int? targetClientId = data.clientId ?? data.client?.id;
+        client_modal.Users? matchedClient = _amcController.clientDropdownList
+            .firstWhereOrNull((c) => c.id == targetClientId);
+        if (matchedClient == null && data.client != null) {
+          matchedClient = client_modal.Users(
+            id: data.client!.id,
+            uuid: data.client!.uuid,
+            name: data.client!.name,
+            businessName: data.client!.businessName,
+            email: data.client!.email,
+            phone: data.client!.phone,
+          );
+          _amcController.clientDropdownList.add(matchedClient);
+        }
+
+        final int? targetEquipId = data.equipmentId ?? data.equipment?.id;
+        equip_modal.Equipments? matchedEquip = _amcController
+            .equipmentDropdownList
+            .firstWhereOrNull((e) => e.id == targetEquipId);
+        if (matchedEquip == null && data.equipment != null) {
+          matchedEquip = equip_modal.Equipments(
+            id: data.equipment!.id,
+            name: data.equipment!.name,
+            brand: data.equipment!.brand,
+            serialNumber: data.equipment!.serialNumber,
+            location: data.equipment!.location,
+            hsnCode: data.equipment!.hsnCode,
+            clientId: data.equipment!.clientId,
+          );
+          _amcController.equipmentDropdownList.add(matchedEquip);
+        }
+
+        final int? targetTechId =
+            data.assignedTechnicianId ?? data.technician?.id;
+        tech_modal.Users? matchedTech = _techController.items.firstWhereOrNull(
+          (t) => t.id == targetTechId,
+        );
+        if (matchedTech == null && data.technician != null) {
+          matchedTech = tech_modal.Users(
+            id: data.technician!.id,
+            uuid: data.technician!.uuid,
+            name: data.technician!.name,
+            email: data.technician!.email,
+            phone: data.technician!.phone,
+          );
+          _techController.items.add(matchedTech);
+        }
+
+        final String? matchedAmcType = amcTypeList.firstWhereOrNull(
+          (t) =>
+              t.split(' ').first.toLowerCase() ==
+              (data.amcType ?? '').trim().toLowerCase(),
+        );
+
+        final String? matchedFreq = frequencyList.firstWhereOrNull(
+          (f) =>
+              f.split(' ').first.toLowerCase() ==
+              (data.serviceFrequency ?? '').trim().toLowerCase(),
+        );
+
+        final num taxNum = num.tryParse((data.taxRate ?? '').trim()) ?? 0;
+        final List<Map<String, dynamic>> allRates = [
+          _noTaxOption,
+          ..._settingsController.taxRates,
+        ];
+        final Map<String, dynamic> matchedTax = allRates.firstWhere(
+          (r) =>
+              (r['val'] is num && (r['val'] as num) == taxNum) ||
+              num.tryParse('${r['val']}') == taxNum,
+          orElse: () => _noTaxOption,
+        );
+
+        String formatAmount(String? raw) {
+          final v = num.tryParse((raw ?? '').trim());
+          if (v == null) return raw ?? '';
+          return v == v.toInt() ? v.toInt().toString() : v.toString();
+        }
+
+        setState(() {
+          _contractNumber = data.contractNumber;
+          _hsnCode = data.hsnCode;
+          selectedClient = matchedClient;
+          selectedEquipment = matchedEquip;
+          selectedTechnician = matchedTech;
+          if (matchedAmcType != null) selectedAmcType = matchedAmcType;
+          if (matchedFreq != null) selectedFrequency = matchedFreq;
+          totalServicesController.text = '${data.numberOfServices ?? 0}';
+          startDate = data.startDate != null
+              ? DateTime.tryParse(data.startDate!)?.toLocal()
+              : null;
+          endDate = data.endDate != null
+              ? DateTime.tryParse(data.endDate!)?.toLocal()
+              : null;
+          totalAmountController.text = formatAmount(data.totalAmount);
+          paidAmountController.text = formatAmount(data.paidAmount);
+          if (data.paymentStatus != null &&
+              paymentStatusList.contains(data.paymentStatus)) {
+            selectedPaymentStatus = data.paymentStatus;
+          }
+          if (data.status != null && contractStatusList.contains(data.status)) {
+            selectedContractStatus = data.status;
+          }
+          selectedTaxRate = matchedTax;
+          termsController.text = data.terms ?? '';
+        });
+      } else if (_settingsController.taxRates.isNotEmpty) {
         final gst18 = _settingsController.taxRates.firstWhereOrNull(
           (r) => r['val'] == 18,
         );
@@ -125,15 +256,16 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
     'Yearly (1 Service/Year)',
   ];
 
-  final List<String> technicianList = [
-    'Haresh Vaghela (9909011223)',
-    'Mahesh Makwana (9727033445)',
-  ];
-
   final List<String> paymentStatusList = [
     'Pending',
     'Partially-Paid',
     'Paid',
+  ];
+
+  final List<String> contractStatusList = [
+    'Active',
+    'Expired',
+    'Cancelled',
   ];
 
   final List<int> quickDurationYears = [1, 2, 3, 4, 5];
@@ -385,21 +517,29 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
                         SizedBox(height: 2.h),
 
 
-                        CustomDropdown<String>(
-                          label: 'Assigned Technician',
-                          hintText: 'Select Technician (Optional)',
-                          prefixIcon: Icons.build_outlined,
-                          value: selectedTechnician,
-                          items: technicianList,
-                          itemLabel: (item) => item,
-                          isSearch: true,
-                          searchHintText: 'Search technician...',
-                          onChanged: (val) {
-                            setState(() {
-                              selectedTechnician = val;
-                            });
-                          },
-                        ),
+                        Obx(() {
+                          final technicians = _techController.items.toList();
+                          return CustomDropdown<tech_modal.Users>(
+                            label: 'Assigned Technician',
+                            hintText: 'Select Technician (Optional)',
+                            prefixIcon: Icons.build_outlined,
+                            value: selectedTechnician,
+                            items: technicians,
+                            itemLabel: (item) {
+                              final phone = (item.phone ?? '').trim();
+                              return phone.isNotEmpty
+                                  ? '${item.name ?? ''} ($phone)'
+                                  : (item.name ?? '');
+                            },
+                            isSearch: true,
+                            searchHintText: 'Search technician...',
+                            onChanged: (val) {
+                              setState(() {
+                                selectedTechnician = val;
+                              });
+                            },
+                          );
+                        }),
                         SizedBox(height: 2.8.h),
 
 
@@ -543,19 +683,45 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
                         SizedBox(height: 2.h),
 
 
-                        CustomDropdown<String>(
-                          label: 'Payment Status',
-                          hintText: 'Pending',
-                          prefixIcon: Icons.payments_outlined,
-                          value: selectedPaymentStatus,
-                          items: paymentStatusList,
-                          itemLabel: (item) => item,
-                          isSearch: false,
-                          onChanged: (val) {
-                            setState(() {
-                              selectedPaymentStatus = val;
-                            });
-                          },
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: CustomDropdown<String>(
+                                label: 'Payment Status',
+                                hintText: 'Pending',
+                                prefixIcon: Icons.payments_outlined,
+                                value: selectedPaymentStatus,
+                                items: paymentStatusList,
+                                itemLabel: (item) => item,
+                                isSearch: false,
+                                onChanged: (val) {
+                                  setState(() {
+                                    selectedPaymentStatus = val;
+                                  });
+                                },
+                              ),
+                            ),
+                            if (widget.isEdit) ...[
+                              SizedBox(width: 3.w),
+                              Expanded(
+                                child: CustomDropdown<String>(
+                                  label: 'Contract Status',
+                                  hintText: 'Active',
+                                  prefixIcon: Icons.verified_outlined,
+                                  value: selectedContractStatus,
+                                  items: contractStatusList,
+                                  itemLabel: (item) => item,
+                                  isSearch: false,
+                                  onChanged: (val) {
+                                    setState(() {
+                                      selectedContractStatus = val;
+                                    });
+                                  },
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         SizedBox(height: 2.h),
 
@@ -627,6 +793,130 @@ class _CreateUpdateAmcContractsState extends State<CreateUpdateAmcContracts> {
                                 width: 50.w,
                                 onPressed: () {
                                   if (_formKey.currentState!.validate()) {
+                                    if (widget.isEdit) {
+                                      if (widget.amcId != null) {
+                                        final String equipHsn =
+                                            (selectedEquipment?.hsnCode ?? '')
+                                                .trim();
+                                        final String resolvedHsn =
+                                            (_hsnCode ?? '').trim().isNotEmpty
+                                                ? _hsnCode!.trim()
+                                                : (equipHsn.isNotEmpty
+                                                    ? equipHsn
+                                                    : '9987');
+                                        final num taxVal =
+                                            (selectedTaxRate['val'] is num)
+                                                ? selectedTaxRate['val'] as num
+                                                : (num.tryParse(
+                                                        '${selectedTaxRate['val'] ?? 0}',
+                                                      ) ??
+                                                      0);
+
+                                        _amcController.updateAmc(
+                                          id: widget.amcId!,
+                                          contractNumber: _contractNumber,
+                                          clientId:
+                                              '${selectedClient?.id ?? ''}',
+                                          equipmentId:
+                                              '${selectedEquipment?.id ?? ''}',
+                                          amcType: (selectedAmcType ??
+                                                  'Comprehensive')
+                                              .split(' ')
+                                              .first,
+                                          numberOfServices: int.tryParse(
+                                                totalServicesController.text
+                                                    .trim(),
+                                              ) ??
+                                              0,
+                                          assignedTechnicianId:
+                                              selectedTechnician?.id != null
+                                                  ? '${selectedTechnician!.id}'
+                                                  : null,
+                                          startDate: startDate!,
+                                          endDate: endDate!,
+                                          serviceFrequency:
+                                              (selectedFrequency ?? 'Quarterly')
+                                                  .split(' ')
+                                                  .first,
+                                          totalAmount: num.tryParse(
+                                                totalAmountController.text
+                                                    .replaceAll(',', '')
+                                                    .trim(),
+                                              ) ??
+                                              0,
+                                          hsnCode: resolvedHsn,
+                                          taxRate: taxVal,
+                                          paidAmount: num.tryParse(
+                                                paidAmountController.text
+                                                    .replaceAll(',', '')
+                                                    .trim(),
+                                              ) ??
+                                              0,
+                                          paymentStatus:
+                                              selectedPaymentStatus ??
+                                              'Pending',
+                                          status:
+                                              selectedContractStatus ??
+                                              'Active',
+                                          terms: termsController.text,
+                                        );
+                                      }
+                                    } else {
+                                      final String equipHsn =
+                                          (selectedEquipment?.hsnCode ?? '')
+                                              .trim();
+                                      final num taxVal =
+                                          (selectedTaxRate['val'] is num)
+                                              ? selectedTaxRate['val'] as num
+                                              : (num.tryParse(
+                                                      '${selectedTaxRate['val'] ?? 0}',
+                                                    ) ??
+                                                    0);
+
+                                      _amcController.createAmc(
+                                        clientId: '${selectedClient?.id ?? ''}',
+                                        equipmentId:
+                                            '${selectedEquipment?.id ?? ''}',
+                                        amcType: (selectedAmcType ??
+                                                'Comprehensive')
+                                            .split(' ')
+                                            .first,
+                                        numberOfServices: int.tryParse(
+                                              totalServicesController.text
+                                                  .trim(),
+                                            ) ??
+                                            0,
+                                        assignedTechnicianId:
+                                            selectedTechnician?.id != null
+                                                ? '${selectedTechnician!.id}'
+                                                : null,
+                                        startDate: startDate!,
+                                        endDate: endDate!,
+                                        serviceFrequency:
+                                            (selectedFrequency ?? 'Quarterly')
+                                                .split(' ')
+                                                .first,
+                                        totalAmount: num.tryParse(
+                                              totalAmountController.text
+                                                  .replaceAll(',', '')
+                                                  .trim(),
+                                            ) ??
+                                            0,
+                                        hsnCode: equipHsn.isNotEmpty
+                                            ? equipHsn
+                                            : '9987',
+                                        taxRate: taxVal,
+                                        paidAmount: num.tryParse(
+                                              paidAmountController.text
+                                                  .replaceAll(',', '')
+                                                  .trim(),
+                                            ) ??
+                                            0,
+                                        paymentStatus:
+                                            selectedPaymentStatus ?? 'Pending',
+                                        terms: termsController.text,
+                                      );
+                                    }
                                   }
                                 },
                               ),

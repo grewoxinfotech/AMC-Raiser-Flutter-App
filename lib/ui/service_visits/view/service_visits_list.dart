@@ -1,7 +1,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get/get_utils/get_utils.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
@@ -10,8 +9,11 @@ import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
-import 'package:raiser_amc/ui/service_visits/view/create_update_service_visits.dart';
+import 'package:raiser_amc/ui/service_visits/controller/service_visits_controller.dart';
+import 'package:raiser_amc/ui/service_visits/view/create_service_visits.dart';
+import 'package:raiser_amc/ui/service_visits/view/service_visits_details.dart';
 import 'package:raiser_amc/ui/service_visits/view/update_service_visits.dart';
+import 'package:raiser_amc/ui/service_visits/widget/complete_visit_bottom_sheet.dart';
 import 'package:raiser_amc/ui/service_visits/widget/service_visits_card_widget.dart';
 import 'package:sizer/sizer.dart';
 
@@ -23,23 +25,22 @@ class ServiceVisitsList extends StatefulWidget {
 }
 
 class _ServiceVisitsListState extends State<ServiceVisitsList> {
-  final GlobalKey<ScaffoldState> _scaffoldKey =
-  GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  final TextEditingController searchController =
-  TextEditingController();
+  final TextEditingController searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
-  String selectedStatus = 'All';
-  String selectedType = 'All Types';
-  DateTimeRange? selectedDateRange;
+  final ServiceVisitsController serviceVisitsController =
+      Get.isRegistered<ServiceVisitsController>()
+          ? Get.find<ServiceVisitsController>()
+          : Get.put(ServiceVisitsController());
 
   final List<String> statusList = [
     'All',
     'Completed',
     'Scheduled',
-    'Active',
-    'Inactive',
-    'Blocked',
+    'In Progress',
+    'Cancelled',
   ];
 
   final List<String> typeList = [
@@ -50,132 +51,55 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
     'Installation',
   ];
 
-  final List<Map<String, dynamic>> allVisits = [
-    {
-      'visitId': '#24',
-      'visitType': 'Routine',
-      'status': 'Completed',
-      'contractNo': 'AMC-GREW-1010',
-      'clientName': 'Jignesh Shah',
-      'technicianName': 'Mahesh Makwana',
-      'technicianPhone': '9727033445',
-      'visitDateObj': DateTime(2026, 10, 18),
-      'scheduledDate': 'Oct 18, 2026, 05:30 PM',
-      'completedDate': 'Oct 18, 2026, 05:30 PM',
-    },
-    {
-      'visitId': '#21',
-      'visitType': 'Routine',
-      'status': 'Scheduled',
-      'contractNo': 'AMC-GREW-1009',
-      'clientName': 'Ramesh Patel',
-      'technicianName': 'Haresh Vaghela',
-      'technicianPhone': '9909011223',
-      'visitDateObj': DateTime(2026, 10, 22),
-      'scheduledDate': 'Oct 22, 2026, 12:00 AM',
-      'completedDate': '',
-    },
-  ];
-
-  late List<Map<String, dynamic>> filteredVisits;
-
   @override
   void initState() {
     super.initState();
-    filteredVisits = List<Map<String, dynamic>>.from(allVisits);
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     searchController.dispose();
     super.dispose();
   }
 
-
-  void _applyServiceFilters() {
-    final query = searchController.text.trim().toLowerCase();
-
-    setState(() {
-      filteredVisits = allVisits.where((visit) {
-
-
-        final matchesSearch = query.isEmpty ||
-            visit['visitId']
-                .toString()
-                .toLowerCase()
-                .contains(query) ||
-            visit['contractNo']
-                .toString()
-                .toLowerCase()
-                .contains(query) ||
-            visit['clientName']
-                .toString()
-                .toLowerCase()
-                .contains(query) ||
-            visit['technicianName']
-                .toString()
-                .toLowerCase()
-                .contains(query);
-
-        // 2. Status Filter
-        final matchesStatus = selectedStatus == 'All' ||
-            visit['status']
-                .toString()
-                .toLowerCase() ==
-                selectedStatus.toLowerCase();
-
-        // 3. Visit Type Filter
-        final matchesType = selectedType == 'All Types' ||
-            visit['visitType']
-                .toString()
-                .toLowerCase() ==
-                selectedType.toLowerCase();
-
-        // 4. Date Range Filter
-        bool matchesDate = true;
-
-        if (selectedDateRange != null) {
-          final DateTime visitDate =
-          visit['visitDateObj'] as DateTime;
-
-          final DateTime startDate = DateTime(
-            selectedDateRange!.start.year,
-            selectedDateRange!.start.month,
-            selectedDateRange!.start.day,
-          );
-
-          final DateTime endDate = DateTime(
-            selectedDateRange!.end.year,
-            selectedDateRange!.end.month,
-            selectedDateRange!.end.day,
-            23,
-            59,
-            59,
-          );
-
-          matchesDate = !visitDate.isBefore(startDate) &&
-              !visitDate.isAfter(endDate);
-        }
-
-        return matchesSearch &&
-            matchesStatus &&
-            matchesType &&
-            matchesDate;
-      }).toList();
-    });
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      serviceVisitsController.loadMore();
+    }
   }
 
-  // Reset All Filters
-  void _resetFilters() {
-    setState(() {
-      selectedStatus = 'All';
-      selectedType = 'All Types';
-      selectedDateRange = null;
-      searchController.clear();
-
-      filteredVisits =
-      List<Map<String, dynamic>>.from(allVisits);
-    });
+  String _formatDateTime(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '';
+    final dt = DateTime.tryParse(raw.trim());
+    if (dt == null) return raw;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final local = dt.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final hour12 = local.hour == 0
+        ? 12
+        : (local.hour > 12 ? local.hour - 12 : local.hour);
+    final hourStr = hour12.toString().padLeft(2, '0');
+    final minStr = local.minute.toString().padLeft(2, '0');
+    final period = local.hour >= 12 ? 'PM' : 'AM';
+    return '${months[local.month - 1]} $day, ${local.year}, $hourStr:$minStr $period';
   }
 
   @override
@@ -224,7 +148,7 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
                   prefixIcon: Icons.search,
                   controller: searchController,
                   onChanged: (value) {
-                    _applyServiceFilters();
+                    serviceVisitsController.onSearchChanged(value);
                   },
                 ),
               ),
@@ -271,45 +195,88 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
 
 
           Expanded(
-            child: filteredVisits.isEmpty
-                ? Center(
-              child: Text(
-                'No Service Visits Found',
-                style: TextStyle(
-                  fontSize: 15.sp,
-                  fontFamily: AppFonts.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            )
-                : ListView.builder(
-              padding: EdgeInsets.only(
-                top: 0.5.h,
-                bottom: 3.h,
-              ),
-              itemCount: filteredVisits.length,
-              itemBuilder: (context, index) {
-                final Map<String, dynamic> item = filteredVisits[index];
+            child: Obx(() {
+              final visits = serviceVisitsController.items;
+              final bool isLoading = serviceVisitsController.isLoading.value;
+              final bool isPaging = serviceVisitsController.isPaging.value;
 
-                return ServiceVisitsCardWidget(
-                  visitId: '#${index + 1}',
-                  visitType: item['visitType'].toString(),
-                  status: item['status'].toString(),
-                  contractNo: item['contractNo'].toString(),
-                  clientName: item['clientName'].toString(),
-                  technicianName: item['technicianName'].toString(),
-                  technicianPhone: item['technicianPhone'].toString(),
-                  scheduledDate: item['scheduledDate'].toString(),
-                  completedDate: item['completedDate'].toString(),
-                  onCallTap: () {},
-                  onViewTap: () {},
-                  onEditTap: () {
-                    Get.to(()=> UpdateServiceVisits());
-                  },
-                  onCompleteTap: () {},
+              if (visits.isEmpty && !isLoading) {
+                return RefreshIndicator(
+                  onRefresh: () => serviceVisitsController.refreshList(),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(height: 22.h),
+                      Center(
+                        child: Text(
+                          'No Service Visits Found',
+                          style: TextStyle(
+                            fontSize: 15.sp,
+                            fontFamily: AppFonts.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 );
-              },
-            ),
+              }
+
+              return RefreshIndicator(
+                onRefresh: () => serviceVisitsController.refreshList(),
+                child: ListView.builder(
+                  key: const PageStorageKey('service_visits_list_view'),
+                  controller: _scrollController,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(
+                    top: 0.5.h,
+                    bottom: 3.h,
+                  ),
+                  itemCount: visits.length + (isPaging ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index >= visits.length) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    final visit = visits[index];
+
+                    return ServiceVisitsCardWidget(
+                      key: ValueKey(visit.id ?? index),
+                      visitId: '#${visit.id ?? (index + 1)}',
+                      visitType: visit.visitType ?? '-',
+                      status: visit.status ?? '-',
+                      contractNo: visit.amc?.contractNumber ?? '-',
+                      clientName: visit.amc?.client?.name ?? '-',
+                      technicianName: visit.technician?.name ?? '-',
+                      technicianPhone: visit.technician?.phone ?? '',
+                      scheduledDate: _formatDateTime(visit.scheduledDate),
+                      completedDate: _formatDateTime(visit.completedDate),
+                      onCallTap: () {},
+                      onViewTap: () {
+                        Get.to(() => ServiceVisitsDetails(visitId: visit.id));
+                      },
+                      onEditTap: () {
+                        Get.to(() => UpdateServiceVisits(visitId: visit.id));
+                      },
+                      onCompleteTap: () {
+                        if (visit.id != null) {
+                          showCompleteServiceVisitBottomSheet(
+                            context: context,
+                            visitId: visit.id!,
+                            controller: serviceVisitsController,
+                          );
+                        }
+                      },
+                    );
+                  },
+                ),
+              );
+            }),
           ),
         ],
       ).paddingSymmetric(
@@ -321,9 +288,10 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
 
   // Filter Dialog
   void _showFilterDialog() {
-    String tempStatus = selectedStatus;
-    String tempType = selectedType;
-    DateTimeRange? tempDateRange = selectedDateRange;
+    String tempStatus = serviceVisitsController.selectedStatus.value;
+    String tempType = serviceVisitsController.selectedType.value;
+    DateTimeRange? tempDateRange =
+        serviceVisitsController.selectedDateRange.value;
 
     String formatDate(DateTime date) {
       const months = [
@@ -588,14 +556,11 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
                             height: 5.2.h,
                             fontSize: 14.sp,
                             onPressed: () {
-                              setState(() {
-                                selectedStatus = tempStatus;
-                                selectedDateRange =
-                                    tempDateRange;
-                                selectedType = tempType;
-                              });
-
-                              _applyServiceFilters();
+                              serviceVisitsController.applyFilters(
+                                status: tempStatus,
+                                type: tempType,
+                                dateRange: tempDateRange,
+                              );
 
                               Navigator.pop(dialogContext);
                             },

@@ -142,7 +142,7 @@ class _CustomLoaderState extends State<CustomLoader>
               height: innerIconBgSize,
               width: innerIconBgSize,
               decoration: BoxDecoration(
-                color: AppColors.primarySurface,
+                color: AppColors.primary,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -154,7 +154,7 @@ class _CustomLoaderState extends State<CustomLoader>
               ),
               child: Icon(
                 widget.icon ?? Icons.engineering_rounded,
-                color: AppColors.primary,
+                color: AppColors.white,
                 size: innerIconBgSize * 0.52,
               ),
             ),

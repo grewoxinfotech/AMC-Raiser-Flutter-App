@@ -5,21 +5,31 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/technicians/controller/technicians_controller.dart';
+import 'package:raiser_amc/ui/technicians/modal/technicians_overview_modal.dart';
 import 'package:sizer/sizer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class TechniciansDetails extends StatefulWidget {
-  const TechniciansDetails({super.key});
+  final String? technicianUuid;
+  const TechniciansDetails({super.key, this.technicianUuid});
 
   @override
   State<TechniciansDetails> createState() => _TechniciansDetailsState();
 }
 
 class _TechniciansDetailsState extends State<TechniciansDetails> {
+  final TechniciansController techController =
+      Get.isRegistered<TechniciansController>()
+          ? Get.find<TechniciansController>()
+          : Get.put(TechniciansController());
+
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   int selectedTabIndex = 0;
-  String selectedVisitStatus = 'Scheduled';
+  String selectedVisitStatus = 'All Statuses';
   final TextEditingController visitSearchController = TextEditingController();
 
   final List<String> visitStatusOptions = [
@@ -28,48 +38,70 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
     'Scheduled',
     'In Progress',
     'Cancelled',
+    'Open',
+    'Resolved',
+    'Closed',
   ];
 
-  final List<Map<String, String>> serviceVisitsList = [
-    {
-      'visitId': '#21',
-      'type': 'Routine',
-      'status': 'Scheduled',
-      'amcNo': 'AMC-GREW-1009',
-      'clientName': 'Ramesh Patel',
-      'schedDate': 'Oct 22, 2026',
-      'doneDate': 'Oct 18, 2026',
-    },
-    {
-      'visitId': '#22',
-      'type': 'Preventive',
-      'status': 'Scheduled',
-      'amcNo': 'AMC-GREW-1010',
-      'clientName': 'Jignesh Shah',
-      'schedDate': 'Nov 28, 2026',
-      'doneDate': '—',
-    },
-    {
-      'visitId': '#19',
-      'type': 'Routine',
-      'status': 'Scheduled',
-      'amcNo': 'AMC-GREW-1009',
-      'clientName': 'Ramesh Patel',
-      'schedDate': 'Dec 05, 2026',
-      'doneDate': '—',
-    },
-    {
-      'visitId': '#15',
-      'type': 'Breakdown',
-      'status': 'Completed',
-      'amcNo': 'AMC-GREW-1012',
-      'clientName': 'Kiran Mehta',
-      'schedDate': 'Oct 10, 2026',
-      'doneDate': 'Oct 10, 2026',
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    techController.technicianOverview.value = null;
+    if (widget.technicianUuid != null && widget.technicianUuid!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        techController.getTechnicianOverview(uuid: widget.technicianUuid!);
+      });
+    }
+  }
 
-  final List<Map<String, String>> complaintsTabList = [];
+  @override
+  void dispose() {
+    visitSearchController.dispose();
+    super.dispose();
+  }
+
+  String _formatDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '—';
+    final dt = DateTime.tryParse(raw.trim());
+    if (dt == null) return raw;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final local = dt.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    return '${months[local.month - 1]} $day, ${local.year}';
+  }
+
+  Future<void> _openMapUrl(String? rawUrl) async {
+    final trimmed = (rawUrl ?? '').trim();
+    if (trimmed.isEmpty) {
+      AppSnackbar.show(
+        title: 'Map Unavailable',
+        message: 'Google Maps link is not available for this technician.',
+        isSuccess: false,
+      );
+      return;
+    }
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !(await launchUrl(uri, mode: LaunchMode.externalApplication))) {
+      AppSnackbar.show(
+        title: 'Invalid Map Link',
+        message: 'Could not open Google Maps link.',
+        isSuccess: false,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +125,53 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
               SizedBox(height: 2.h),
 
               Expanded(
-                child: SingleChildScrollView(
+                child: Obx(() {
+                  final overview = techController.technicianOverview.value?.data;
+                  final tech = overview?.technician;
+                  final stats = overview?.stats;
+                  final List<ServiceVisits> serviceVisits =
+                      overview?.serviceVisits ?? [];
+                  final List<Complaints> complaints =
+                      overview?.complaints ?? [];
+
+                  final String techName = (tech?.name ?? '').trim();
+                  final String initial = techName.isNotEmpty
+                      ? techName[0].toUpperCase()
+                      : '?';
+                  final String techStatus = (tech?.status ?? 'Active').trim();
+                  final bool isBlocked = techStatus.toLowerCase() == 'blocked';
+                  final bool isInactive =
+                      techStatus.toLowerCase() == 'inactive';
+                  final Color statusColor = isBlocked
+                      ? AppColors.danger
+                      : isInactive
+                          ? AppColors.warning
+                          : AppColors.success;
+                  final Color statusBg = isBlocked
+                      ? AppColors.dangerSurface
+                      : isInactive
+                          ? AppColors.warningSurface
+                          : AppColors.successSurface;
+
+                  final String docStatus =
+                      (tech?.documentStatus ?? 'Non-Verified').trim();
+                  final bool isDocVerified =
+                      docStatus.toLowerCase() == 'verified';
+
+                  final String fullAddress = [
+                    tech?.street,
+                    tech?.landmark?.toString(),
+                    tech?.city,
+                    tech?.state,
+                    tech?.postalCode,
+                  ]
+                      .where((e) => e != null && e.trim().isNotEmpty)
+                      .map((e) => e!.trim())
+                      .join(', ');
+
+                  final int completionRate = stats?.completionRate ?? 0;
+
+                  return SingleChildScrollView(
                   child: Column(
                     children: [
                       Container(
@@ -155,7 +233,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                     ],
                                   ),
                                   child: Text(
-                                    'H',
+                                    initial,
                                     style: TextStyle(
                                       fontSize: 20.sp,
                                       fontFamily: AppFonts.bold,
@@ -170,7 +248,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Haresh Vaghela',
+                                        techName.isNotEmpty ? techName : '—',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -181,7 +259,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                       ),
                                       SizedBox(height: 0.5.h),
                                       Text(
-                                        'Field Service Engineer • Staff ID #21 • Registered Nov 18, 2026',
+                                        'Field Service Engineer • Staff ID #${tech?.id ?? '—'} • Registered ${_formatDate(tech?.createdAt)}',
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -209,15 +287,15 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                     vertical: 0.5.h,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.successSurface,
+                                    color: statusBg,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'Active',
+                                    techStatus,
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontFamily: AppFonts.semiBold,
-                                      color: AppColors.success,
+                                      color: statusColor,
                                     ),
                                   ),
                                 ),
@@ -231,7 +309,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'Technician',
+                                    tech?.role ?? 'Technician',
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontFamily: AppFonts.semiBold,
@@ -245,15 +323,19 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                     vertical: 0.5.h,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppColors.dangerSurface,
+                                    color: isDocVerified
+                                        ? AppColors.successSurface
+                                        : AppColors.dangerSurface,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'Document Non-Verified',
+                                    'Document $docStatus',
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontFamily: AppFonts.semiBold,
-                                      color: AppColors.danger,
+                                      color: isDocVerified
+                                          ? AppColors.success
+                                          : AppColors.danger,
                                     ),
                                   ),
                                 ),
@@ -317,7 +399,9 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                             ),
                                             SizedBox(height: 0.3.h),
                                             Text(
-                                              '9909011223',
+                                              (tech?.phone ?? '').trim().isNotEmpty
+                                                  ? tech!.phone!.trim()
+                                                  : '—',
                                               style: TextStyle(
                                                 fontSize: 15.sp,
                                                 fontFamily: AppFonts.bold,
@@ -337,7 +421,15 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                           ),
                                           children: [
                                             TextSpan(
-                                              text: '9909011224',
+                                              text: (tech?.alternatePhone
+                                                              ?.toString() ??
+                                                          '')
+                                                      .trim()
+                                                      .isNotEmpty
+                                                  ? tech!.alternatePhone!
+                                                      .toString()
+                                                      .trim()
+                                                  : '—',
                                               style: TextStyle(
                                                 fontSize: 15.sp,
                                                 fontFamily: AppFonts.medium,
@@ -385,7 +477,9 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                             ),
                                             SizedBox(height: 0.3.h),
                                             Text(
-                                              'haresh.tech@grewox.com',
+                                              (tech?.email ?? '').trim().isNotEmpty
+                                                  ? tech!.email!.trim()
+                                                  : '—',
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
@@ -461,7 +555,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                             ),
                                             SizedBox(height: 0.8.h),
                                             Text(
-                                              '2',
+                                              '${stats?.totalServices ?? 0}',
                                               style: TextStyle(
                                                 fontSize: 19.sp,
                                                 fontFamily: AppFonts.bold,
@@ -555,7 +649,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                             SizedBox(height: 0.8.h),
 
                                             Text(
-                                              '0',
+                                              '${stats?.completedServices ?? 0}',
                                               style: TextStyle(
                                                 fontSize: 19.sp,
                                                 fontFamily: AppFonts.bold,
@@ -604,7 +698,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                                     ),
                                                   ),
                                                   child: Text(
-                                                    '0%',
+                                                    '$completionRate%',
                                                     style: TextStyle(
                                                       fontSize: 12.sp,
                                                       fontFamily:
@@ -695,7 +789,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                             ),
                                             SizedBox(height: 0.8.h),
                                             Text(
-                                              '1',
+                                              '${stats?.pendingServices ?? 0}',
                                               style: TextStyle(
                                                 fontSize: 19.sp,
                                                 fontFamily: AppFonts.bold,
@@ -781,7 +875,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                             ),
                                             SizedBox(height: 0.8.h),
                                             Text(
-                                              '1',
+                                              '${stats?.inProgressServices ?? 0}',
                                               style: TextStyle(
                                                 fontSize: 19.sp,
                                                 fontFamily: AppFonts.bold,
@@ -893,7 +987,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                               : null,
                                         ),
                                         child: Text(
-                                          'Service Visits (${serviceVisitsList.length})',
+                                          'Service Visits (${serviceVisits.length})',
                                           style: TextStyle(
                                             fontSize: 13.5.sp,
                                             fontFamily: selectedTabIndex == 0
@@ -940,7 +1034,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                               : null,
                                         ),
                                         child: Text(
-                                          'Complaints (${complaintsTabList.length})',
+                                          'Complaints (${complaints.length})',
                                           style: TextStyle(
                                             fontSize: 13.5.sp,
                                             fontFamily: selectedTabIndex == 1
@@ -1005,37 +1099,75 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                     .trim()
                                     .toLowerCase();
 
-                                final filteredList =
-                                    (selectedTabIndex == 0
-                                            ? serviceVisitsList
-                                            : complaintsTabList)
-                                        .where((item) {
-                                          final matchesStatus =
-                                              selectedVisitStatus ==
-                                                  'All Statuses' ||
-                                              (item['status'] ?? '')
-                                                      .toLowerCase() ==
-                                                  selectedVisitStatus
-                                                      .toLowerCase();
+                                final List<Map<String, String>> mappedItems =
+                                    selectedTabIndex == 0
+                                        ? serviceVisits.map((v) {
+                                            return {
+                                              'visitId': '#${v.id ?? ''}',
+                                              'type': v.visitType ?? 'Routine',
+                                              'status': v.status ?? 'Scheduled',
+                                              'amcNo':
+                                                  v.amc?.contractNumber ?? '—',
+                                              'clientName':
+                                                  v.amc?.client?.name ?? '—',
+                                              'schedLabel': 'Sched: ',
+                                              'schedDate':
+                                                  _formatDate(v.scheduledDate),
+                                              'doneLabel': 'Done: ',
+                                              'doneDate':
+                                                  _formatDate(v.completedDate),
+                                              'extra':
+                                                  v.amc?.equipment?.name ?? '',
+                                            };
+                                          }).toList()
+                                        : complaints.map((c) {
+                                            return {
+                                              'visitId': c.ticketNumber ??
+                                                  '#${c.id ?? ''}',
+                                              'type': c.priority ?? 'Medium',
+                                              'status':
+                                                  c.status ?? 'In Progress',
+                                              'amcNo':
+                                                  c.amc?.contractNumber ?? '—',
+                                              'clientName':
+                                                  c.client?.name ?? '—',
+                                              'schedLabel': 'Created: ',
+                                              'schedDate':
+                                                  _formatDate(c.createdAt),
+                                              'doneLabel': 'Resolved: ',
+                                              'doneDate': _formatDate(
+                                                c.resolvedAt?.toString(),
+                                              ),
+                                              'extra': c.issueDescription ?? '',
+                                            };
+                                          }).toList();
 
-                                          final matchesSearch =
-                                              query.isEmpty ||
-                                              (item['visitId'] ?? '')
-                                                  .toLowerCase()
-                                                  .contains(query) ||
-                                              (item['amcNo'] ?? '')
-                                                  .toLowerCase()
-                                                  .contains(query) ||
-                                              (item['clientName'] ?? '')
-                                                  .toLowerCase()
-                                                  .contains(query) ||
-                                              (item['type'] ?? '')
-                                                  .toLowerCase()
-                                                  .contains(query);
+                                final filteredList = mappedItems.where((item) {
+                                  final matchesStatus =
+                                      selectedVisitStatus == 'All Statuses' ||
+                                      (item['status'] ?? '').toLowerCase() ==
+                                          selectedVisitStatus.toLowerCase();
 
-                                          return matchesStatus && matchesSearch;
-                                        })
-                                        .toList();
+                                  final matchesSearch =
+                                      query.isEmpty ||
+                                      (item['visitId'] ?? '')
+                                          .toLowerCase()
+                                          .contains(query) ||
+                                      (item['amcNo'] ?? '')
+                                          .toLowerCase()
+                                          .contains(query) ||
+                                      (item['clientName'] ?? '')
+                                          .toLowerCase()
+                                          .contains(query) ||
+                                      (item['type'] ?? '')
+                                          .toLowerCase()
+                                          .contains(query) ||
+                                      (item['extra'] ?? '')
+                                          .toLowerCase()
+                                          .contains(query);
+
+                                  return matchesStatus && matchesSearch;
+                                }).toList();
 
                                 return SizedBox(
                                   height: 44.h,
@@ -1068,12 +1200,16 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                             Color badgeBg =
                                                 AppColors.warningSurface;
                                             if (status.toLowerCase() ==
-                                                'completed') {
+                                                    'completed' ||
+                                                status.toLowerCase() ==
+                                                    'resolved') {
                                               badgeColor = AppColors.success;
                                               badgeBg =
                                                   AppColors.successSurface;
                                             } else if (status.toLowerCase() ==
-                                                'in progress') {
+                                                    'in progress' ||
+                                                status.toLowerCase() ==
+                                                    'open') {
                                               badgeColor = AppColors.info;
                                               badgeBg = AppColors.infoSurface;
                                             } else if (status.toLowerCase() ==
@@ -1195,15 +1331,20 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                                               .textPrimary,
                                                         ),
                                                       ),
-                                                      Text(
-                                                        visit['clientName'] ??
-                                                            '',
-                                                        style: TextStyle(
-                                                          fontSize: 13.sp,
-                                                          fontFamily:
-                                                              AppFonts.medium,
-                                                          color: AppColors
-                                                              .textSecondary,
+                                                      Flexible(
+                                                        child: Text(
+                                                          visit['clientName'] ??
+                                                              '',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 13.sp,
+                                                            fontFamily:
+                                                                AppFonts.medium,
+                                                            color: AppColors
+                                                                .textSecondary,
+                                                          ),
                                                         ),
                                                       ),
                                                     ],
@@ -1228,7 +1369,9 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                                     children: [
                                                       RichText(
                                                         text: TextSpan(
-                                                          text: 'Sched: ',
+                                                          text: visit[
+                                                                  'schedLabel'] ??
+                                                              'Sched: ',
                                                           style: TextStyle(
                                                             fontSize: 13.sp,
                                                             fontFamily: AppFonts
@@ -1240,7 +1383,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                                             TextSpan(
                                                               text:
                                                                   visit['schedDate'] ??
-                                                                  '',
+                                                                      '',
                                                               style: TextStyle(
                                                                 fontSize: 14.sp,
                                                                 fontFamily:
@@ -1255,7 +1398,9 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                                       ),
                                                       RichText(
                                                         text: TextSpan(
-                                                          text: 'Done: ',
+                                                          text: visit[
+                                                                  'doneLabel'] ??
+                                                              'Done: ',
                                                           style: TextStyle(
                                                             fontSize: 13.sp,
                                                             fontFamily: AppFonts
@@ -1267,7 +1412,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                                             TextSpan(
                                                               text:
                                                                   visit['doneDate'] ??
-                                                                  '—',
+                                                                      '—',
                                                               style: TextStyle(
                                                                 fontSize: 14.sp,
                                                                 fontFamily:
@@ -1358,7 +1503,9 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'Gandhinagar',
+                                    (tech?.city ?? '').trim().isNotEmpty
+                                        ? tech!.city!.trim()
+                                        : '—',
                                     style: TextStyle(
                                       fontSize: 14.sp,
                                       fontFamily: AppFonts.semiBold,
@@ -1373,7 +1520,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
 
                             // 2. Full Address Text
                             Text(
-                              'Sector 21, Near Akshardham Circle, Gandhinagar, Gujarat, 382021',
+                              fullAddress.isNotEmpty ? fullAddress : '—',
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 height: 1.4,
@@ -1384,9 +1531,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
 
                             SizedBox(height: 1.8.h),
                             InkWell(
-                              onTap: () {
-                                // Open Google Maps URL / Navigation logic
-                              },
+                              onTap: () => _openMapUrl(tech?.mapUrl?.toString()),
                               borderRadius: BorderRadius.circular(12),
                               child: Container(
                                 padding: EdgeInsets.symmetric(
@@ -1484,7 +1629,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                                   ],
                                 ),
                                 Text(
-                                  '0%',
+                                  '$completionRate%',
                                   style: TextStyle(
                                     fontSize: 15.5.sp,
                                     fontFamily: AppFonts.bold,
@@ -1500,7 +1645,7 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(10),
                               child: LinearProgressIndicator(
-                                value: 0.0, // 0% માટે 0.0 (દા.ત. 50% માટે 0.5)
+                                value: (completionRate / 100).clamp(0.0, 1.0),
                                 minHeight: 0.9.h,
                                 backgroundColor: AppColors.surfaceSecondary,
                                 valueColor: AlwaysStoppedAnimation<Color>(AppColors.success),
@@ -1509,61 +1654,61 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
 
                             SizedBox(height: 1.8.h),
 
-                            // 3. Bottom Row: COMPLAINTS DONE (0 / 0) & VISITS DONE (0 / 2)
+                            // 3. Bottom Row: COMPLAINTS DONE & VISITS DONE
+
                             Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'COMPLAINTS DONE',
-                                        style: TextStyle(
-                                          fontSize: 11.5.sp,
-                                          fontFamily: AppFonts.semiBold,
-                                          color: AppColors.textSecondary,
-                                          letterSpacing: 0.3,
-                                        ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'COMPLAINTS DONE',
+                                      style: TextStyle(
+                                        fontSize: 11.5.sp,
+                                        fontFamily: AppFonts.semiBold,
+                                        color: AppColors.textSecondary,
+                                        letterSpacing: 0.3,
                                       ),
-                                      SizedBox(height: 0.5.h),
-                                      Text(
-                                        '0 / 0',
-                                        style: TextStyle(
-                                          fontSize: 15.5.sp,
-                                          fontFamily: AppFonts.bold,
-                                          color: AppColors.textPrimary,
-                                        ),
+                                    ),
+                                    SizedBox(height: 0.5.h),
+                                    Text(
+                                      '${stats?.resolvedComplaints ?? 0} / ${stats?.totalComplaints ?? 0}',
+                                      style: TextStyle(
+                                        fontSize: 15.5.sp,
+                                        fontFamily: AppFonts.bold,
+                                        color: AppColors.textPrimary,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'VISITS DONE',
-                                        style: TextStyle(
-                                          fontSize: 11.5.sp,
-                                          fontFamily: AppFonts.semiBold,
-                                          color: AppColors.textSecondary,
-                                          letterSpacing: 0.3,
-                                        ),
+
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      'VISITS DONE',
+                                      style: TextStyle(
+                                        fontSize: 11.5.sp,
+                                        fontFamily: AppFonts.semiBold,
+                                        color: AppColors.textSecondary,
+                                        letterSpacing: 0.3,
                                       ),
-                                      SizedBox(height: 0.5.h),
-                                      Text(
-                                        '0 / 2',
-                                        style: TextStyle(
-                                          fontSize: 15.5.sp,
-                                          fontFamily: AppFonts.bold,
-                                          color: AppColors.success,
-                                        ),
+                                    ),
+                                    SizedBox(height: 0.5.h),
+                                    Text(
+                                      '${stats?.completedServices ?? 0} / ${stats?.totalServices ?? 0}',
+                                      style: TextStyle(
+                                        fontSize: 15.5.sp,
+                                        fontFamily: AppFonts.bold,
+                                        color: AppColors.success,
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ],
-                            ),
+                            )
+
                           ],
                         ),
                       ),
@@ -1571,7 +1716,8 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
                       SizedBox(height: 2.h),
                     ],
                   ),
-                ),
+                );
+              }),
               ),
             ],
           ).paddingSymmetric(horizontal: 4.w, vertical: 1.h),

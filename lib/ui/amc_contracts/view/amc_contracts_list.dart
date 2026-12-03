@@ -5,6 +5,7 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
+import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
@@ -232,14 +233,33 @@ class _AmcContractsListState extends State<AmcContractsList> {
                           },
                           onViewTap: () {
                             FocusManager.instance.primaryFocus?.unfocus();
-                            Get.to(() => AmcContractsDetails());
+                            Get.to(() => AmcContractsDetails(amcId: contract.id));
                           },
                           onEditTap: () {
                             FocusManager.instance.primaryFocus?.unfocus();
-                            Get.to(() => CreateUpdateAmcContracts(isEdit: true));
+                            Get.to(
+                              () => CreateUpdateAmcContracts(
+                                isEdit: true,
+                                amcId: contract.id,
+                              ),
+                            );
                           },
                           onDeleteTap: () {
                             FocusManager.instance.primaryFocus?.unfocus();
+                            showCustomDialog(
+                              title: "Delete AMC",
+                              message:
+                                  "Are you sure you want to delete this AMC contract?",
+                              customIcon: Icons.delete_outline_rounded,
+                              isSuccess: false,
+                              yesButtonText: "Yes",
+                              noButtonText: "No",
+                              onYes: () {
+                                if (contract.id != null) {
+                                  amcController.deleteAmc(id: contract.id!);
+                                }
+                              },
+                            );
                           },
                         );
                       },

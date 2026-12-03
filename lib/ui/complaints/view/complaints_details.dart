@@ -7,10 +7,16 @@ import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_details.dart';
+import 'package:raiser_amc/ui/complaints/controller/complaints_controller.dart';
+import 'package:raiser_amc/ui/complaints/modal/details_complaints_modal.dart';
+import 'package:raiser_amc/ui/technicians/controller/technicians_controller.dart';
+import 'package:raiser_amc/ui/technicians/modal/technicians__list_modal.dart'
+    as tech_modal;
 import 'package:sizer/sizer.dart';
 
 class ComplaintsDetails extends StatefulWidget {
-  const ComplaintsDetails({super.key});
+  final int? complaintId;
+  const ComplaintsDetails({super.key, this.complaintId});
 
   @override
   State<ComplaintsDetails> createState() => _ComplaintsDetailsState();
@@ -18,6 +24,70 @@ class ComplaintsDetails extends StatefulWidget {
 
 class _ComplaintsDetailsState extends State<ComplaintsDetails> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  final ComplaintsController complaintsController =
+      Get.isRegistered<ComplaintsController>()
+          ? Get.find<ComplaintsController>()
+          : Get.put(ComplaintsController());
+
+  final TechniciansController techniciansController =
+      Get.isRegistered<TechniciansController>()
+          ? Get.find<TechniciansController>()
+          : Get.put(TechniciansController());
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.complaintId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        complaintsController.getComplaintDetails(id: widget.complaintId!);
+      });
+    }
+  }
+
+  static const List<String> _fullMonths = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  static const List<String> _shortMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String _formatFullDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '-';
+    final dt = DateTime.tryParse(raw.trim())?.toLocal();
+    if (dt == null) return '-';
+    return '${_fullMonths[dt.month - 1]} ${dt.day}, ${dt.year}';
+  }
+
+  String _formatShortDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '-';
+    final dt = DateTime.tryParse(raw.trim())?.toLocal();
+    if (dt == null) return '-';
+    return '${_shortMonths[dt.month - 1]} ${dt.day}, ${dt.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,150 +112,279 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
 
               SizedBox(height: 2.h),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.only(bottom: 3.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.all(4.w),
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: AppColors.border.withOpacity(0.85),
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primaryDark.withOpacity(0.07),
-                              blurRadius: 18,
-                              spreadRadius: 0,
-                              offset: const Offset(0, 7),
-                            ),
-                            BoxShadow(
-                              color: AppColors.black.withOpacity(0.035),
-                              blurRadius: 5,
-                              spreadRadius: 0,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 2.2.w,
-                              runSpacing: 0.8.h,
-                              children: [
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 3.2.w,
-                                    vertical: 0.5.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primarySurface,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    'Open',
-                                    style: TextStyle(
-                                      fontSize: 12.5.sp,
-                                      fontFamily: AppFonts.semiBold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 3.2.w,
-                                    vertical: 0.5.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.dangerSurface,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    'High Priority',
-                                    style: TextStyle(
-                                      fontSize: 12.5.sp,
-                                      fontFamily: AppFonts.semiBold,
-                                      color: AppColors.danger,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            SizedBox(height: 1.6.h),
-
-                            RichText(
-                              text: TextSpan(
-                                text: 'Ticket raised on November 20, 2026 for ',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  height: 1.45,
-                                  fontFamily: AppFonts.regular,
-                                  color: AppColors.textPrimary,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text:
-                                        'OT & Stretcher Bed Elevator (16 Passenger)',
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontFamily: AppFonts.semiBold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  const TextSpan(text: ' for '),
-                                  TextSpan(
-                                    text: 'Shree Ram Hospital & Trauma Centre',
-                                    style: TextStyle(
-                                      fontSize: 14.sp,
-                                      fontFamily: AppFonts.semiBold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  const TextSpan(text: '.'),
-                                ],
-                              ),
-                            ),
-
-                            SizedBox(height: 2.h),
-
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: CustomButton(
-                                    text: 'Assign Tech',
-                                    icon: Icons.person_add_alt_1_outlined,
-                                    iconAtStart: true,
-                                    height: 5.2.h,
-                                    fontSize: 14.sp,
-                                    isOutlined: true,
-                                    onPressed: () {},
-                                  ),
-                                ),
-                                SizedBox(width: 3.w),
-                                Expanded(
-                                  child: CustomButton(
-                                    text: 'Resolve',
-                                    icon: Icons.check_circle_outline_rounded,
-                                    iconAtStart: true,
-                                    height: 5.2.h,
-                                    fontSize: 14.sp,
-                                    onPressed: () {
-                                      // Resolve Complaint action
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                child: Obx(() {
+                  final Data? data =
+                      complaintsController.complaintDetails.value?.data;
+                  if (data == null &&
+                      complaintsController.isDetailsLoading.value) {
+                    return const SizedBox.shrink();
+                  }
+                  if (data == null) {
+                    return Center(
+                      child: Text(
+                        'Unable to load complaint details',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontFamily: AppFonts.medium,
+                          color: AppColors.textSecondary,
                         ),
                       ),
+                    );
+                  }
+
+                  final client = data.client;
+                  final amc = data.amc;
+                  final equipment = amc?.equipment;
+                  final Map<String, dynamic>? rawTechMap =
+                      data.assignedTechnician is Map
+                          ? Map<String, dynamic>.from(
+                              data.assignedTechnician as Map,
+                            )
+                          : null;
+                  final tech_modal.Users? fallbackTech =
+                      rawTechMap == null && data.assignedTechnicianId != null
+                          ? techniciansController.items.firstWhereOrNull(
+                              (t) => t.id == data.assignedTechnicianId,
+                            )
+                          : null;
+                  final Map<String, dynamic>? techMap =
+                      rawTechMap ??
+                      (fallbackTech != null
+                          ? {
+                              'id': fallbackTech.id,
+                              'name': fallbackTech.name,
+                              'phone': fallbackTech.phone,
+                            }
+                          : null);
+                  final bool isTechnicianAssigned =
+                      techMap != null || data.assignedTechnicianId != null;
+
+                  final String statusText = data.status ?? '-';
+                  final String priorityText = data.priority ?? '-';
+                  final bool isResolved =
+                      statusText.toLowerCase() == 'resolved' ||
+                      statusText.toLowerCase() == 'closed';
+                  final bool isHighOrCritical =
+                      priorityText.toLowerCase() == 'high' ||
+                      priorityText.toLowerCase() == 'critical';
+
+                  final List<Map<String, dynamic>> connectedItemsList = [
+                    if (equipment != null)
+                      {
+                        'itemType': 'equipment',
+                        'category': (equipment.category ?? '-').toUpperCase(),
+                        'brand': equipment.brand ?? '-',
+                        'title': equipment.name ?? '-',
+                        'modelSerial':
+                            'Model: ${equipment.modelNumber ?? '-'} • S/N: ${equipment.serialNumber ?? '-'}',
+                        'location':
+                            (equipment.location ?? '').trim().isNotEmpty
+                                ? equipment.location!.trim()
+                                : '-',
+                      },
+                    if (amc != null)
+                      {
+                        'itemType': 'amc',
+                        'id': amc.id,
+                        'tag': 'AMC',
+                        'planType': amc.amcType ?? '-',
+                        'status': amc.status ?? '-',
+                        'contractNo': amc.contractNumber ?? '-',
+                        'scheduleInfo':
+                            '${_formatShortDate(amc.startDate)} - ${_formatShortDate(amc.endDate)} • ${amc.serviceFrequency ?? '-'} • ${amc.numberOfServices ?? 0} Visits',
+                      },
+                  ];
+
+                  final String fullAddress = [
+                    client?.street,
+                    client?.landmark,
+                    client?.city,
+                    client?.state,
+                    client?.postalCode,
+                    client?.country,
+                  ]
+                      .where((e) => e != null && e.toString().trim().isNotEmpty)
+                      .map((e) => e.toString().trim())
+                      .join(', ');
+
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.only(bottom: 3.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(4.w),
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppColors.border.withOpacity(0.85),
+                              width: 1,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primaryDark.withOpacity(0.07),
+                                blurRadius: 18,
+                                spreadRadius: 0,
+                                offset: const Offset(0, 7),
+                              ),
+                              BoxShadow(
+                                color: AppColors.black.withOpacity(0.035),
+                                blurRadius: 5,
+                                spreadRadius: 0,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 2.2.w,
+                                runSpacing: 0.8.h,
+                                children: [
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 3.2.w,
+                                      vertical: 0.5.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isResolved
+                                          ? AppColors.successSurface
+                                          : AppColors.primarySurface,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      statusText,
+                                      style: TextStyle(
+                                        fontSize: 12.5.sp,
+                                        fontFamily: AppFonts.semiBold,
+                                        color: isResolved
+                                            ? AppColors.success
+                                            : AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 3.2.w,
+                                      vertical: 0.5.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isHighOrCritical
+                                          ? AppColors.dangerSurface
+                                          : AppColors.warningSurface,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      '$priorityText Priority',
+                                      style: TextStyle(
+                                        fontSize: 12.5.sp,
+                                        fontFamily: AppFonts.semiBold,
+                                        color: isHighOrCritical
+                                            ? AppColors.danger
+                                            : AppColors.warning,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              SizedBox(height: 1.6.h),
+
+                              RichText(
+                                text: TextSpan(
+                                  text:
+                                      'Ticket raised on ${_formatFullDate(data.createdAt)} for ',
+                                  style: TextStyle(
+                                    fontSize: 14.sp,
+                                    height: 1.45,
+                                    fontFamily: AppFonts.regular,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: equipment?.name ?? '-',
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontFamily: AppFonts.semiBold,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                    const TextSpan(text: ' for '),
+                                    TextSpan(
+                                      text: client?.name ?? '-',
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontFamily: AppFonts.semiBold,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                    const TextSpan(text: '.'),
+                                  ],
+                                ),
+                              ),
+
+                              if (!isTechnicianAssigned || !isResolved) ...[
+                                SizedBox(height: 2.h),
+
+                                Row(
+                                  children: [
+                                    if (!isTechnicianAssigned) ...[
+                                      Expanded(
+                                        child: CustomButton(
+                                          text: 'Assign Tech',
+                                          icon: Icons.person_add_alt_1_outlined,
+                                          iconAtStart: true,
+                                          height: 5.2.h,
+                                          fontSize: 14.sp,
+                                          isOutlined: true,
+                                          onPressed: () {
+                                            _showAssignTechnicianDialog(data);
+                                          },
+                                        ),
+                                      ),
+                                      if (!isResolved) SizedBox(width: 3.w),
+                                    ],
+                                    if (!isResolved)
+                                      Expanded(
+                                        child: CustomButton(
+                                          text: 'Resolve',
+                                          icon: Icons
+                                              .check_circle_outline_rounded,
+                                          iconAtStart: true,
+                                          height: 5.2.h,
+                                          fontSize: 14.sp,
+                                          onPressed: () async {
+                                            if (data.id == null) {
+                                              return;
+                                            }
+                                            final bool ok =
+                                                await complaintsController
+                                                    .updateComplaintStatus(
+                                              id: data.id!,
+                                              status: 'Resolved',
+                                              resolutionNotes:
+                                                  data.resolutionNotes,
+                                              assignedTechnicianId:
+                                                  techMap?['id'] as int?,
+                                            );
+                                            if (ok) {
+                                              complaintsController
+                                                  .getComplaintDetails(
+                                                id: data.id!,
+                                              );
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
 
                       SizedBox(height: 2.h),
 
@@ -226,7 +425,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   ),
                                   SizedBox(height: 1.h),
                                   Text(
-                                    'Open',
+                                    statusText,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -237,7 +436,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   ),
                                   SizedBox(height: 0.7.h),
                                   Text(
-                                    'High Priority',
+                                    '$priorityText Priority',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -289,7 +488,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   ),
                                   SizedBox(height: 1.h),
                                   Text(
-                                    'AMC-GREW-1009',
+                                    amc?.contractNumber ?? '-',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -300,7 +499,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   ),
                                   SizedBox(height: 0.7.h),
                                   Text(
-                                    'Active Contract',
+                                    '${amc?.status ?? '-'} Contract',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -356,7 +555,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   ),
                                   SizedBox(height: 1.h),
                                   Text(
-                                    'OT & Stretcher Bed Elevator (16 Passenger)',
+                                    equipment?.name ?? '-',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -367,7 +566,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   ),
                                   SizedBox(height: 0.7.h),
                                   Text(
-                                    'Elevator',
+                                    equipment?.category ?? '-',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -419,7 +618,9 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   ),
                                   SizedBox(height: 1.h),
                                   Text(
-                                    'Unassigned',
+                                    techMap != null
+                                        ? (techMap['name']?.toString() ?? '-')
+                                        : 'Unassigned',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -430,13 +631,18 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   ),
                                   SizedBox(height: 0.7.h),
                                   Text(
-                                    'Action Needed',
+                                    techMap != null
+                                        ? (techMap['phone']?.toString() ??
+                                            'Assigned')
+                                        : 'Action Needed',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 13.sp,
                                       fontFamily: AppFonts.semiBold,
-                                      color: AppColors.warning,
+                                      color: techMap != null
+                                          ? AppColors.success
+                                          : AppColors.warning,
                                     ),
                                   ),
                                 ],
@@ -510,7 +716,9 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                'Abc ......................................................................................................................................................',
+                                (data.issueDescription ?? '').trim().isNotEmpty
+                                    ? data.issueDescription!
+                                    : '-',
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   height: 1.4,
@@ -519,6 +727,40 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                 ),
                               ),
                             ),
+                            if ((data.resolutionNotes ?? '')
+                                .trim()
+                                .isNotEmpty) ...[
+                              SizedBox(height: 1.4.h),
+                              Text(
+                                'Resolution Notes',
+                                style: TextStyle(
+                                  fontSize: 13.5.sp,
+                                  fontFamily: AppFonts.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              SizedBox(height: 0.8.h),
+                              Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 3.5.w,
+                                  vertical: 1.4.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.successSurface,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  data.resolutionNotes!,
+                                  style: TextStyle(
+                                    fontSize: 13.5.sp,
+                                    height: 1.4,
+                                    fontFamily: AppFonts.regular,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -577,7 +819,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                     ),
                                   ],
                                 ),
-                                if (assignedTechnician != null)
+                                if (techMap != null)
                                   Container(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 3.w,
@@ -605,8 +847,8 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                               ],
                             ),
 
-                            // 2A. STATE 1: UNASSIGNED VIEW (સ્ક્રીનશોટ 1 મુજબ)
-                            if (assignedTechnician == null) ...[
+                            // 2A. STATE 1: UNASSIGNED VIEW
+                            if (techMap == null) ...[
                               SizedBox(height: 1.6.h),
                               Container(
                                 width: double.infinity,
@@ -646,7 +888,8 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                     ),
                                     SizedBox(height: 1.5.h),
                                     InkWell(
-                                      onTap: _showAssignTechnicianDialog,
+                                      onTap: () =>
+                                          _showAssignTechnicianDialog(data),
                                       borderRadius: BorderRadius.circular(25),
                                       child: Container(
                                         padding: EdgeInsets.symmetric(
@@ -721,7 +964,9 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                       ),
                                     ),
                                     child: Text(
-                                      (assignedTechnician!['name'] ?? 'T')[0]
+                                      ((techMap['name']?.toString() ?? '').trim().isNotEmpty
+                                              ? techMap['name'].toString().trim()[0]
+                                              : 'T')
                                           .toUpperCase(),
                                       style: TextStyle(
                                         fontSize: 17.sp,
@@ -737,7 +982,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          assignedTechnician!['name'] ?? '',
+                                          techMap['name']?.toString() ?? '-',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -748,7 +993,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                         ),
                                         SizedBox(height: 0.35.h),
                                         Text(
-                                          assignedTechnician!['phone'] ?? '',
+                                          techMap['phone']?.toString() ?? '-',
                                           style: TextStyle(
                                             fontSize: 13.5.sp,
                                             fontFamily: AppFonts.medium,
@@ -787,7 +1032,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                     ),
                                     SizedBox(width: 2.w),
                                     Text(
-                                      'Assigned on ${assignedDate ?? 'December 1, 2026'}',
+                                      'Updated on ${_formatFullDate(data.updatedAt)}',
                                       style: TextStyle(
                                         fontSize: 13.sp,
                                         fontFamily: AppFonts.regular,
@@ -802,7 +1047,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
 
                               // Reassign Technician Full-Width Outlined Button
                               InkWell(
-                                onTap: _showAssignTechnicianDialog,
+                                onTap: () => _showAssignTechnicianDialog(data),
                                 borderRadius: BorderRadius.circular(12),
                                 child: Container(
                                   width: double.infinity,
@@ -1158,7 +1403,13 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                             SizedBox(width: 2.w),
                                             InkWell(
                                               onTap: () {
-                                                Get.to(()=> AmcContractsDetails());
+                                                final int? contractId =
+                                                    item['id'] as int?;
+                                                Get.to(
+                                                  () => AmcContractsDetails(
+                                                    amcId: contractId,
+                                                  ),
+                                                );
                                               },
                                               borderRadius:
                                                   BorderRadius.circular(6),
@@ -1253,7 +1504,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Shree Ram Hospital & Trauma Centre',
+                                        client?.name ?? '-',
                                         style: TextStyle(
                                           fontSize: 15.5.sp,
                                           height: 1.3,
@@ -1285,7 +1536,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'RAJKOT',
+                                    (client?.city ?? '-').toUpperCase(),
                                     style: TextStyle(
                                       fontSize: 11.8.sp,
                                       fontFamily: AppFonts.bold,
@@ -1318,7 +1569,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          'Ramesh Patel',
+                                          client?.name ?? '-',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -1335,7 +1586,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                         },
                                         borderRadius: BorderRadius.circular(6),
                                         child: Text(
-                                          '9825012345',
+                                          client?.phone ?? '-',
                                           style: TextStyle(
                                             fontSize: 14.5.sp,
                                             fontFamily: AppFonts.bold,
@@ -1349,7 +1600,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                                   SizedBox(height: 0.8.h),
 
                                   Text(
-                                    'contact@shreeramhospital.com',
+                                    client?.email ?? '-',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -1372,7 +1623,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
 
                                   // Full Address
                                   Text(
-                                    'Near Ring Road, Kalawad Road, Opp. Crystal Mall, Rajkot, Gujarat, 360005',
+                                    fullAddress.isNotEmpty ? fullAddress : '-',
                                     style: TextStyle(
                                       fontSize: 13.5.sp,
                                       height: 1.4,
@@ -1432,7 +1683,8 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                       ),
                     ],
                   ),
-                ),
+                );
+                }),
               ),
             ],
           ).paddingSymmetric(horizontal: 4.w, vertical: 1.h),
@@ -1441,29 +1693,13 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
     );
   }
 
-  Map<String, String>? assignedTechnician;
-  String? assignedDate;
-
-  final List<Map<String, String>> techniciansList = [
-    {
-      'name': 'Haresh Vaghela',
-      'phone': '9909011223',
-      'role': 'Field Service Engineer',
-    },
-    {
-      'name': 'Mahesh Makwana',
-      'phone': '9727033445',
-      'role': 'Senior Elevator Technician',
-    },
-    {
-      'name': 'Kiran Solanki',
-      'phone': '9825098765',
-      'role': 'HVAC & Maintenance Specialist',
-    },
-  ];
-
-  void _showAssignTechnicianDialog() {
-    Map<String, String>? tempTech = assignedTechnician ?? techniciansList[0];
+  void _showAssignTechnicianDialog(Data data) {
+    final List<tech_modal.Users> techList =
+        techniciansController.items.toList();
+    tech_modal.Users? tempTech = techList.firstWhereOrNull(
+          (t) => t.id == data.assignedTechnicianId,
+        ) ??
+        (techList.isNotEmpty ? techList.first : null);
 
     showDialog(
       context: context,
@@ -1486,7 +1722,7 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          assignedTechnician == null
+                          data.assignedTechnician == null
                               ? 'Assign Technician'
                               : 'Reassign Technician',
                           style: TextStyle(
@@ -1514,12 +1750,15 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                       ],
                     ),
                     SizedBox(height: 2.h),
-                    CustomDropdown<Map<String, String>>(
+                    CustomDropdown<tech_modal.Users>(
                       label: 'Select Technician *',
                       hintText: 'Choose technician...',
                       value: tempTech,
-                      items: techniciansList,
-                      itemLabel: (t) => '${t['name']} (${t['phone']})',
+                      items: techList,
+                      itemLabel: (t) =>
+                          (t.phone ?? '').trim().isNotEmpty
+                              ? '${t.name ?? '-'} (${t.phone})'
+                              : (t.name ?? '-'),
                       isSearch: true,
                       onChanged: (val) {
                         setDialogState(() {
@@ -1545,14 +1784,17 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
                             text: 'Confirm',
                             height: 5.h,
                             fontSize: 14.sp,
-                            onPressed: () {
-                              if (tempTech != null) {
-                                setState(() {
-                                  assignedTechnician = tempTech;
-                                  assignedDate = 'December 1, 2026';
-                                });
+                            onPressed: () async {
+                              if (tempTech?.id == null || data.id == null) {
+                                Navigator.pop(dialogContext);
+                                return;
                               }
                               Navigator.pop(dialogContext);
+                              await complaintsController
+                                  .assignComplaintTechnician(
+                                id: data.id!,
+                                technicianId: tempTech!.id!,
+                              );
                             },
                           ),
                         ),
@@ -1567,39 +1809,4 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
       },
     );
   }
-
-  final List<Map<String, dynamic>> connectedItemsList = [
-    {
-      'itemType': 'equipment',
-      'category': 'ELEVATOR',
-      'brand': 'Schindler',
-      'title': 'OT & Stretcher Bed Elevator (16 Passenger)',
-      'modelSerial': 'Model: SCH-5500-MED • S/N: SN-SCH-2024-8841',
-      'location': 'Block A - Near Emergency Ward, Ground to 5th Floor',
-    },
-    {
-      'itemType': 'amc',
-      'tag': 'AMC',
-      'planType': 'Comprehensive',
-      'status': 'Active',
-      'contractNo': 'AMC-GREW-1009',
-      'scheduleInfo': 'Sep 1, 2026 - Sep 1, 2027 • Quarterly • 4 Visits',
-    },
-    {
-      'itemType': 'equipment',
-      'category': 'HVAC',
-      'brand': 'Daikin',
-      'title': 'Daikin VRV IV Central AC Plant',
-      'modelSerial': 'Model: RXYQ24TY1 • S/N: DK-VRV-99214A',
-      'location': 'Terrace Floor - Main Chiller Plant Room',
-    },
-    {
-      'itemType': 'amc',
-      'tag': 'AMC',
-      'planType': 'Non-Comprehensive',
-      'status': 'Active',
-      'contractNo': 'AMC-GREW-1010',
-      'scheduleInfo': 'Oct 15, 2026 - Oct 15, 2027 • Monthly • 12 Visits',
-    },
-  ];
 }
