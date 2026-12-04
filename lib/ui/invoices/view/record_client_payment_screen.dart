@@ -8,10 +8,14 @@ import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/invoices/controller/invoice_controller.dart';
+import 'package:raiser_amc/ui/invoices/modal/invoice_details_modal.dart'
+    as details_modal;
 import 'package:sizer/sizer.dart';
 
 class RecordClientPaymentScreen extends StatefulWidget {
-  const RecordClientPaymentScreen({super.key});
+  final int? invoiceId;
+  const RecordClientPaymentScreen({super.key, this.invoiceId});
 
   @override
   State<RecordClientPaymentScreen> createState() =>
@@ -21,9 +25,12 @@ class RecordClientPaymentScreen extends StatefulWidget {
 class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  final TextEditingController receiptNoController = TextEditingController(
-    text: 'REC-2026-0002',
-  );
+  final InvoiceController invoiceController =
+      Get.isRegistered<InvoiceController>()
+          ? Get.find<InvoiceController>()
+          : Get.put(InvoiceController());
+
+  final TextEditingController receiptNoController = TextEditingController();
 
   final TextEditingController amountReceivedController =
       TextEditingController();
@@ -35,12 +42,17 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
 
   String? selectedPaymentMethod = 'Cash';
 
-  final double totalBilled = 16500;
-  final double alreadyPaid = 5000;
+  String invoiceNumber = '-';
+  String clientName = '-';
+  String currencySymbol = '₹';
+  double totalBilled = 0;
+  double alreadyPaid = 0;
+  double? apiDueAmount;
 
   bool _isUpdatingAmount = false;
 
-  double get balanceDue => totalBilled - alreadyPaid;
+  double get balanceDue =>
+      apiDueAmount ?? (totalBilled - alreadyPaid).clamp(0, totalBilled);
 
   double get enteredAmount =>
       double.tryParse(amountReceivedController.text.trim()) ?? 0;
@@ -57,6 +69,81 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
     paymentDateController.text = DateFormat(
       'dd-MM-yyyy',
     ).format(DateTime.now());
+    receiptNoController.text = _generateNextReceiptNumber(null);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadInvoiceDetails();
+    });
+  }
+
+  Future<void> _loadInvoiceDetails() async {
+    if (widget.invoiceId == null) return;
+    final details_modal.Data? data =
+        await invoiceController.fetchInvoiceDetails(widget.invoiceId!);
+    if (data == null || !mounted) return;
+
+    setState(() {
+      invoiceNumber = data.invoiceNumber ?? '-';
+      clientName = data.client?.name ?? data.company?.name ?? '-';
+      currencySymbol = data.currency?.symbolNative ?? '₹';
+      totalBilled = double.tryParse(data.amount ?? '0') ?? 0;
+      alreadyPaid = double.tryParse(data.paidAmount ?? '0') ?? 0;
+      apiDueAmount = double.tryParse(data.dueAmount ?? '');
+
+      receiptNoController.text = _generateNextReceiptNumber(data.payments);
+
+      final String rawMethod = (data.paymentMethod ?? '').trim();
+      if (rawMethod == 'UPI') {
+        selectedPaymentMethod = 'UPI / QR';
+      } else if (rawMethod == 'Credit Card' || rawMethod == 'Debit Card') {
+        selectedPaymentMethod = 'Card';
+      } else if ([
+        'Cash',
+        'UPI / QR',
+        'Bank Transfer',
+        'Cheque',
+        'Card',
+        'Other',
+      ].contains(rawMethod)) {
+        selectedPaymentMethod = rawMethod;
+      }
+    });
+  }
+
+  String _generateNextReceiptNumber(List<details_modal.Payments>? payments) {
+    final int year = DateTime.now().year;
+    int maxSeq = 0;
+    final RegExp pattern = RegExp(r'^REC-(\d{4})-(\d+)$');
+
+    void checkReceipt(String? raw) {
+      final match = pattern.firstMatch((raw ?? '').trim());
+      if (match != null) {
+        final int? parsedYear = int.tryParse(match.group(1)!);
+        final int? parsedSeq = int.tryParse(match.group(2)!);
+        if (parsedYear == year && parsedSeq != null && parsedSeq > maxSeq) {
+          maxSeq = parsedSeq;
+        }
+      }
+    }
+
+    for (final p in payments ?? const <details_modal.Payments>[]) {
+      checkReceipt(p.receiptNumber);
+    }
+
+    final allInvoices = invoiceController.items;
+    for (final inv in allInvoices) {
+      for (final p in inv.payments ?? const []) {
+        checkReceipt(p.receiptNumber);
+      }
+    }
+
+    return 'REC-$year-${(maxSeq + 1).toString().padLeft(4, '0')}';
+  }
+
+  String _formatCleanAmount(double value) {
+    return value == value.roundToDouble()
+        ? value.round().toString()
+        : value.toStringAsFixed(2);
   }
 
   void _onAmountChanged() {
@@ -86,7 +173,38 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
     }
   }
 
-  void _generateReceipt() {
+  String _mapApiPaymentMethod(String? method) {
+    switch (method) {
+      case 'UPI / QR':
+        return 'UPI';
+      default:
+        return method ?? 'Cash';
+    }
+  }
+
+  String _formatApiPaymentDate(String text) {
+    try {
+      if (text.trim().isNotEmpty) {
+        final dt = DateFormat('dd-MM-yyyy').parse(text.trim());
+        return DateFormat('yyyy-MM-dd').format(dt);
+      }
+    } catch (_) {}
+    return DateFormat('yyyy-MM-dd').format(DateTime.now());
+  }
+
+  Future<void> _generateReceipt() async {
+    if (invoiceController.isRecordingPayment.value) return;
+
+    if (widget.invoiceId == null) {
+      Get.snackbar(
+        'Error',
+        'Invoice ID is missing.',
+        backgroundColor: AppColors.danger,
+        colorText: AppColors.white,
+      );
+      return;
+    }
+
     if (amountReceivedController.text.trim().isEmpty || enteredAmount <= 0) {
       Get.snackbar(
         'Invalid Amount',
@@ -100,7 +218,7 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
     if (enteredAmount > balanceDue) {
       Get.snackbar(
         'Invalid Amount',
-        'Payment cannot exceed ₹${balanceDue.toStringAsFixed(0)}.',
+        'Payment cannot exceed $currencySymbol${_formatCleanAmount(balanceDue)}.',
         backgroundColor: AppColors.danger,
         colorText: AppColors.white,
       );
@@ -117,12 +235,18 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
       return;
     }
 
-    // Generate Receipt API / Logic
-    Get.snackbar(
-      'Success',
-      'Payment amount validated successfully.',
-      backgroundColor: AppColors.success,
-      colorText: AppColors.white,
+    final num cleanAmount = enteredAmount == enteredAmount.roundToDouble()
+        ? enteredAmount.round()
+        : double.parse(enteredAmount.toStringAsFixed(2));
+
+    await invoiceController.recordPayment(
+      invoiceId: widget.invoiceId!,
+      receiptNumber: receiptNoController.text.trim(),
+      amount: cleanAmount,
+      paymentDate: _formatApiPaymentDate(paymentDateController.text),
+      paymentMethod: _mapApiPaymentMethod(selectedPaymentMethod),
+      transactionReference: transactionIdController.text.trim(),
+      notes: notesController.text.trim(),
     );
   }
 
@@ -152,6 +276,7 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
     receiptNoController.dispose();
     amountReceivedController.dispose();
     transactionIdController.dispose();
+    paymentDateController.dispose();
     notesController.dispose();
 
     super.dispose();
@@ -217,7 +342,7 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'INV-GREW-8010',
+                              invoiceNumber,
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontFamily: AppFonts.bold,
@@ -226,7 +351,7 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                               ),
                             ),
                             Text(
-                              'Jignesh Shah',
+                              clientName,
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontFamily: AppFonts.semiBold,
@@ -261,7 +386,7 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                                   ),
                                   SizedBox(height: 0.5.h),
                                   Text(
-                                    '₹${totalBilled.toStringAsFixed(0)}',
+                                    '$currencySymbol${_formatCleanAmount(totalBilled)}',
                                     style: TextStyle(
                                       fontSize: 15.5.sp,
                                       fontFamily: AppFonts.bold,
@@ -286,7 +411,7 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                                   ),
                                   SizedBox(height: 0.5.h),
                                   Text(
-                                    '₹${alreadyPaid.toStringAsFixed(0)}',
+                                    '$currencySymbol${_formatCleanAmount(alreadyPaid)}',
                                     style: TextStyle(
                                       fontSize: 15.5.sp,
                                       fontFamily: AppFonts.bold,
@@ -311,7 +436,7 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                                   ),
                                   SizedBox(height: 0.5.h),
                                   Text(
-                                    '₹${remainingAmount.toStringAsFixed(0)}',
+                                    '$currencySymbol${_formatCleanAmount(remainingAmount)}',
                                     style: TextStyle(
                                       fontSize: 15.5.sp,
                                       fontFamily: AppFonts.bold,
@@ -334,7 +459,7 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
 
                   CustomTextField(
                     label: 'Receipt ID / Number (Optional)',
-                    hintText: 'REC-2026-0002',
+                    hintText: 'REC-${DateTime.now().year}-0001',
                     controller: receiptNoController,
                     prefixIcon: Icons.confirmation_number_outlined,
                   ),
@@ -365,25 +490,31 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                         ),
                       ),
 
-                      Row(
-                        children: [
-                          Text(
-                            'Fill : ',
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontFamily: AppFonts.semiBold,
-                              color: AppColors.textSecondary,
+                      InkWell(
+                        onTap: () {
+                          amountReceivedController.text =
+                              _formatCleanAmount(balanceDue);
+                        },
+                        child: Row(
+                          children: [
+                            Text(
+                              'Fill : ',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontFamily: AppFonts.semiBold,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                          Text(
-                            '₹${remainingAmount.toStringAsFixed(0)}',
-                            style: TextStyle(
-                              fontSize: 15.sp,
-                              fontFamily: AppFonts.bold,
-                              color: AppColors.primary,
+                            Text(
+                              '$currencySymbol${_formatCleanAmount(remainingAmount)}',
+                              style: TextStyle(
+                                fontSize: 15.sp,
+                                fontFamily: AppFonts.bold,
+                                color: AppColors.primary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -398,6 +529,15 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                       decimal: true,
                     ),
                     prefixIcon: Icons.currency_rupee,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter the payment amount';
+                      }
+                      if (double.tryParse(value) == null) {
+                        return 'Please enter a valid amount';
+                      }
+                      return null;
+                    },
                   ),
 
                   SizedBox(height: 2.h),
@@ -412,6 +552,12 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                           controller: paymentDateController,
                           isReadOnly: true,
                           onTap: _selectPaymentDate,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please select the payment date';
+                            }
+                            return null;
+                          },
                         ),
                       ),
                       SizedBox(width: 3.w),
@@ -420,12 +566,19 @@ class _RecordClientPaymentScreenState extends State<RecordClientPaymentScreen> {
                           label: 'Payment Method',
                           hintText: 'Select Payment Method',
                           value: selectedPaymentMethod,
-                          items: [
-                            'Cash',
-                            'UPI / QR',
-                            'Bank Transfer',
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please select the payment method';
+                            }
+                            return null;
+                          },
+                          items: const [
+                            'UPI / QR Code',
+                            'Bank Transfer (NEFT/RTGS/IMPS)',
                             'Cheque',
-                            'Card',
+                            'Cash',
+                            'Credit Card',
+                            'Debit Card',
                             'Other',
                           ],
                           itemLabel: (item) => item,

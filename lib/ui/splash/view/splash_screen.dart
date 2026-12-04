@@ -23,8 +23,6 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _scaleAnimation;
 
   Future<void> _checkLoginSession() async {
-    await Future.delayed(const Duration(seconds: 3));
-
     if (!mounted) return;
 
     try {
@@ -34,18 +32,10 @@ class _SplashScreenState extends State<SplashScreen>
         return;
       }
 
-      final bool isValid = await SaveDataLocal.isTokenValid();
-      if (!isValid) {
-        await SaveDataLocal.clearUserData();
-        Get.offAll(() => const LoginScreen());
-        return;
-      }
-
-      // Valid session
+      // Valid saved session -> go directly to Home Screen
       Get.offAll(() => const CompanyHomeScreen());
     } catch (e) {
       debugPrint('Splash Session Check Error: $e');
-
       Get.offAll(() => const LoginScreen());
     }
   }

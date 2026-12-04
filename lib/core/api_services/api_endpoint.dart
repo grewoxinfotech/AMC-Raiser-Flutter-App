@@ -5,23 +5,28 @@ class ApiEndpoint {
   // Live Server
   static String BASEURL = "https://amcapi.raiser.in/api/v1/";
 
+
+  // Authentication Module API
   static String login = "${BASEURL}auth/login";
   static String logout = "${BASEURL}auth/logout";
   static String loginOtp = "${BASEURL}auth/send-otp";
   static String verifyOtp = "${BASEURL}auth/verify-otp";
-  static String register = "${BASEURL}auth/signup-otp";
+
+  static String otpRegister = "${BASEURL}auth/signup-otp";
+  static String signupOtpVerified = "${BASEURL}auth/verify-signup-otp";
+  static String register = "${BASEURL}auth/register";
+  
 
   // Home Module API
   static String home = "${BASEURL}companies/stats/me";
 
   // Client Module API
   static String clients = "${BASEURL}companies/users";
-   static String addClients = "${BASEURL}companies/users/create";
-   static String detailClients = "${BASEURL}companies/users";
-   static String editClients = "${BASEURL}companies/users/";
-   static String deleteClients = "${BASEURL}companies/users/";
-   static String clientOverview = "${BASEURL}companies/users/clients";
-
+  static String addClients = "${BASEURL}companies/users/create";
+  static String detailClients = "${BASEURL}companies/users";
+  static String editClients = "${BASEURL}companies/users/";
+  static String deleteClients = "${BASEURL}companies/users/";
+  static String clientOverview = "${BASEURL}companies/users/clients";
 
   // Equipment Module API
   static String equipmentList = "${BASEURL}equipment";
@@ -66,10 +71,38 @@ class ApiEndpoint {
 
   // Invoices Module API
   static String invoiceList = "${BASEURL}invoices";
+  static String createInvoice = "${BASEURL}invoices";
+  static String invoiceDetails = "${BASEURL}invoices";
+  static String updateInvoice = "${BASEURL}invoices";
+  static String recordPayment = "${BASEURL}payments";
+
+  // Payment Module API
+  static String paymentList = "${BASEURL}payments";
+  static String createPayment = "${BASEURL}payments";
+  static String updatePayment = "${BASEURL}payments";
+
+  // Quotation Module API
+  static String quotationsList = "${BASEURL}quotations";
+  static String createQuotations = "${BASEURL}quotations";
+  static String quotationsDetails = "${BASEURL}quotations";
+  static String UpdateQuotations = "${BASEURL}quotations";
+  static String convertedInvoice = "${BASEURL}quotations";
+  static String unConvertedInvoice = "${BASEURL}quotations";
+  static String deleteQuotations = "${BASEURL}quotations";
+
+  // Subscriptions Module API
+  static String subscriptions =  "${BASEURL}subscriptions";
+  static String autoRenew =  "${BASEURL}subscriptions";
 
   // Settings Module API
   static String settings = "${BASEURL}settings";
- 
-  
+  static String currencies = "${BASEURL}settings/currencies";
+  static String updateSettings = "${BASEURL}settings";
+
+  // Profiles Module API
+  static String profile = "${BASEURL}companies/me";
+  static String updateProfile = "${BASEURL}auth/profile";
+  static String updateCompanyProfile = "${BASEURL}companies/me";
+  static String passwordChange = "${BASEURL}auth/change-password";
+
 }
- 

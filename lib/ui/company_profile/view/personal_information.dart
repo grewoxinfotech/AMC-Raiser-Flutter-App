@@ -9,6 +9,7 @@ import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_snackbar.dart';
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
 import 'package:raiser_amc/ui/company_profile/view/edit_personal_information.dart';
 import 'package:sizer/sizer.dart';
 
@@ -21,6 +22,15 @@ class PersonalInformation extends StatefulWidget {
 
 class _PersonalInformationState extends State<PersonalInformation> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final ProfileController profileController =
+      Get.isRegistered<ProfileController>()
+      ? Get.find<ProfileController>()
+      : Get.put(ProfileController());
+
+  String _valOrFallback(String? val, String fallback) {
+    final trimmed = (val ?? '').trim();
+    return trimmed.isNotEmpty ? trimmed : fallback;
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -45,12 +55,22 @@ class _PersonalInformationState extends State<PersonalInformation> {
               SizedBox(height: 2.h),
 
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 4.w,
-                    vertical: 1.h,
-                  ),
-                  child: Column(
+                child: RefreshIndicator(
+                  onRefresh: () => profileController.fetchProfile(),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 4.w,
+                      vertical: 1.h,
+                    ),
+                    child: Obx(() {
+                      final c = profileController.company.value;
+                      final u = profileController.primaryUser.value;
+                      final String emailText = _valOrFallback(
+                        u?.email ?? c?.email,
+                        'Not provided',
+                      );
+                      return Column(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(20),
@@ -122,7 +142,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                           ),
                                           alignment: Alignment.center,
                                           child: Text(
-                                            'GI',
+                                            profileController.userInitials,
                                             style: TextStyle(
                                               color: AppColors.white,
                                               fontSize: 24.sp,
@@ -145,7 +165,10 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                         children: [
                                           Flexible(
                                             child: Text(
-                                              'Grewox Infotech',
+                                              _valOrFallback(
+                                                u?.name ?? c?.name,
+                                                '—',
+                                              ),
                                               style: TextStyle(
                                                 fontSize: 17.sp,
                                                 fontFamily: AppFonts.bold,
@@ -175,7 +198,10 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                           ),
                                         ),
                                         child: Text(
-                                          'COMPANYADMIN',
+                                          _valOrFallback(
+                                            u?.role,
+                                            'COMPANYADMIN',
+                                          ).toUpperCase(),
                                           style: TextStyle(
                                             fontSize: 14.sp,
                                             fontFamily: AppFonts.semiBold,
@@ -196,7 +222,10 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                           SizedBox(width: 6),
                                           Flexible(
                                             child: Text(
-                                              'grewoxinfotech@gmail.com',
+                                              _valOrFallback(
+                                                u?.email ?? c?.email,
+                                                '—',
+                                              ),
                                               style: TextStyle(
                                                 fontSize: 14.sp,
                                                 color: AppColors.textSecondary,
@@ -347,7 +376,10 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                       ),
                                       SizedBox(height: 4),
                                       Text(
-                                        'Not provided',
+                                        _valOrFallback(
+                                          c?.phone,
+                                          'Not provided',
+                                        ),
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontFamily: AppFonts.regular,
@@ -401,7 +433,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'leadgoes@gmail.com',
+                                        emailText,
                                         style: TextStyle(
                                           fontSize: 15.sp,
                                           fontFamily: AppFonts.regular,
@@ -414,15 +446,17 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                 ),
                                 IconButton(
                                   onPressed: () {
-                                    Clipboard.setData(
-                                      ClipboardData(text: 'leadgoes@gmail.com'),
-                                    );
-                                    AppSnackbar.show(
-                                      title: 'Copied',
-                                      message:
-                                          'Email address copied successfully',
-                                      isSuccess: true,
-                                    );
+                                    if (emailText != 'Not provided') {
+                                      Clipboard.setData(
+                                        ClipboardData(text: emailText),
+                                      );
+                                      AppSnackbar.show(
+                                        title: 'Copied',
+                                        message:
+                                            'Email address copied successfully',
+                                        isSuccess: true,
+                                      );
+                                    }
                                   },
                                   icon:  Icon(
                                     Icons.copy_rounded,
@@ -476,7 +510,10 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                       ),
                                       SizedBox(height: 4),
                                       Text(
-                                        'www.grewoxinfotech.com',
+                                        _valOrFallback(
+                                          c?.website,
+                                          'Not provided',
+                                        ),
                                         style: TextStyle(
                                           fontSize: 15,
                                           fontFamily: AppFonts.regular,
@@ -605,7 +642,10 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                       ),
                                        SizedBox(height: 4),
                                       Text(
-                                        'Not provided',
+                                        _valOrFallback(
+                                          c?.street,
+                                          'Not provided',
+                                        ),
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontFamily: AppFonts.regular,
@@ -628,14 +668,14 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'CITY',
-                                        value: 'N/A',
+                                        value: _valOrFallback(c?.city, 'N/A'),
                                       ),
                                     ),
                                     SizedBox(width: 3.w),
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'STATE',
-                                        value: 'N/A',
+                                        value: _valOrFallback(c?.state, 'N/A'),
                                       ),
                                     ),
                                   ],
@@ -646,14 +686,20 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'POSTAL CODE',
-                                        value: 'N/A',
+                                        value: _valOrFallback(
+                                          c?.postalCode,
+                                          'N/A',
+                                        ),
                                       ),
                                     ),
                                     SizedBox(width: 3.w),
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'COUNTRY',
-                                        value: 'N/A',
+                                        value: _valOrFallback(
+                                          c?.country,
+                                          'N/A',
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -666,6 +712,8 @@ class _PersonalInformationState extends State<PersonalInformation> {
 
 
                     ],
+                  );
+                }),
                   ),
                 ),
               ),

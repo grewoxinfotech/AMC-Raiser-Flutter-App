@@ -4,9 +4,9 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
-import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
 import 'package:raiser_amc/core/utils/app_validators.dart';
+import 'package:raiser_amc/ui/authentication/controller/authentication_controller.dart';
 import 'package:raiser_amc/ui/authentication/view/login_screen.dart';
 import 'package:sizer/sizer.dart';
 
@@ -19,6 +19,10 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+  final AuthenticationController authController =
+      Get.isRegistered<AuthenticationController>()
+      ? Get.find<AuthenticationController>()
+      : Get.put(AuthenticationController());
 
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
@@ -52,8 +56,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void continueToOtp() {
+  void _fillOtpFromResponse(String? otp) {
+    final code = (otp ?? '').trim();
+    for (int i = 0; i < otpControllers.length; i++) {
+      otpControllers[i].text = i < code.length ? code[i] : '';
+    }
+  }
+
+  Future<void> continueToOtp() async {
     if (!formKey.currentState!.validate()) return;
+
+    final result = await authController.sendSignupOtp(
+      name: nameController.text,
+      email: emailController.text,
+      phone: mobileController.text,
+      password: passwordController.text,
+    );
+
+    if (result == null || !mounted) return;
+
+    _fillOtpFromResponse(result.data?.otp);
 
     setState(() {
       isOtpStep = true;
@@ -61,30 +83,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        otpFocusNodes[0].requestFocus();
+        final len = (result.data?.otp ?? '').trim().length;
+        final focusIndex = len >= 4 ? 3 : len;
+        otpFocusNodes[focusIndex].requestFocus();
       }
     });
   }
 
   void verifyOtp() {
     final otp = otpControllers.map((e) => e.text).join();
-
-    if (otp.length != 4) {
-      AppSnackbar.show(
-        title: 'Invalid OTP',
-        message: 'Please enter a valid 4 digit OTP',
-        isSuccess: false,
-      );
-      return;
-    }
-
-    // TODO: Verify OTP API call here.
-
-    AppSnackbar.show(
-      title: 'OTP Verified',
-      message: 'Your mobile number has been verified successfully.',
-      isSuccess: true,
-    );
+    authController.verifySignupOtpAndRegister(otp: otp);
   }
 
   Widget buildStepIndicator() {
@@ -373,11 +381,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   SizedBox(height: 2.h),
 
                   TextButton(
-                    onPressed: () {
+                    onPressed: () async {
                       for (final controller in otpControllers) {
                         controller.clear();
                       }
-                      otpFocusNodes[0].requestFocus();
+                      final result = await authController.sendSignupOtp(
+                        name: nameController.text,
+                        email: emailController.text,
+                        phone: mobileController.text,
+                        password: passwordController.text,
+                      );
+                      if (result != null && mounted) {
+                        _fillOtpFromResponse(result.data?.otp);
+                        final len = (result.data?.otp ?? '').trim().length;
+                        final focusIndex = len >= 4 ? 3 : len;
+                        otpFocusNodes[focusIndex].requestFocus();
+                      } else if (mounted) {
+                        otpFocusNodes[0].requestFocus();
+                      }
                     },
                     child: Text(
                       'Resend OTP',

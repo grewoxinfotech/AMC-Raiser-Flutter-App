@@ -12,6 +12,7 @@ void showCustomErrorDialog({
   required String message,
   bool isSuccess = false,
   String buttonText = "Continue",
+  String? cancelButtonText,
   VoidCallback? onTap,
 }) {
 
@@ -48,6 +49,7 @@ void showCustomErrorDialog({
 
                 Container(
                   height: 75,
+                  
                   width: 75,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -101,43 +103,76 @@ void showCustomErrorDialog({
                 SizedBox(height: 4.h),
 
 
-                InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () {
-                    Navigator.of(dialogContext).pop();
-                    onTap?.call();
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(vertical: 1.6.h),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: isSuccess
-                            ? [AppColors.primaryLight, AppColors.primary]
-                            : [secondaryColor, primaryColor],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (isSuccess ? AppColors.primary : primaryColor).withOpacity(0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        buttonText,
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: AppColors.white,
-                          fontFamily: AppFonts.bold,
+                Row(
+                  children: [
+                    if (cancelButtonText != null) ...[
+                      Expanded(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => Navigator.of(dialogContext).pop(),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(vertical: 1.6.h),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              color: AppColors.surfaceSecondary,
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Center(
+                              child: Text(
+                                cancelButtonText,
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  color: AppColors.textPrimary,
+                                  fontFamily: AppFonts.bold,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
+                      SizedBox(width: 3.w),
+                    ],
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.of(dialogContext).pop();
+                          onTap?.call();
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.symmetric(vertical: 1.6.h),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: isSuccess
+                                  ? [AppColors.primaryLight, AppColors.primary]
+                                  : [secondaryColor, primaryColor],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: (isSuccess ? AppColors.primary : primaryColor).withOpacity(0.3),
+                                blurRadius: 12,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              buttonText,
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                color: AppColors.white,
+                                fontFamily: AppFonts.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

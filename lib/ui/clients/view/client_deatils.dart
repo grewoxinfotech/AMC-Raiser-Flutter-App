@@ -172,9 +172,9 @@ class _ClientDetailsState extends State<ClientDetails> {
                   final int totalAmcs = stats?.totalAMCs ?? 0;
                   final int activeAmcs = stats?.activeAMCs ?? 0;
                   final int totalEquipments = stats?.totalEquipments ?? 0;
-                  final int totalInvoiced = stats?.totalInvoiced ?? 0;
-                  final int totalPaid = stats?.totalPaid ?? 0;
-                  final int outstandingBalance =
+                  final double totalInvoiced = stats?.totalInvoiced ?? 0;
+                  final double totalPaid = stats?.totalPaid ?? 0;
+                  final double outstandingBalance =
                       stats?.outstandingBalance ?? 0;
                   final int totalComplaints = stats?.totalComplaints ?? 0;
                   final int openComplaints = stats?.openComplaints ?? 0;

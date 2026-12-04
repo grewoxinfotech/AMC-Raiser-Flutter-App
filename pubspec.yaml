@@ -44,6 +44,13 @@ dependencies:
   image_picker: ^1.2.4
   firebase_core:
   url_launcher:
+  dio:
+  fluttertoast:
+  path_provider:
+  permission_handler:
+  device_info_plus:
+  firebase_messaging:
+  awesome_notifications:
 
 dev_dependencies:
   flutter_test:

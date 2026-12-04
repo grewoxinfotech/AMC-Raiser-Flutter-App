@@ -13,6 +13,7 @@ class SaveDataLocal {
   static const String userEmail = 'UserEmail';
   static const String userRole = 'UserRole';
   static const String companyId = 'CompanyId';
+  static const String isLoggedInKey = 'IsLoggedIn';
 
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(
@@ -28,9 +29,11 @@ class SaveDataLocal {
       final data = Map<String, dynamic>.from(response['data'] ?? {});
       final user = Map<String, dynamic>.from(data['user'] ?? {});
       final token = data['accessToken']?.toString() ?? '';
-      final role = user['role']?.toString() ?? '';
-      if (token.isEmpty || role.isEmpty) {
-        throw Exception('Token or Role is missing.');
+      final role = (user['role']?.toString() ?? '').trim().isNotEmpty
+          ? user['role'].toString().trim()
+          : 'CompanyAdmin';
+      if (token.isEmpty) {
+        throw Exception('Token is missing.');
       }
       final String userJson = jsonEncode(response);
 
@@ -51,6 +54,7 @@ class SaveDataLocal {
           key: companyId,
           value: user['companyId']?.toString() ?? '',
         ),
+        _secureStorage.write(key: isLoggedInKey, value: 'true'),
       ]);
 
       log('LOGIN DATA SAVED SUCCESSFULLY');
@@ -108,16 +112,11 @@ class SaveDataLocal {
   static Future<String?> getCompanyId() async {
     return _secureStorage.read(key: companyId);
   }
-  // GET TOKEN + ROLE SESSION
+  // GET TOKEN SESSION
   static Future<bool> hasLoginSession() async {
     try {
       final token = await getToken();
-      final role = await getRole();
-
-      return token != null &&
-          token.isNotEmpty &&
-          role != null &&
-          role.isNotEmpty;
+      return token != null && token.isNotEmpty;
     } catch (e) {
       return false;
     }

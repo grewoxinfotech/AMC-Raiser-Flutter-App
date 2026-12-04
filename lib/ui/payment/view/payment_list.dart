@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+import 'package:raiser_amc/core/api_services/api_endpoint.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
+import 'package:raiser_amc/core/utils/custom_pdf_downloader.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/payment/controller/payments_controller.dart';
 import 'package:raiser_amc/ui/payment/view/create_record_client_payment.dart';
 import 'package:raiser_amc/ui/payment/view/update_record_client_payment.dart';
 import 'package:raiser_amc/ui/payment/widget/payment_card_widget.dart';
 import 'package:sizer/sizer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PaymentList extends StatefulWidget {
   const PaymentList({super.key});
@@ -23,86 +29,59 @@ class _PaymentListState extends State<PaymentList> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   final TextEditingController searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
-  // Sample Payment Data
-  final List<Map<String, dynamic>> allPayments = [
-    {
-      'receiptNo': 'REC-2026-0001',
-      'status': 'Success',
-      'clientName': 'Jignesh Shah',
-      'clientPhone': '9879054321',
-      'invoiceNo': 'INV-GREW-8010',
-      'contractNo': 'AMC-GREW-1010',
-      'dateObj': DateTime(2026, 11, 19),
-      'paymentDate': '19 Nov 2026',
-      'paymentMethod': 'UPI',
-      'amount': '₹5,000',
-    },
-    {
-      'receiptNo': 'REC-2026-0002',
-      'status': 'Success',
-      'clientName': 'Ramesh Patel',
-      'clientPhone': '9825012345',
-      'invoiceNo': 'INV-GREW-8009',
-      'contractNo': 'AMC-GREW-1009',
-      'dateObj': DateTime(2026, 11, 22),
-      'paymentDate': '22 Nov 2026',
-      'paymentMethod': 'Bank Transfer',
-      'amount': '₹12,000',
-    },
-    {
-      'receiptNo': 'REC-2026-0003',
-      'status': 'Pending',
-      'clientName': 'Ramesh Patel',
-      'clientPhone': '9825012345',
-      'invoiceNo': 'INV-2026-0004',
-      'contractNo': '',
-      'dateObj': DateTime(2026, 11, 27),
-      'paymentDate': '27 Nov 2026',
-      'paymentMethod': 'Cheque',
-      'amount': '₹4,500',
-    },
-  ];
-
-  late List<Map<String, dynamic>> filteredPayments;
+  final PaymentsController paymentsController =
+      Get.isRegistered<PaymentsController>()
+          ? Get.find<PaymentsController>()
+          : Get.put(PaymentsController());
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
+  }
 
-    // Initially show all payments
-    filteredPayments = List<Map<String, dynamic>>.from(allPayments);
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    if (currentScroll >= maxScroll - 160) {
+      paymentsController.loadMore();
+    }
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     searchController.dispose();
     super.dispose();
   }
 
-  // Search / Filter Payments
-  void _filterPayments(String query) {
-    final trimmed = query.trim().toLowerCase();
+  String _formatDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '-';
+    try {
+      final dt = DateTime.parse(raw.trim()).toLocal();
+      return DateFormat('dd MMM yyyy').format(dt);
+    } catch (_) {
+      return raw.trim();
+    }
+  }
 
-    setState(() {
-      if (trimmed.isEmpty) {
-        filteredPayments = List<Map<String, dynamic>>.from(allPayments);
-      } else {
-        filteredPayments = allPayments.where((item) {
-          return item['receiptNo'].toString().toLowerCase().contains(trimmed) ||
-              item['clientName'].toString().toLowerCase().contains(trimmed) ||
-              item['clientPhone'].toString().toLowerCase().contains(trimmed) ||
-              item['invoiceNo'].toString().toLowerCase().contains(trimmed) ||
-              item['contractNo'].toString().toLowerCase().contains(trimmed) ||
-              item['paymentMethod'].toString().toLowerCase().contains(
-                trimmed,
-              ) ||
-              item['status'].toString().toLowerCase().contains(trimmed) ||
-              item['paymentDate'].toString().toLowerCase().contains(trimmed) ||
-              item['amount'].toString().toLowerCase().contains(trimmed);
-        }).toList();
-      }
-    });
+  String _formatAmount(String? raw, String symbol) {
+    final num? val = num.tryParse(raw ?? '');
+    if (val == null) return '${symbol}0';
+    final int intVal = val.round();
+    final String str = intVal.toString();
+    if (str.length <= 3) return '$symbol$str';
+    final String lastThree = str.substring(str.length - 3);
+    final String rest = str.substring(0, str.length - 3);
+    final String formattedRest = rest.replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{2})+$)'),
+      (m) => '${m[1]},',
+    );
+    return '$symbol$formattedRest,$lastThree';
   }
 
   @override
@@ -111,8 +90,7 @@ class _PaymentListState extends State<PaymentList> {
       key: _scaffoldKey,
       backgroundColor: AppColors.background,
       drawer: CustomSideDrawer(activeMenuId: 'payments'),
-      floatingActionButtonLocation:
-      FloatingActionButtonLocation.endFloat,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: const CustomBottomBar(selected: -5),
       floatingActionButton: CustomButton(
         text: 'Record Payments',
@@ -121,40 +99,50 @@ class _PaymentListState extends State<PaymentList> {
         width: 50.w,
         height: 5.6.h,
         fontSize: 14.5.sp,
-
         onPressed: () {
-          Get.to(()=>CreateRecordClientPayment());
+          Get.to(() => CreateRecordClientPayment());
         },
       ),
-      body: Stack(
+      body: Column(
         children: [
-          Column(
-            children: [
-              SizedBox(height: 6.h),
+          SizedBox(height: 6.h),
 
-              CustomAppBar(
-                title: 'Payments',
-                isMenu: true,
-                onMenuTap: () {
-                  _scaffoldKey.currentState?.openDrawer();
-                },
-              ),
+          CustomAppBar(
+            title: 'Payments',
+            isMenu: true,
+            onMenuTap: () {
+              _scaffoldKey.currentState?.openDrawer();
+            },
+          ),
 
-              SizedBox(height: 2.h),
+          SizedBox(height: 2.h),
 
-              CustomTextField(
-                label: '',
-                hintText: 'Search Payments.....',
-                prefixIcon: Icons.search,
-                controller: searchController,
-                onChanged: _filterPayments,
-              ),
+          CustomTextField(
+            label: '',
+            hintText: 'Search Payments.....',
+            prefixIcon: Icons.search,
+            controller: searchController,
+            onChanged: paymentsController.onSearchChanged,
+          ),
 
-              SizedBox(height: 2.h),
+          SizedBox(height: 2.h),
 
-              Expanded(
-                child: filteredPayments.isEmpty
-                    ? Center(
+          Expanded(
+            child: Obx(() {
+              final list = paymentsController.items;
+
+              if (paymentsController.isLoading.value && list.isEmpty) {
+                return const SizedBox.shrink();
+              }
+
+              if (list.isEmpty) {
+                return RefreshIndicator(
+                  onRefresh: () => paymentsController.refreshList(),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(height: 25.h),
+                      Center(
                         child: Text(
                           'No Payments Found',
                           style: TextStyle(
@@ -163,44 +151,120 @@ class _PaymentListState extends State<PaymentList> {
                             color: AppColors.textSecondary,
                           ),
                         ),
-                      )
-                    : ListView.builder(
-
-                        padding: EdgeInsets.only(top: 0.5.h, bottom: 3.h),
-                        itemCount: filteredPayments.length,
-                        itemBuilder: (context, index) {
-                          final item = filteredPayments[index];
-
-                          return PaymentCardWidget(
-                            receiptNo: item['receiptNo'].toString(),
-                            status: item['status'].toString(),
-                            clientName: item['clientName'].toString(),
-                            clientPhone: item['clientPhone'].toString(),
-                            invoiceNo: item['invoiceNo'].toString(),
-                            contractNo: item['contractNo'].toString(),
-                            paymentDate: item['paymentDate'].toString(),
-                            paymentMethod: item['paymentMethod'].toString(),
-                            amount: item['amount'].toString(),
-
-                            onCallTap: () {},
-
-                            onInvoiceTap: () {},
-
-                            onPrintTap: () {},
-
-                            onDownloadTap: () {},
-
-                            onEditTap: () {
-                              Get.to(()=>UpdateRecordClientPayment());
-                            },
-                          );
-                        },
                       ),
-              ),
-            ],
-          ).paddingSymmetric(horizontal: 4.w, vertical: 1.h),
+                    ],
+                  ),
+                );
+              }
+
+              return RefreshIndicator(
+                onRefresh: () => paymentsController.refreshList(),
+                child: ListView.builder(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(top: 0.5.h, bottom: 8.h),
+                  itemCount:
+                      list.length +
+                      (paymentsController.isPaging.value ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index >= list.length) {
+                      return Padding(
+                        padding: EdgeInsets.symmetric(vertical: 2.h),
+                        child: const Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    final item = list[index];
+                    final String symbol =
+                        item.invoice?.currency?.symbolNative ?? '₹';
+
+                    return PaymentCardWidget(
+                      receiptNo: item.receiptNumber ?? '-',
+                      status: item.status ?? '-',
+                      clientName:
+                          item.client?.name ?? item.company?.name ?? '-',
+                      clientPhone:
+                          item.client?.phone ?? item.client?.email ?? '-',
+                      invoiceNo: item.invoice?.invoiceNumber ?? '-',
+                      contractNo: item.invoice?.amc?.contractNumber ?? '',
+                      paymentDate: _formatDate(item.paymentDate),
+                      paymentMethod: item.paymentMethod ?? '-',
+                      amount: _formatAmount(item.amount, symbol),
+
+                      onCallTap: () async {
+                        final String phone = (item.client?.phone ?? '').trim();
+                        if (phone.isEmpty) return;
+                        final Uri telUri = Uri(scheme: 'tel', path: phone);
+                        if (await canLaunchUrl(telUri)) {
+                          await launchUrl(telUri);
+                        }
+                      },
+
+                      onInvoiceTap: () {},
+
+                      onPrintTap: () async {
+                        final String printUrl =
+                            (item.printUrl ?? '').trim().isNotEmpty
+                                ? item.printUrl!.trim()
+                                : (item.id != null
+                                    ? '${ApiEndpoint.paymentList}/${item.id}/print'
+                                    : '');
+                        if (printUrl.isEmpty) {
+                          AppSnackbar.show(
+                            title: 'Print Error',
+                            message: 'Print URL not available.',
+                            isSuccess: false,
+                          );
+                          return;
+                        }
+                        final Uri? uri = Uri.tryParse(printUrl);
+                        if (uri == null ||
+                            !await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            )) {
+                          AppSnackbar.show(
+                            title: 'Print Error',
+                            message: 'Unable to open print page.',
+                            isSuccess: false,
+                          );
+                        }
+                      },
+
+                      onDownloadTap: () async {
+                        final String rawUrl =
+                            (item.downloadUrl ?? '').trim().isNotEmpty
+                                ? item.downloadUrl!.trim()
+                                : ((item.pdfUrl ?? '').trim().isNotEmpty
+                                    ? item.pdfUrl!.trim()
+                                    : (item.id != null
+                                        ? '${ApiEndpoint.paymentList}/${item.id}/download'
+                                        : ''));
+                        if (rawUrl.isEmpty) {
+                          AppSnackbar.show(
+                            title: 'Download Error',
+                            message: 'PDF download URL not available.',
+                            isSuccess: false,
+                          );
+                          return;
+                        }
+                        final String safeName =
+                            (item.receiptNumber ?? 'Receipt-${item.id ?? ''}')
+                                .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+                        await downloadFile(rawUrl, context, safeName, 'pdf');
+                      },
+
+                      onEditTap: () {
+                        Get.to(() => UpdateRecordClientPayment(payment: item));
+                      },
+                    );
+                  },
+                ),
+              );
+            }),
+          ),
         ],
-      ),
+      ).paddingSymmetric(horizontal: 4.w, vertical: 1.h),
     );
   }
 }

@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_navigation/src/extension_navigation.dart';
-import 'package:get/get_utils/get_utils.dart';
+import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
 import 'package:raiser_amc/ui/company_profile/view/edit_company_details.dart';
-import 'package:raiser_amc/ui/company_profile/view/edit_personal_information.dart';
+import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
 import 'package:sizer/sizer.dart';
 
 class CompanyProfile extends StatefulWidget {
@@ -20,6 +19,15 @@ class CompanyProfile extends StatefulWidget {
 
 class _CompanyProfileState extends State<CompanyProfile> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final ProfileController profileController =
+      Get.isRegistered<ProfileController>()
+      ? Get.find<ProfileController>()
+      : Get.put(ProfileController());
+
+  String _valOrFallback(String? val, String fallback) {
+    final trimmed = (val ?? '').trim();
+    return trimmed.isNotEmpty ? trimmed : fallback;
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -36,6 +44,9 @@ class _CompanyProfileState extends State<CompanyProfile> {
                 title: 'Company Profile',
                 isBack: true,
                 isRightMenu: true,
+                onBackTap: (){
+                  Get.off(()=> CompanyHomeScreen());
+                },
                 onMenuTap: (){
                   _scaffoldKey.currentState?.openDrawer();
                 },
@@ -43,9 +54,17 @@ class _CompanyProfileState extends State<CompanyProfile> {
               SizedBox(height: 2.h),
 
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-                  child: Column(
+                child: RefreshIndicator(
+                  onRefresh: () => profileController.fetchProfile(),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 4.w,
+                      vertical: 1.h,
+                    ),
+                    child: Obx(() {
+                      final c = profileController.company.value;
+                      return Column(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(20),
@@ -117,7 +136,7 @@ class _CompanyProfileState extends State<CompanyProfile> {
                                           ),
                                           alignment: Alignment.center,
                                           child: Text(
-                                            'GI',
+                                            profileController.companyInitials,
                                             style: TextStyle(
                                               color: AppColors.white,
                                               fontSize: 24.sp,
@@ -140,7 +159,7 @@ class _CompanyProfileState extends State<CompanyProfile> {
                                         children: [
                                           Flexible(
                                             child: Text(
-                                              'Grewox Infotech',
+                                              _valOrFallback(c?.name, '—'),
                                               style: TextStyle(
                                                 fontSize: 17.sp,
                                                 fontFamily: AppFonts.bold,
@@ -191,7 +210,7 @@ class _CompanyProfileState extends State<CompanyProfile> {
                                           SizedBox(width: 6),
                                           Flexible(
                                             child: Text(
-                                              'grewoxinfotech@gmail.com',
+                                              _valOrFallback(c?.email, '—'),
                                               style: TextStyle(
                                                 fontSize: 14.sp,
                                                 color: AppColors.textSecondary,
@@ -399,21 +418,21 @@ class _CompanyProfileState extends State<CompanyProfile> {
                             _buildContactInfoRow(
                               icon: Icons.phone_outlined,
                               label: 'BUSINESS PHONE',
-                              value: '9328996135',
+                              value: _valOrFallback(c?.phone, 'Not provided'),
                             ),
                             SizedBox(height: 2.h),
 
                             _buildContactInfoRow(
                               icon: Icons.mail_outline_rounded,
                               label: 'BUSINESS EMAIL',
-                              value: 'grewoxinfotech@gmail.com',
+                              value: _valOrFallback(c?.email, 'Not provided'),
                             ),
                             SizedBox(height: 2.h),
 
                             _buildContactInfoRow(
                               icon: Icons.description_outlined,
                               label: 'GSTIN / TAX NUMBER',
-                              value: '24AAAGG1234H1Z5',
+                              value: _valOrFallback(c?.gstin, 'Not provided'),
                               isRegularFont: true,
                             ),
                             SizedBox(height: 2.h),
@@ -421,7 +440,7 @@ class _CompanyProfileState extends State<CompanyProfile> {
                             _buildContactInfoRow(
                               icon: Icons.language_rounded,
                               label: 'WEBSITE',
-                              value: 'https://grewox.com',
+                              value: _valOrFallback(c?.website, 'Not provided'),
                             ),
                           ],
                         ),
@@ -526,7 +545,10 @@ class _CompanyProfileState extends State<CompanyProfile> {
                                       ),
                                       SizedBox(height: 4),
                                       Text(
-                                        '101, Corporate Hub, Near Iscon Cross Road, SG Highway',
+                                        _valOrFallback(
+                                          c?.street,
+                                          'Not provided',
+                                        ),
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontFamily: AppFonts.regular,
@@ -549,14 +571,14 @@ class _CompanyProfileState extends State<CompanyProfile> {
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'CITY',
-                                        value: ' Ahmedabad',
+                                        value: _valOrFallback(c?.city, 'N/A'),
                                       ),
                                     ),
                                     SizedBox(width: 3.w),
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'STATE',
-                                        value: 'Gujarat',
+                                        value: _valOrFallback(c?.state, 'N/A'),
                                       ),
                                     ),
                                   ],
@@ -567,14 +589,20 @@ class _CompanyProfileState extends State<CompanyProfile> {
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'POSTAL CODE',
-                                        value: '380015',
+                                        value: _valOrFallback(
+                                          c?.postalCode,
+                                          'N/A',
+                                        ),
                                       ),
                                     ),
                                     SizedBox(width: 3.w),
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'COUNTRY',
-                                        value: 'India',
+                                        value: _valOrFallback(
+                                          c?.country,
+                                          'N/A',
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -587,6 +615,8 @@ class _CompanyProfileState extends State<CompanyProfile> {
 
                       SizedBox(height: 5.h),
                     ],
+                  );
+                }),
                   ),
                 ),
               ),

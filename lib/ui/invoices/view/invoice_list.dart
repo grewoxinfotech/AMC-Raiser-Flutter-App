@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get/get_utils/get_utils.dart';
+import 'package:raiser_amc/core/api_services/api_endpoint.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
+import 'package:raiser_amc/core/utils/custom_pdf_downloader.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:raiser_amc/ui/invoices/controller/invoice_controller.dart';
 import 'package:raiser_amc/ui/invoices/modal/invoice_list_modal.dart';
 import 'package:raiser_amc/ui/invoices/view/create_invoice.dart';
@@ -244,15 +248,62 @@ class _InvoiceListState extends State<InvoiceList> {
                       dueAmount: _formatAmount(item.dueAmount, symbol),
 
                       onPaymentTap: () {
-                        Get.to(() => RecordClientPaymentScreen());
+                        Get.to(() => RecordClientPaymentScreen(invoiceId: item.id));
                       },
 
-                      onDownloadTap: () {
-                        // Download PDF invoice
+                      onPrintTap: () async {
+                        final String printUrl = (item.printUrl ?? '').trim().isNotEmpty
+                            ? item.printUrl!.trim()
+                            : (item.id != null
+                                ? '${ApiEndpoint.invoiceList}/${item.id}/print'
+                                : '');
+                        if (printUrl.isEmpty) {
+                          AppSnackbar.show(
+                            title: 'Print Error',
+                            message: 'Print URL not available.',
+                            isSuccess: false,
+                          );
+                          return;
+                        }
+                        final Uri? uri = Uri.tryParse(printUrl);
+                        if (uri == null ||
+                            !await launchUrl(
+                              uri,
+                              mode: LaunchMode.externalApplication,
+                            )) {
+                          AppSnackbar.show(
+                            title: 'Print Error',
+                            message: 'Unable to open print page.',
+                            isSuccess: false,
+                          );
+                        }
+                      },
+
+                      onDownloadTap: () async {
+                        final String rawUrl =
+                            (item.downloadUrl ?? '').trim().isNotEmpty
+                                ? item.downloadUrl!.trim()
+                                : ((item.pdfUrl ?? '').trim().isNotEmpty
+                                    ? item.pdfUrl!.trim()
+                                    : (item.id != null
+                                        ? '${ApiEndpoint.invoiceList}/${item.id}/download'
+                                        : ''));
+                        if (rawUrl.isEmpty) {
+                          AppSnackbar.show(
+                            title: 'Download Error',
+                            message: 'PDF download URL not available.',
+                            isSuccess: false,
+                          );
+                          return;
+                        }
+                        final String safeName =
+                            (item.invoiceNumber ?? 'Invoice-${item.id ?? ''}')
+                                .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+                        await downloadFile(rawUrl, context, safeName, 'pdf');
                       },
 
                       onEditTap: () {
-                        Get.to(() => UpdateInvoice());
+                        Get.to(() => UpdateInvoice(invoiceId: item.id));
                       },
                     );
                   },

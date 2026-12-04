@@ -5,6 +5,7 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart'; // તમારો CustomTextField પાથ ચેક કરી લેવો
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class ChangePassword extends StatefulWidget {
@@ -15,6 +16,11 @@ class ChangePassword extends StatefulWidget {
 }
 
 class _ChangePasswordState extends State<ChangePassword> {
+  final ProfileController profileController =
+      Get.isRegistered<ProfileController>()
+      ? Get.find<ProfileController>()
+      : Get.put(ProfileController());
+
   final TextEditingController currentPasswordController =
       TextEditingController();
   final TextEditingController newPasswordController = TextEditingController();
@@ -285,7 +291,9 @@ class _ChangePasswordState extends State<ChangePassword> {
                           Expanded(
                             child: CustomButton(
                               text: 'Cancel',
-                              onPressed: () {},
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                              },
                               isOutlined: true,
                               height: 5.8.h,
                               backgroundColor: AppColors.textMuted,
@@ -297,8 +305,18 @@ class _ChangePasswordState extends State<ChangePassword> {
                           // Update Password Button[cite: 14]
                           Expanded(
                             child: CustomButton(
-                              onPressed: () {
-
+                              onPressed: () async {
+                                final ok = await profileController
+                                    .changePassword(
+                                      currentPassword:
+                                          currentPasswordController.text,
+                                      newPassword: newPasswordController.text,
+                                      confirmPassword:
+                                          confirmPasswordController.text,
+                                    );
+                                if (ok && mounted) {
+                                  Navigator.of(context).pop();
+                                }
                               },
                               text: 'Update',
                               height: 5.8.h,

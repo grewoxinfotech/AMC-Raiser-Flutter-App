@@ -38,6 +38,7 @@ class EquipmentController extends PaginatedController<Equipments> {
       Rxn<EquipmentOverviewModal>();
   final RxList<client_modal.Users> clientDropdownList =
       <client_modal.Users>[].obs;
+  final RxList<Equipments> equipmentDropdownList = <Equipments>[].obs;
 
   Timer? _searchDebounce;
 
@@ -264,6 +265,46 @@ class EquipmentController extends PaginatedController<Equipments> {
       }
     } catch (e) {
       log('EQUIPMENT CLIENT DROPDOWN ERROR: $e');
+    }
+  }
+
+  Future<void> fetchEquipmentsForDropdown() async {
+    try {
+      final String? token = await SaveDataLocal.getToken();
+      if (token == null || token.isEmpty) return;
+
+      final String companyId = await SaveDataLocal.getCompanyId() ?? '';
+
+      final Uri uri = Uri.parse(ApiEndpoint.equipmentList).replace(
+        queryParameters: {
+          'page': '1',
+          'limit': '100',
+          'search': '',
+          'category': '',
+          'itemType': '',
+          'companyId': companyId,
+        },
+      );
+
+      final response = await _api.get(
+        uri.toString(),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.body is Map) {
+        final result = EquipmentListModal.fromJson(
+          Map<String, dynamic>.from(response.body),
+        );
+        if (result.status?.toLowerCase() == 'success') {
+          equipmentDropdownList.assignAll(result.data?.equipments ?? []);
+        }
+      }
+    } catch (e) {
+      log('EQUIPMENT DROPDOWN ERROR: $e');
     }
   }
 

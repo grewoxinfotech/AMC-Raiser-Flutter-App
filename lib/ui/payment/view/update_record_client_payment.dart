@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -9,10 +8,13 @@ import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/ui/payment/controller/payments_controller.dart';
+import 'package:raiser_amc/ui/payment/modal/payment_list_modal.dart';
 import 'package:sizer/sizer.dart';
 
 class UpdateRecordClientPayment extends StatefulWidget {
-  const UpdateRecordClientPayment({super.key});
+  final Payments? payment;
+  const UpdateRecordClientPayment({super.key, this.payment});
 
   @override
   State<UpdateRecordClientPayment> createState() =>
@@ -21,162 +23,150 @@ class UpdateRecordClientPayment extends StatefulWidget {
 
 class _UpdateRecordClientPaymentState
     extends State<UpdateRecordClientPayment> {
-  final GlobalKey<ScaffoldState> _scaffoldKey =
-  GlobalKey<ScaffoldState>();
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  final TextEditingController receiptNoController =
-  TextEditingController(text: 'REC-2026-0002');
+  final PaymentsController paymentsController =
+      Get.isRegistered<PaymentsController>()
+          ? Get.find<PaymentsController>()
+          : Get.put(PaymentsController());
 
-  final TextEditingController amountReceivedController =
-  TextEditingController();
-
-  final TextEditingController transactionIdController =
-  TextEditingController();
-
-  final TextEditingController paymentDateController =
-  TextEditingController();
-
-  final TextEditingController notesController =
-  TextEditingController();
+  final TextEditingController receiptNoController = TextEditingController();
+  final TextEditingController transactionIdController = TextEditingController();
+  final TextEditingController paymentDateController = TextEditingController();
+  final TextEditingController notesController = TextEditingController();
 
   String? selectedPaymentMethod;
 
-  Map<String, dynamic>? selectedInvoice;
-
-  bool _isUpdatingAmount = false;
-
-  // Unpaid / Partially Paid Invoices
-  final List<Map<String, dynamic>> unpaidInvoicesList = [
-    {
-      'label': 'INV-GREW-8010 - Jignesh Shah (Due: ₹11,500)',
-      'invoiceNo': 'INV-GREW-8010',
-      'clientName': 'Jignesh Shah',
-      'totalBilled': 16500.0,
-      'alreadyPaid': 5000.0,
-    },
-    {
-      'label': 'INV-2026-0004 - Ramesh Patel (Due: ₹12,000)',
-      'invoiceNo': 'INV-2026-0004',
-      'clientName': 'Ramesh Patel',
-      'totalBilled': 12000.0,
-      'alreadyPaid': 0.0,
-    },
+  final List<String> paymentMethodList = const [
+    'UPI / QR Code',
+    'Bank Transfer (NEFT/RTGS/IMPS)',
+    'Cheque',
+    'Cash',
+    'Credit Card',
+    'Debit Card',
+    'Other',
   ];
-
-  double get totalBilled =>
-      (selectedInvoice?['totalBilled'] as num?)?.toDouble() ?? 0.0;
-
-  double get alreadyPaid =>
-      (selectedInvoice?['alreadyPaid'] as num?)?.toDouble() ?? 0.0;
-
-  double get balanceDue => (totalBilled - alreadyPaid).clamp(0, double.infinity);
-
-  double get enteredAmount =>
-      double.tryParse(amountReceivedController.text.trim()) ?? 0.0;
-
-  double get remainingAmount =>
-      (balanceDue - enteredAmount).clamp(0, balanceDue).toDouble();
 
   @override
   void initState() {
     super.initState();
-
-    amountReceivedController.addListener(_onAmountChanged);
-
-    paymentDateController.text = DateFormat(
-      'MMM dd, yyyy',
-    ).format(DateTime.now());
+    _populateFromPayment();
   }
 
-  void _onAmountChanged() {
-    if (_isUpdatingAmount || selectedInvoice == null) return;
-
-    final value = amountReceivedController.text.trim();
-
-    if (value.isNotEmpty) {
-      final amount = double.tryParse(value);
-
-      if (amount != null && amount > balanceDue) {
-        _isUpdatingAmount = true;
-
-        final correctedValue = balanceDue.toStringAsFixed(0);
-
-        amountReceivedController.value = TextEditingValue(
-          text: correctedValue,
-          selection: TextSelection.collapsed(
-            offset: correctedValue.length,
-          ),
-        );
-
-        _isUpdatingAmount = false;
-      }
+  void _populateFromPayment() {
+    final p = widget.payment;
+    if (p == null) {
+      paymentDateController.text = DateFormat('dd/MM/yy').format(DateTime.now());
+      return;
     }
 
-    if (mounted) {
-      setState(() {});
+    receiptNoController.text = (p.receiptNumber ?? '').trim();
+    paymentDateController.text = _formatApiDateToUi(p.paymentDate);
+    selectedPaymentMethod = _mapPaymentMethodToUi(p.paymentMethod);
+    transactionIdController.text = (p.transactionReference ?? '').trim();
+    notesController.text = (p.notes ?? '').trim();
+  }
+
+  String _formatApiDateToUi(String? raw) {
+    if (raw == null || raw.trim().isEmpty) {
+      return DateFormat('dd/MM/yy').format(DateTime.now());
+    }
+    try {
+      final dt = DateTime.parse(raw.trim()).toLocal();
+      return DateFormat('dd/MM/yy').format(dt);
+    } catch (_) {
+      return DateFormat('dd/MM/yy').format(DateTime.now());
     }
   }
 
-  String _formatCurrency(double amount) {
+  String? _mapPaymentMethodToUi(String? raw) {
+    final trimmed = (raw ?? '').trim();
+    if (trimmed.isEmpty) return null;
+    switch (trimmed) {
+      case 'UPI':
+        return 'UPI / QR Code';
+      case 'Bank Transfer':
+        return 'Bank Transfer (NEFT/RTGS/IMPS)';
+      default:
+        return paymentMethodList.contains(trimmed) ? trimmed : null;
+    }
+  }
+
+  String _formatCurrency(double amount, {String symbol = '₹'}) {
     final int intVal = amount.round();
     final String str = intVal.toString();
 
-    if (str.length <= 3) return '₹$str';
+    if (str.length <= 3) return '$symbol$str';
 
     final String lastThree = str.substring(str.length - 3);
     final String rest = str.substring(0, str.length - 3);
-
     final RegExp reg = RegExp(r'\B(?=(\d{2})+(?!\d))');
 
-    return '₹${rest.replaceAll(reg, ',')},$lastThree';
+    return '$symbol${rest.replaceAll(reg, ',')},$lastThree';
   }
 
-  void _selectInvoice(Map<String, dynamic>? invoice) {
-    setState(() {
-      selectedInvoice = invoice;
+  Future<void> _selectPaymentDate() async {
+    DateTime initialDate = DateTime.now();
+    try {
+      if (paymentDateController.text.trim().isNotEmpty) {
+        initialDate = DateFormat('dd/MM/yy').parse(
+          paymentDateController.text.trim(),
+        );
+      }
+    } catch (_) {}
 
-      _isUpdatingAmount = true;
-      amountReceivedController.clear();
-      _isUpdatingAmount = false;
-    });
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+
+    if (pickedDate != null && mounted) {
+      setState(() {
+        paymentDateController.text = DateFormat('dd/MM/yy').format(pickedDate);
+      });
+    }
   }
 
-  void _generateReceipt() {
-    if (selectedInvoice == null) {
+  String _mapApiPaymentMethod(String? method) {
+    switch (method) {
+      case 'UPI / QR Code':
+        return 'UPI';
+      case 'Bank Transfer (NEFT/RTGS/IMPS)':
+        return 'Bank Transfer';
+      default:
+        return method ?? 'UPI';
+    }
+  }
+
+  String _formatApiPaymentDate(String text) {
+    try {
+      if (text.trim().isNotEmpty) {
+        final dt = DateFormat('dd/MM/yy').parse(text.trim());
+        return DateFormat('yyyy-MM-dd').format(dt);
+      }
+    } catch (_) {}
+    return DateFormat('yyyy-MM-dd').format(DateTime.now());
+  }
+
+  Future<void> _saveChanges() async {
+    if (paymentsController.isUpdating.value) return;
+
+    if (widget.payment?.id == null) {
       Get.snackbar(
-        'Invoice Required',
-        'Please select an unpaid or partially paid invoice.',
+        'Error',
+        'Payment ID is missing.',
         backgroundColor: AppColors.danger,
         colorText: AppColors.white,
       );
       return;
     }
 
-    if (amountReceivedController.text.trim().isEmpty ||
-        enteredAmount <= 0) {
+    if (receiptNoController.text.trim().isEmpty) {
       Get.snackbar(
-        'Invalid Amount',
-        'Please enter a valid payment amount.',
-        backgroundColor: AppColors.danger,
-        colorText: AppColors.white,
-      );
-      return;
-    }
-
-    if (enteredAmount > balanceDue) {
-      Get.snackbar(
-        'Invalid Amount',
-        'Payment cannot exceed ${_formatCurrency(balanceDue)}.',
-        backgroundColor: AppColors.danger,
-        colorText: AppColors.white,
-      );
-      return;
-    }
-
-    if (selectedPaymentMethod == null) {
-      Get.snackbar(
-        'Payment Method Required',
-        'Please select a payment method.',
+        'Receipt ID Required',
+        'Please enter receipt ID / number.',
         backgroundColor: AppColors.danger,
         colorText: AppColors.white,
       );
@@ -193,46 +183,43 @@ class _UpdateRecordClientPaymentState
       return;
     }
 
-    Get.snackbar(
-      'Success',
-      'Payment recorded & receipt generated successfully!',
-      backgroundColor: AppColors.success,
-      colorText: AppColors.white,
-    );
-  }
-
-  Future<void> _selectPaymentDate() async {
-    final DateTime? pickedDate = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
-    );
-
-    if (pickedDate != null && mounted) {
-      setState(() {
-        paymentDateController.text = DateFormat(
-          'MMM dd, yyyy',
-        ).format(pickedDate);
-      });
+    if (selectedPaymentMethod == null) {
+      Get.snackbar(
+        'Payment Method Required',
+        'Please select a payment method.',
+        backgroundColor: AppColors.danger,
+        colorText: AppColors.white,
+      );
+      return;
     }
+
+    await paymentsController.updatePayment(
+      paymentId: widget.payment!.id!,
+      receiptNumber: receiptNoController.text.trim(),
+      paymentDate: _formatApiPaymentDate(paymentDateController.text),
+      paymentMethod: _mapApiPaymentMethod(selectedPaymentMethod),
+      transactionReference: transactionIdController.text.trim(),
+      notes: notesController.text.trim(),
+    );
   }
 
   @override
   void dispose() {
-    amountReceivedController.removeListener(_onAmountChanged);
-
     receiptNoController.dispose();
-    amountReceivedController.dispose();
     transactionIdController.dispose();
     paymentDateController.dispose();
     notesController.dispose();
-
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = widget.payment;
+    final String invoiceNo = p?.invoice?.invoiceNumber ?? '-';
+    final String clientName = p?.client?.name ?? p?.company?.name ?? '-';
+    final String symbol = p?.invoice?.currency?.symbolNative ?? '₹';
+    final double paidAmount = double.tryParse(p?.amount ?? '0') ?? 0.0;
+
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: AppColors.background,
@@ -242,7 +229,7 @@ class _UpdateRecordClientPaymentState
           SizedBox(height: 6.h),
 
           CustomAppBar(
-            title: 'Record Client Payment',
+            title: 'Edit Payment Receipt Details',
             isBack: true,
             isRightMenu: true,
             onMenuTap: () {
@@ -262,161 +249,113 @@ class _UpdateRecordClientPaymentState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Select Invoice
-                  CustomDropdown<Map<String, dynamic>>(
-                    label: 'Select Invoice *',
-                    hintText: 'Choose an unpaid or partially paid invoice',
-                    value: selectedInvoice,
-                    items: unpaidInvoicesList,
-                    itemLabel: (item) => item['label'].toString(),
-                    isSearch: true,
-                    searchHintText: 'Search invoice or client...',
-                    onChanged: _selectInvoice,
-                  ),
-
-                  if (selectedInvoice != null) ...[
-                    SizedBox(height: 1.8.h),
-
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(4.w),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySurface.withOpacity(0.55),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: AppColors.primary.withOpacity(0.22),
-                          width: 1,
-                        ),
+                  // Summary Card
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(4.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySurface.withOpacity(0.55),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.primary.withOpacity(0.22),
+                        width: 1,
                       ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  selectedInvoice!['invoiceNo'].toString(),
-                                  style: TextStyle(
-                                    fontSize: 15.sp,
-                                    fontFamily: AppFonts.bold,
-                                    color: AppColors.textPrimary,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 2.w),
-                              Flexible(
-                                child: Text(
-                                  selectedInvoice!['clientName'].toString(),
-                                  textAlign: TextAlign.end,
-                                  style: TextStyle(
-                                    fontSize: 14.5.sp,
-                                    fontFamily: AppFonts.semiBold,
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.description_outlined,
+                                    size: 16.sp,
                                     color: AppColors.primary,
                                   ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 1.3.h),
-                            child: Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: AppColors.border,
-                            ),
-                          ),
-
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'TOTAL BILLED',
+                                  SizedBox(width: 1.5.w),
+                                  Flexible(
+                                    child: Text(
+                                      invoiceNo,
                                       style: TextStyle(
-                                        fontSize: 12.sp,
-                                        fontFamily: AppFonts.semiBold,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                    SizedBox(height: 0.5.h),
-                                    Text(
-                                      _formatCurrency(totalBilled),
-                                      style: TextStyle(
-                                        fontSize: 15.5.sp,
+                                        fontSize: 14.5.sp,
                                         fontFamily: AppFonts.bold,
                                         color: AppColors.textPrimary,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
+                            ),
+                            SizedBox(width: 2.w),
+                            Flexible(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Icon(
+                                    Icons.person_outline,
+                                    size: 15.sp,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  SizedBox(width: 1.w),
+                                  Flexible(
+                                    child: Text(
+                                      clientName,
+                                      textAlign: TextAlign.end,
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontFamily: AppFonts.medium,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
 
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'ALREADY PAID',
-                                      style: TextStyle(
-                                        fontSize: 12.sp,
-                                        fontFamily: AppFonts.semiBold,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                    SizedBox(height: 0.5.h),
-                                    Text(
-                                      _formatCurrency(alreadyPaid),
-                                      style: TextStyle(
-                                        fontSize: 15.5.sp,
-                                        fontFamily: AppFonts.bold,
-                                        color: AppColors.success,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'BALANCE DUE',
-                                      style: TextStyle(
-                                        fontSize: 12.sp,
-                                        fontFamily: AppFonts.semiBold,
-                                        color: AppColors.textSecondary,
-                                      ),
-                                    ),
-                                    SizedBox(height: 0.5.h),
-                                    Text(
-                                      _formatCurrency(balanceDue),
-                                      style: TextStyle(
-                                        fontSize: 15.5.sp,
-                                        fontFamily: AppFonts.bold,
-                                        color: AppColors.danger,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 1.2.h),
+                          child: Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: AppColors.primary.withOpacity(0.15),
                           ),
-                        ],
-                      ),
+                        ),
+
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Paid in this Receipt:',
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontFamily: AppFonts.medium,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            Text(
+                              _formatCurrency(paidAmount, symbol: symbol),
+                              style: TextStyle(
+                                fontSize: 15.5.sp,
+                                fontFamily: AppFonts.bold,
+                                color: AppColors.success,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
 
                   SizedBox(height: 2.2.h),
 
-                  // 2. Receipt Number
+                  // Receipt ID / Number *
                   CustomTextField(
-                    label: 'Receipt ID / Number (Optional)',
-                    hintText: 'REC-2026-0002',
+                    label: 'Receipt ID / Number',
+                    hintText: 'REC-2026-0001',
                     controller: receiptNoController,
                     prefixIcon: Icons.confirmation_number_outlined,
                   ),
@@ -424,7 +363,7 @@ class _UpdateRecordClientPaymentState
                   SizedBox(height: 0.6.h),
 
                   Text(
-                    'Custom sequence allowed for GST / accounting compliance (must be unique).',
+                    'Custom receipt ID for GST filing compliance (must be unique per company).',
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       height: 1.3,
@@ -435,109 +374,23 @@ class _UpdateRecordClientPaymentState
 
                   SizedBox(height: 2.h),
 
-                  // 3. Amount Received
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      RichText(
-                        text: TextSpan(
-                          text: 'Amount Received (₹) ',
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontFamily: AppFonts.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: '*',
-                              style: TextStyle(
-                                color: AppColors.danger,
-                                fontFamily: AppFonts.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      if (selectedInvoice != null && balanceDue > 0)
-                        GestureDetector(
-                          onTap: () {
-                            amountReceivedController.text =
-                                balanceDue.toStringAsFixed(0);
-                          },
-                          child: Text(
-                            'Fill ${_formatCurrency(balanceDue)}',
-                            style: TextStyle(
-                              fontSize: 13.5.sp,
-                              fontFamily: AppFonts.semiBold,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-
-                  SizedBox(height: 1.2.h),
-
-                  CustomTextField(
-                    label: '',
-                    hintText: 'Enter payment amount',
-                    controller: amountReceivedController,
-                    inputType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    prefixIcon: Icons.currency_rupee,
-                  ),
-
-                  // Remaining Balance
-                  if (selectedInvoice != null && enteredAmount > 0) ...[
-                    SizedBox(height: 0.8.h),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'Remaining Balance after this payment:',
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              fontFamily: AppFonts.medium,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-
-                        SizedBox(width: 2.w),
-
-                        Text(
-                          remainingAmount == 0
-                              ? 'Fully Paid (₹0)'
-                              : _formatCurrency(remainingAmount),
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            fontFamily: AppFonts.bold,
-                            color: remainingAmount == 0
-                                ? AppColors.success
-                                : AppColors.danger,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-
-                  SizedBox(height: 2.h),
-
-                  // 4. Payment Date & Method
+                  // Payment Date & Method
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: CustomTextField(
-                          label: 'Payment Date *',
+                          label: 'Payment Date',
                           hintText: 'Select Payment Date',
                           prefixIcon: Icons.calendar_today_outlined,
                           controller: paymentDateController,
                           isReadOnly: true,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Please select a payment date';
+                            }
+                            return null;
+                          },
                           onTap: _selectPaymentDate,
                         ),
                       ),
@@ -546,17 +399,16 @@ class _UpdateRecordClientPaymentState
 
                       Expanded(
                         child: CustomDropdown<String>(
-                          label: 'Payment Method *',
+                          label: 'Payment Method',
                           hintText: 'Select an option',
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Please select a payment method';
+                            }
+                            return null;
+                          },
                           value: selectedPaymentMethod,
-                          items: const [
-                            'Cash',
-                            'UPI / QR',
-                            'Bank Transfer',
-                            'Cheque',
-                            'Card',
-                            'Other',
-                          ],
+                          items: paymentMethodList,
                           itemLabel: (item) => item,
                           isSearch: false,
                           onChanged: (val) {
@@ -571,7 +423,7 @@ class _UpdateRecordClientPaymentState
 
                   SizedBox(height: 2.h),
 
-                  // 5. Transaction Reference ID
+                  // Transaction / Reference ID (Optional)
                   CustomTextField(
                     label: 'Transaction / Reference ID (Optional)',
                     hintText: 'UTR number, Cheque number, Transaction ID...',
@@ -581,7 +433,7 @@ class _UpdateRecordClientPaymentState
 
                   SizedBox(height: 2.h),
 
-                  // 6. Notes
+                  // Notes / Remarks (Optional)
                   CustomTextField(
                     label: 'Notes / Remarks (Optional)',
                     hintText: 'Additional notes for receipt...',
@@ -590,10 +442,9 @@ class _UpdateRecordClientPaymentState
                     maxLines: 3,
                   ),
 
-                  SizedBox(height: 2.5.h),
+                  SizedBox(height: 3.h),
 
-
-                  // 7. Buttons
+                  // Cancel & Save Changes
                   Row(
                     children: [
                       Expanded(
@@ -614,17 +465,16 @@ class _UpdateRecordClientPaymentState
                       Expanded(
                         flex: 4,
                         child: CustomButton(
-                          text: 'Save & Generate Receipt',
+                          text: 'Save Changes',
+                          icon: Icons.check_circle_outline,
                           iconAtStart: true,
                           height: 5.5.h,
                           fontSize: 14.5.sp,
-                          onPressed: _generateReceipt,
+                          onPressed: _saveChanges,
                         ),
                       ),
                     ],
                   ),
-
-                  SizedBox(height: 2.h),
                 ],
               ),
             ),

@@ -5,6 +5,7 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
 import 'package:raiser_amc/ui/company_profile/view/change_password.dart';
 import 'package:sizer/sizer.dart';
 
@@ -17,6 +18,10 @@ class CompanySecurityProfile extends StatefulWidget {
 
 class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final ProfileController profileController =
+      Get.isRegistered<ProfileController>()
+      ? Get.find<ProfileController>()
+      : Get.put(ProfileController());
 
   @override
   Widget build(BuildContext context) {
@@ -548,16 +553,23 @@ class _CompanySecurityProfileState extends State<CompanySecurityProfile> {
                                             Row(
                                               children: [
                                                 Flexible(
-                                                  child: Text(
-                                                    'CompanyAdmin',
-                                                    style: TextStyle(
-                                                      fontSize: 15.sp,
-                                                      fontFamily: AppFonts.bold,
-                                                      color:
-                                                          AppColors.textPrimary,
+                                                  child: Obx(
+                                                    () => Text(
+                                                      profileController
+                                                              .primaryUser
+                                                              .value
+                                                              ?.role ??
+                                                          'CompanyAdmin',
+                                                      style: TextStyle(
+                                                        fontSize: 15.sp,
+                                                        fontFamily:
+                                                            AppFonts.bold,
+                                                        color: AppColors
+                                                            .textPrimary,
+                                                      ),
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                     ),
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
                                                   ),
                                                 ),
                                                 SizedBox(width: 2.w),

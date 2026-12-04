@@ -12,7 +12,9 @@ import 'package:raiser_amc/ui/equipment/view/equipment_list.dart';
 import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
 import 'package:raiser_amc/ui/invoices/view/invoice_list.dart';
 import 'package:raiser_amc/ui/payment/view/payment_list.dart';
+import 'package:raiser_amc/ui/quotations/view/quotations_list.dart';
 import 'package:raiser_amc/ui/service_visits/view/service_visits_list.dart';
+import 'package:raiser_amc/ui/settings/view/setting_screen.dart';
 import 'package:raiser_amc/ui/subscriptions/view/subscriptions.dart';
 import 'package:raiser_amc/ui/technicians/view/technicians_list.dart';
 import 'package:sizer/sizer.dart';
@@ -47,7 +49,13 @@ const List<Map<String, dynamic>> _kAmcDrawerMenu = [
     'icon': Icons.access_time_rounded,
   },
   {'id': 'invoices', 'label': 'Invoices', 'icon': Icons.description_outlined},
+  {
+    'id': 'quotations',
+    'label': 'Quotations',
+    'icon': Icons.description_outlined,
+  },
   {'id': 'payments', 'label': 'Payments', 'icon': Icons.payments_outlined},
+  {'id': 'settings', 'label': 'Settings', 'icon': Icons.settings},
 ];
 
 class CustomSideDrawer extends StatefulWidget {
@@ -113,8 +121,16 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
         _closeAndGo(() => Get.to(() => const InvoiceList()));
         Get.back();
         break;
+      case 'quotations':
+        _closeAndGo(() => Get.to(() => const QuotationsList()));
+        Get.back();
+        break;
       case 'payments':
         _closeAndGo(() => Get.to(() => const PaymentList()));
+        Get.back();
+        break;
+      case 'settings':
+        _closeAndGo(() => Get.to(() => const SettingScreen()));
         Get.back();
         break;
     }

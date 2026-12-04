@@ -319,14 +319,14 @@ class InvoiceCardWidget extends StatelessWidget {
                 SizedBox(width: 1.8.w),
               ],
 
-              // _actionIconButton(
-              //   icon: Icons.print_outlined,
-              //   iconColor: AppColors.white,
-              //   bgColor: AppColors.primary,
-              //   onTap: onPrintTap,
-              // ),
+              _actionIconButton(
+                icon: Icons.print_outlined,
+                iconColor: AppColors.white,
+                bgColor: AppColors.primary,
+                onTap: onPrintTap,
+              ),
 
-             // SizedBox(width: 1.8.w),
+              SizedBox(width: 1.8.w),
 
               _actionIconButton(
                 icon: Icons.download_rounded,

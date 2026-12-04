@@ -184,7 +184,7 @@ class Client {
 class Stats {
   int? totalAMCs, activeAMCs, expiredAMCs, cancelledAMCs;
   int? totalEquipments, totalComplaints, openComplaints, resolvedComplaints;
-  int? totalInvoiced, totalPaid, outstandingBalance, totalPayments;
+  double? totalInvoiced, totalPaid, outstandingBalance, totalPayments;
   int? totalVisits, completedVisits, pendingVisits;
 
   Stats({
@@ -214,10 +214,11 @@ class Stats {
     totalComplaints = json['totalComplaints'];
     openComplaints = json['openComplaints'];
     resolvedComplaints = json['resolvedComplaints'];
-    totalInvoiced = json['totalInvoiced'];
-    totalPaid = json['totalPaid'];
-    outstandingBalance = json['outstandingBalance'];
-    totalPayments = json['totalPayments'];
+    totalInvoiced = double.tryParse(json['totalInvoiced']?.toString() ?? '');
+    totalPaid = double.tryParse(json['totalPaid']?.toString() ?? '');
+    outstandingBalance =
+        double.tryParse(json['outstandingBalance']?.toString() ?? '');
+    totalPayments = double.tryParse(json['totalPayments']?.toString() ?? '');
     totalVisits = json['totalVisits'];
     completedVisits = json['completedVisits'];
     pendingVisits = json['pendingVisits'];

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get/get_utils/get_utils.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
-import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
-import 'package:raiser_amc/ui/company_profile/view/company_profile.dart';
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class EditCompanyDetails extends StatefulWidget {
@@ -18,22 +16,70 @@ class EditCompanyDetails extends StatefulWidget {
 }
 
 class _EditCompanyDetailsState extends State<EditCompanyDetails> {
+  final ProfileController profileController =
+      Get.isRegistered<ProfileController>()
+      ? Get.find<ProfileController>()
+      : Get.put(ProfileController());
 
+  final TextEditingController companyNameController = TextEditingController();
+  final TextEditingController officialEmailController = TextEditingController();
+  final TextEditingController officialPhoneController = TextEditingController();
+  final TextEditingController gstinController = TextEditingController();
+  final TextEditingController websiteController = TextEditingController();
 
-  final TextEditingController companyNameController = TextEditingController(text: 'Grewox Infotech');
-  final TextEditingController officialEmailController = TextEditingController(text: 'grewoxinfotech@gmail.com');
-  final TextEditingController officialPhoneController = TextEditingController(text: '9328996135');
-  final TextEditingController gstinController = TextEditingController(text: '24AAAGG1234H1Z5');
-  final TextEditingController websiteController = TextEditingController(text: 'https://grewox.com');
+  final TextEditingController streetAddressController = TextEditingController();
+  final TextEditingController pincodeController = TextEditingController();
+  final TextEditingController cityController = TextEditingController();
+  final TextEditingController stateController = TextEditingController();
+  final TextEditingController countryController = TextEditingController();
 
+  Worker? _companyWorker;
 
-  final TextEditingController streetAddressController = TextEditingController(
-    text: '101, Corporate Hub, Near Iscon Cross Road, SG Highway',
-  );
-  final TextEditingController pincodeController = TextEditingController(text: '380015');
-  final TextEditingController cityController = TextEditingController(text: 'Ahmedabad');
-  final TextEditingController stateController = TextEditingController(text: 'Gujarat');
-  final TextEditingController countryController = TextEditingController(text: 'India');
+  void _populateFields() {
+    final c = profileController.company.value;
+    companyNameController.text = c?.name ?? '';
+    officialEmailController.text = c?.email ?? '';
+    officialPhoneController.text = c?.phone ?? '';
+    gstinController.text = c?.gstin ?? '';
+    websiteController.text = c?.website ?? '';
+    streetAddressController.text = c?.street ?? '';
+    pincodeController.text = c?.postalCode ?? '';
+    cityController.text = c?.city ?? '';
+    stateController.text = c?.state ?? '';
+    countryController.text = c?.country ?? '';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _populateFields();
+    _companyWorker = ever(profileController.company, (_) {
+      if (!mounted) return;
+      _populateFields();
+    });
+    if (profileController.company.value == null &&
+        !profileController.isLoading.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        profileController.fetchProfile();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _companyWorker?.dispose();
+    companyNameController.dispose();
+    officialEmailController.dispose();
+    officialPhoneController.dispose();
+    gstinController.dispose();
+    websiteController.dispose();
+    streetAddressController.dispose();
+    pincodeController.dispose();
+    cityController.dispose();
+    stateController.dispose();
+    countryController.dispose();
+    super.dispose();
+  }
 
 
 
@@ -297,7 +343,7 @@ class _EditCompanyDetailsState extends State<EditCompanyDetails> {
                           child: CustomButton(
                             text: "Skip Now",
                             onPressed: () {
-                              Get.to(() => CompanyProfile());
+                              Navigator.of(context).pop();
                             },
                             isOutlined: true,
                             height: 6.h,
@@ -311,15 +357,23 @@ class _EditCompanyDetailsState extends State<EditCompanyDetails> {
                           child: CustomButton(
                             text: "Save",
                             fontSize: 15.sp,
-                            onPressed: () {
-                              AppSnackbar.show(
-                                title: "Success",
-                                message:
-                                "Company details updated successfully.",
-                                isSuccess: true,
-                              );
-
-                              Get.off(() => CompanyProfile());
+                            onPressed: () async {
+                              final ok = await profileController
+                                  .updateCompanyDetails(
+                                    name: companyNameController.text,
+                                    email: officialEmailController.text,
+                                    phone: officialPhoneController.text,
+                                    gstin: gstinController.text,
+                                    website: websiteController.text,
+                                    street: streetAddressController.text,
+                                    city: cityController.text,
+                                    state: stateController.text,
+                                    postalCode: pincodeController.text,
+                                    country: countryController.text,
+                                  );
+                              if (ok && mounted) {
+                                Navigator.of(context).pop();
+                              }
                             },
                             height: 6.h,
                           ),

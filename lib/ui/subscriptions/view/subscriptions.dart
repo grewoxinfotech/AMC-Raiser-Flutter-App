@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:get/get_utils/get_utils.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/ui/subscriptions/controller/subscriptions_controller.dart';
+import 'package:raiser_amc/ui/subscriptions/modal/subscriptions_modal.dart'
+    as sub_modal;
 import 'package:sizer/sizer.dart';
 
 class Subscriptions extends StatefulWidget {
@@ -17,8 +21,59 @@ class Subscriptions extends StatefulWidget {
 
 class _SubscriptionsState extends State<Subscriptions> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final SubscriptionsController subscriptionsController = Get.put(
+    SubscriptionsController(),
+  );
 
-  bool isAutoRenewal = true;
+  String _formatFullDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '—';
+    final dt = DateTime.tryParse(raw.trim());
+    if (dt == null) return raw;
+    return DateFormat('MMMM dd, yyyy').format(dt.toLocal());
+  }
+
+  String _formatShortDate(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '—';
+    final dt = DateTime.tryParse(raw.trim());
+    if (dt == null) return raw;
+    return DateFormat('MMM dd, yyyy').format(dt.toLocal());
+  }
+
+  String _formatDateRange(String? start, String? end) {
+    if ((start == null || start.trim().isEmpty) &&
+        (end == null || end.trim().isEmpty)) {
+      return '—';
+    }
+    return '${_formatShortDate(start)} — ${_formatShortDate(end)}';
+  }
+
+  String _remainingDaysLabel(sub_modal.Subscriptions? sub) {
+    if (sub == null || sub.endDate == null || sub.endDate!.trim().isEmpty) {
+      return '0 days left';
+    }
+    final end = DateTime.tryParse(sub.endDate!.trim());
+    if (end == null) return '0 days left';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final endLocal = end.toLocal();
+    final endDay = DateTime(endLocal.year, endLocal.month, endLocal.day);
+    final int days = endDay.difference(today).inDays;
+    if (days <= 0) return 'Expired';
+    if (days == 1) return '1 day left';
+    return '$days days left';
+  }
+
+  String _formatAmount(String? raw, String? symbol) {
+    final String curr = (symbol != null && symbol.trim().isNotEmpty)
+        ? symbol.trim()
+        : '₹';
+    final double? val = double.tryParse((raw ?? '').trim());
+    if (val == null) {
+      final text = (raw ?? '0').trim();
+      return '$curr${text.isEmpty ? '0' : text}';
+    }
+    return '$curr${NumberFormat('#,##0', 'en_IN').format(val)}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,10 +98,35 @@ class _SubscriptionsState extends State<Subscriptions> {
               SizedBox(height: 2.h),
 
               Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                child: RefreshIndicator(
+                  onRefresh: () => subscriptionsController.refreshList(),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 4.w,
+                      vertical: 1.h,
+                    ),
 
-                  child: Column(
+                    child: Obx(() {
+                      final active = subscriptionsController.activeSubscription;
+                      final history = subscriptionsController.items;
+                      final plans = subscriptionsController.availablePlans;
+                      final bool isCurrentActive =
+                          (active?.status ?? '').trim().toLowerCase() ==
+                          'active';
+                      final String currencySymbol =
+                          active?.company?.currencySymbol ?? '₹';
+                      final String billingCycle =
+                          (active?.billingCycle ??
+                                  active?.plan?.billingCycle ??
+                                  'Monthly')
+                              .trim();
+                      final String statusText =
+                          (active?.status ?? '').trim().isNotEmpty
+                          ? active!.status!.trim()
+                          : 'Inactive';
+
+                      return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -183,7 +263,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                                             ),
                                           ),
                                           child: Text(
-                                            '29 days left',
+                                            _remainingDaysLabel(active),
                                             style: TextStyle(
                                               fontSize: 13.sp,
                                               fontFamily: AppFonts.bold,
@@ -260,7 +340,9 @@ class _SubscriptionsState extends State<Subscriptions> {
                                               vertical: 4,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: AppColors.successSurface,
+                                              color: isCurrentActive
+                                                  ? AppColors.successSurface
+                                                  : AppColors.dangerSurface,
                                               borderRadius:
                                                   BorderRadius.circular(20),
                                             ),
@@ -270,20 +352,22 @@ class _SubscriptionsState extends State<Subscriptions> {
                                                 Container(
                                                   width: 7,
                                                   height: 7,
-                                                  decoration:
-                                                      const BoxDecoration(
-                                                        color:
-                                                            AppColors.success,
-                                                        shape: BoxShape.circle,
-                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: isCurrentActive
+                                                        ? AppColors.success
+                                                        : AppColors.danger,
+                                                    shape: BoxShape.circle,
+                                                  ),
                                                 ),
                                                 const SizedBox(width: 5),
                                                 Text(
-                                                  'Active',
+                                                  statusText,
                                                   style: TextStyle(
                                                     fontSize: 13.sp,
                                                     fontFamily: AppFonts.bold,
-                                                    color: AppColors.success,
+                                                    color: isCurrentActive
+                                                        ? AppColors.success
+                                                        : AppColors.danger,
                                                   ),
                                                 ),
                                               ],
@@ -295,7 +379,9 @@ class _SubscriptionsState extends State<Subscriptions> {
                                       SizedBox(height: 1.5.h),
 
                                       Text(
-                                        'Professional Business Plan',
+                                        active?.plan?.displayName ??
+                                            active?.plan?.name ??
+                                            'No Active Plan',
                                         style: TextStyle(
                                           fontSize: 15.sp,
                                           fontFamily: AppFonts.bold,
@@ -306,7 +392,8 @@ class _SubscriptionsState extends State<Subscriptions> {
                                       SizedBox(height: 0.6.h),
 
                                       Text(
-                                        'Advanced capabilities for mid-sized teams with field technicians.',
+                                        active?.plan?.description ??
+                                            'No active subscription details available.',
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontFamily: AppFonts.regular,
@@ -332,7 +419,11 @@ class _SubscriptionsState extends State<Subscriptions> {
                                         textBaseline: TextBaseline.alphabetic,
                                         children: [
                                           Text(
-                                            '₹4,999',
+                                            _formatAmount(
+                                              active?.amount ??
+                                                  active?.plan?.price,
+                                              currencySymbol,
+                                            ),
                                             style: TextStyle(
                                               fontSize: 18.sp,
                                               fontFamily: AppFonts.bold,
@@ -340,7 +431,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                                             ),
                                           ),
                                           Text(
-                                            ' / Monthly',
+                                            ' / $billingCycle',
                                             style: TextStyle(
                                               fontSize: 13.5.sp,
                                               fontFamily: AppFonts.medium,
@@ -349,7 +440,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                                           ),
                                           const Spacer(),
                                           Text(
-                                            'Billed Monthly',
+                                            'Billed $billingCycle',
                                             style: TextStyle(
                                               fontSize: 12.5.sp,
                                               fontFamily: AppFonts.medium,
@@ -386,7 +477,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                                         ),
                                       ),
                                       Text(
-                                        'November 19, 2026',
+                                        _formatFullDate(active?.startDate),
                                         style: TextStyle(
                                           fontSize: 15.sp,
                                           fontFamily: AppFonts.bold,
@@ -421,7 +512,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                                         ),
                                       ),
                                       Text(
-                                        'December 19, 2026',
+                                        _formatFullDate(active?.endDate),
                                         style: TextStyle(
                                           fontSize: 14.sp,
                                           fontFamily: AppFonts.bold,
@@ -467,17 +558,22 @@ class _SubscriptionsState extends State<Subscriptions> {
                                         child: Transform.scale(
                                           scale: 0.78,
                                           child: Switch(
-                                            value: isAutoRenewal,
+                                            value: subscriptionsController
+                                                .isAutoRenew
+                                                .value,
                                             activeThumbColor: AppColors.white,
                                             activeTrackColor: AppColors.primary,
                                             materialTapTargetSize:
                                                 MaterialTapTargetSize
                                                     .shrinkWrap,
-                                            onChanged: (val) {
-                                              setState(() {
-                                                isAutoRenewal = val;
-                                              });
-                                            },
+                                            onChanged: subscriptionsController
+                                                    .isTogglingAutoRenew
+                                                    .value
+                                                ? null
+                                                : (val) {
+                                                    subscriptionsController
+                                                        .toggleAutoRenew(val);
+                                                  },
                                           ),
                                         ),
                                       ),
@@ -612,7 +708,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                                         borderRadius: BorderRadius.circular(20),
                                       ),
                                       child: Text(
-                                        '${subscriptionHistoryList.length} records',
+                                        '${history.length} records',
                                         style: TextStyle(
                                           fontSize: 13.sp,
                                           fontFamily: AppFonts.semiBold,
@@ -631,41 +727,74 @@ class _SubscriptionsState extends State<Subscriptions> {
                                 ),
                                 SizedBox(height: 1.8.h),
 
-                                SizedBox(
-                                  height: subscriptionHistoryList.length > 3
-                                      ? 39.h
-                                      : null,
-                                  // 3 થી વધુ હોય તો જ ફિક્સ હાઈટ અને સ્ક્રોલ
-                                  child: ListView.separated(
-                                    shrinkWrap: true,
-                                    primary: false,
-                                    physics: subscriptionHistoryList.length > 3
-                                        ? const BouncingScrollPhysics()
-                                        : const NeverScrollableScrollPhysics(),
+                                if (history.isEmpty &&
+                                    !subscriptionsController.isLoading.value)
+                                  Padding(
                                     padding: EdgeInsets.symmetric(
-                                      horizontal: 1.w,
-                                      vertical: 0.5.h,
+                                      vertical: 3.h,
                                     ),
-                                    itemCount: subscriptionHistoryList.length,
-                                    separatorBuilder: (context, index) =>
-                                        SizedBox(height: 1.4.h),
-                                    itemBuilder: (context, index) {
-                                      final item =
-                                          subscriptionHistoryList[index];
-                                      return _buildSubscriptionHistoryCard(
-                                        planName: item['planName'] as String,
-                                        cycle: item['cycle'] as String,
-                                        price: item['price'] as String,
-                                        status: item['status'] as String,
-                                        isActive: item['isActive'] as bool,
-                                        dateRange: item['dateRange'] as String,
-                                        onInvoiceTap: () {
-                                          // Download / View Invoice logic
-                                        },
-                                      );
-                                    },
+                                    child: Center(
+                                      child: Text(
+                                        'No subscription history found.',
+                                        style: TextStyle(
+                                          fontSize: 13.5.sp,
+                                          fontFamily: AppFonts.medium,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  SizedBox(
+                                    height: history.length > 3 ? 39.h : null,
+                                    child: ListView.separated(
+                                      shrinkWrap: true,
+                                      primary: false,
+                                      physics: history.length > 3
+                                          ? const BouncingScrollPhysics()
+                                          : const NeverScrollableScrollPhysics(),
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 1.w,
+                                        vertical: 0.5.h,
+                                      ),
+                                      itemCount: history.length,
+                                      separatorBuilder: (context, index) =>
+                                          SizedBox(height: 1.4.h),
+                                      itemBuilder: (context, index) {
+                                        final item = history[index];
+                                        final String itemCycle =
+                                            (item.billingCycle ??
+                                                    item.plan?.billingCycle ??
+                                                    'Monthly')
+                                                .trim();
+                                        final String itemStatus =
+                                            (item.status ?? 'Inactive').trim();
+                                        final bool itemIsActive =
+                                            itemStatus.toLowerCase() ==
+                                            'active';
+                                        return _buildSubscriptionHistoryCard(
+                                          planName:
+                                              item.plan?.displayName ??
+                                              item.plan?.name ??
+                                              'Subscription Plan',
+                                          cycle: '$itemCycle Cycle',
+                                          price: _formatAmount(
+                                            item.amount ?? item.plan?.price,
+                                            item.company?.currencySymbol,
+                                          ),
+                                          status: itemStatus,
+                                          isActive: itemIsActive,
+                                          dateRange: _formatDateRange(
+                                            item.startDate,
+                                            item.endDate,
+                                          ),
+                                          onInvoiceTap: () {
+                                            // Download / View Invoice logic
+                                          },
+                                        );
+                                      },
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
@@ -710,44 +839,106 @@ class _SubscriptionsState extends State<Subscriptions> {
 
                               SizedBox(height: 2.h),
 
-                              SizedBox(
-                                height: 62.h,
-                                child: PageView.builder(
-                                  controller: _planPageController,
-                                  clipBehavior: Clip.none,
-                                  itemCount: availablePlansList.length,
-                                  onPageChanged: (index) {
-                                    setState(() {
-                                      _currentPlanPage = index;
-                                    });
-                                  },
-                                  itemBuilder: (context, index) {
-                                    return AnimatedBuilder(
-                                      animation: _planPageController,
-                                      builder: (context, child) {
-                                        double value = 1.0;
-                                        if (_planPageController.position.haveDimensions) {
-                                          value = _planPageController.page! - index;
-                                          value = (1 - (value.abs() * 0.14)).clamp(0.86, 1.0);
-                                        } else {
-                                          value = (index == _currentPlanPage) ? 1.0 : 0.86;
-                                        }
+                              if (plans.isEmpty &&
+                                  !subscriptionsController.isLoading.value)
+                                Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 3.h),
+                                  child: Center(
+                                    child: Text(
+                                      'No plans available.',
+                                      style: TextStyle(
+                                        fontSize: 13.5.sp,
+                                        fontFamily: AppFonts.medium,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else if (plans.isNotEmpty)
+                                SizedBox(
+                                  height: 62.h,
+                                  child: PageView.builder(
+                                    controller: _planPageController,
+                                    clipBehavior: Clip.none,
+                                    itemCount: plans.length,
+                                    onPageChanged: (index) {
+                                      setState(() {
+                                        _currentPlanPage = index;
+                                      });
+                                    },
+                                    itemBuilder: (context, index) {
+                                      final plan = plans[index];
+                                      final bool isCurrentPlan =
+                                          (active?.planId != null &&
+                                              plan.id == active?.planId) ||
+                                          ((plan.displayName ?? '')
+                                                  .trim()
+                                                  .isNotEmpty &&
+                                              (plan.displayName ?? '')
+                                                      .trim()
+                                                      .toLowerCase() ==
+                                                  (active?.plan?.displayName ??
+                                                          '')
+                                                      .trim()
+                                                      .toLowerCase());
+                                      final String planCycle =
+                                          (plan.billingCycle ?? 'Monthly')
+                                              .trim()
+                                              .toLowerCase();
+                                      final planData = <String, dynamic>{
+                                        'title':
+                                            plan.displayName ??
+                                            plan.name ??
+                                            'Plan',
+                                        'subtitle': plan.description ?? '',
+                                        'price': _formatAmount(
+                                          plan.price,
+                                          currencySymbol,
+                                        ),
+                                        'cycle': '/ $planCycle',
+                                        'isPopular': plan.isPopular ?? false,
+                                        'isCurrent': isCurrentPlan,
+                                        'features': plan.features ?? <String>[],
+                                      };
 
-                                        return Center(
-                                          child: Transform.scale(
-                                            scale: Curves.easeOut.transform(value),
-                                            child: Opacity(
-                                              opacity: (value < 0.92) ? 0.78 : 1.0,
-                                              child: child,
+                                      return AnimatedBuilder(
+                                        animation: _planPageController,
+                                        builder: (context, child) {
+                                          double value = 1.0;
+                                          if (_planPageController.hasClients &&
+                                              _planPageController
+                                                  .position
+                                                  .haveDimensions) {
+                                            value =
+                                                _planPageController.page! -
+                                                index;
+                                            value = (1 - (value.abs() * 0.14))
+                                                .clamp(0.86, 1.0);
+                                          } else {
+                                            value = (index == _currentPlanPage)
+                                                ? 1.0
+                                                : 0.86;
+                                          }
+
+                                          return Center(
+                                            child: Transform.scale(
+                                              scale: Curves.easeOut.transform(
+                                                value,
+                                              ),
+                                              child: Opacity(
+                                                opacity: (value < 0.92)
+                                                    ? 0.78
+                                                    : 1.0,
+                                                child: child,
+                                              ),
                                             ),
-                                          ),
-                                        );
-                                      },
-                                      child: _buildPlanSliderCard(availablePlansList[index]),
-                                    );
-                                  },
+                                          );
+                                        },
+                                        child: _buildPlanSliderCard(planData),
+                                      );
+                                    },
+                                  ),
                                 ),
-                              ),
 
                               SizedBox(height: 1.5.h),
 
@@ -758,6 +949,8 @@ class _SubscriptionsState extends State<Subscriptions> {
                         ],
                       ),
                     ],
+                  );
+                }),
                   ),
                 ),
               ),
@@ -768,40 +961,7 @@ class _SubscriptionsState extends State<Subscriptions> {
     );
   }
 
-  final List<Map<String, dynamic>> subscriptionHistoryList = [
-    {
-      'planName': 'Professional Business Plan',
-      'cycle': 'Monthly Cycle',
-      'price': '₹4,999',
-      'status': 'Active',
-      'isActive': true,
-      'dateRange': 'Nov 19, 2026 — Dec 19, 2026',
-    },
-    {
-      'planName': 'Enterprise Unlimited Plan',
-      'cycle': 'Yearly Cycle',
-      'price': '₹14,999',
-      'status': 'Expired',
-      'isActive': false,
-      'dateRange': 'Aug 18, 2026 — Aug 18, 2027',
-    },
-    {
-      'planName': 'Starter Growth Plan',
-      'cycle': 'Monthly Cycle',
-      'price': '₹1,999',
-      'status': 'Expired',
-      'isActive': false,
-      'dateRange': 'Jul 10, 2026 — Aug 10, 2026',
-    },
-    {
-      'planName': 'Basic Trial Plan',
-      'cycle': 'Monthly Cycle',
-      'price': '₹999',
-      'status': 'Expired',
-      'isActive': false,
-      'dateRange': 'Jun 01, 2026 — Jul 01, 2026',
-    },
-  ];
+
 
   Widget _buildSubscriptionHistoryCard({
     required String planName,
@@ -935,61 +1095,61 @@ class _SubscriptionsState extends State<Subscriptions> {
             children: [
               Icon(
                 Icons.calendar_today_outlined,
-                size: 16.sp,
-                color: AppColors.iconMuted,
+                size: 18.sp,
+                color: AppColors.primary,
               ),
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
                   dateRange,
                   style: TextStyle(
-                    fontSize: 12.5.sp,
+                    fontSize: 13.5.sp,
                     fontFamily: AppFonts.medium,
-                    color: AppColors.textSecondary,
+                    color: AppColors.textPrimary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              SizedBox(width: 2.w),
-              InkWell(
-                onTap: onInvoiceTap,
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 3.2.w,
-                    vertical: 0.8.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isActive
-                        ? AppColors.primarySurface
-                        : AppColors.surfaceSecondary,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.download_rounded,
-                        size: 16.sp,
-                        color: isActive
-                            ? AppColors.primary
-                            : AppColors.iconSecondary,
-                      ),
-                      SizedBox(width: 1.2.w),
-                      Text(
-                        'Invoice',
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontFamily: AppFonts.bold,
-                          color: isActive
-                              ? AppColors.primary
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              // SizedBox(width: 2.w),
+              // InkWell(
+              //   onTap: onInvoiceTap,
+              //   borderRadius: BorderRadius.circular(10),
+              //   child: Container(
+              //     padding: EdgeInsets.symmetric(
+              //       horizontal: 3.2.w,
+              //       vertical: 0.8.h,
+              //     ),
+              //     decoration: BoxDecoration(
+              //       color: isActive
+              //           ? AppColors.primarySurface
+              //           : AppColors.surfaceSecondary,
+              //       borderRadius: BorderRadius.circular(10),
+              //     ),
+              //     child: Row(
+              //       mainAxisSize: MainAxisSize.min,
+              //       children: [
+              //         Icon(
+              //           Icons.download_rounded,
+              //           size: 16.sp,
+              //           color: isActive
+              //               ? AppColors.primary
+              //               : AppColors.iconSecondary,
+              //         ),
+              //         SizedBox(width: 1.2.w),
+              //         Text(
+              //           'Invoice',
+              //           style: TextStyle(
+              //             fontSize: 12.5.sp,
+              //             fontFamily: AppFonts.bold,
+              //             color: isActive
+              //                 ? AppColors.primary
+              //                 : AppColors.textSecondary,
+              //           ),
+              //         ),
+              //       ],
+              //     ),
+              //   ),
+              // ),
             ],
           ),
         ],
@@ -998,68 +1158,14 @@ class _SubscriptionsState extends State<Subscriptions> {
   }
 
   late PageController _planPageController;
-  int _currentPlanPage =
-      1;
-
-  final List<Map<String, dynamic>> availablePlansList = [
-    {
-      'title': 'Basic Growth Plan',
-      'subtitle':
-          'Ideal for small service providers managing routine maintenance contracts.',
-      'price': '₹1,499',
-      'cycle': '/ monthly',
-      'isPopular': false,
-      'isCurrent': false,
-      'features': [
-        '5 Users',
-        '25 AMCs',
-        '50 Products',
-        'Invoicing & Payments',
-        'Email Support',
-      ],
-    },
-    {
-      'title': 'Professional Business Plan',
-      'subtitle':
-          'Advanced capabilities for mid-sized teams with field technicians.',
-      'price': '₹4,999',
-      'cycle': '/ yearly',
-      'isPopular': true,
-      'isCurrent': true,
-      'features': [
-        '15 Users',
-        '100 AMCs',
-        '200 Products',
-        'Service Visits & Digital Signatures',
-        'Complaint Tracking',
-        'Priority Support',
-      ],
-    },
-    {
-      'title': 'Enterprise Unlimited Plan',
-      'subtitle':
-          'Full-featured enterprise plan with unlimited users and high-volume AMCs.',
-      'price': '₹14,999',
-      'cycle': '/ yearly',
-      'isPopular': false,
-      'isCurrent': false,
-      'features': [
-        'Unlimited Users',
-        'Unlimited AMCs',
-        'Unlimited Products',
-        'Custom Branding',
-        'Dedicated Account Manager',
-        '24/7 SLA Support',
-      ],
-    },
-  ];
+  int _currentPlanPage = 0;
 
   @override
   void initState() {
     super.initState();
     _planPageController = PageController(
       viewportFraction: 0.84,
-      initialPage: 1,
+      initialPage: 0,
     );
   }
 
@@ -1273,7 +1379,7 @@ class _SubscriptionsState extends State<Subscriptions> {
               child: Text(
                 'MOST POPULAR',
                 style: TextStyle(
-                  fontSize: 10.5.sp,
+                  fontSize: 14.sp,
                   fontFamily: AppFonts.bold,
                   color: AppColors.white,
                   letterSpacing: 0.5,

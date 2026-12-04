@@ -3,9 +3,8 @@ import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
-import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
-import 'package:raiser_amc/ui/company_profile/view/personal_information.dart';
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
 import 'package:sizer/sizer.dart';
 
 class EditPersonalInformation extends StatefulWidget {
@@ -17,6 +16,11 @@ class EditPersonalInformation extends StatefulWidget {
 }
 
 class _EditPersonalInformationState extends State<EditPersonalInformation> {
+  final ProfileController profileController =
+      Get.isRegistered<ProfileController>()
+      ? Get.find<ProfileController>()
+      : Get.put(ProfileController());
+
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
@@ -25,6 +29,51 @@ class _EditPersonalInformationState extends State<EditPersonalInformation> {
   final TextEditingController stateController = TextEditingController();
   final TextEditingController postalCodeController = TextEditingController();
   final TextEditingController countryController = TextEditingController();
+
+  Worker? _profileWorker;
+
+  void _populateFields() {
+    final u = profileController.primaryUser.value;
+    final c = profileController.company.value;
+    nameController.text = u?.name ?? c?.name ?? '';
+    emailController.text = u?.email ?? c?.email ?? '';
+    phoneController.text = c?.phone ?? '';
+    streeAddressController.text = c?.street ?? '';
+    cityController.text = c?.city ?? '';
+    stateController.text = c?.state ?? '';
+    postalCodeController.text = c?.postalCode ?? '';
+    countryController.text = c?.country ?? '';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _populateFields();
+    _profileWorker = ever(profileController.company, (_) {
+      if (!mounted) return;
+      _populateFields();
+    });
+    if (profileController.company.value == null &&
+        !profileController.isLoading.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        profileController.fetchProfile();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _profileWorker?.dispose();
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    streeAddressController.dispose();
+    cityController.dispose();
+    stateController.dispose();
+    postalCodeController.dispose();
+    countryController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +176,7 @@ class _EditPersonalInformationState extends State<EditPersonalInformation> {
                             child: CustomButton(
                               text: "Cancel",
                               onPressed: () {
-                                Get.to(() => PersonalInformation());
+                                Navigator.of(context).pop();
                               },
                               isOutlined: true,
                               height: 6.h,
@@ -139,15 +188,21 @@ class _EditPersonalInformationState extends State<EditPersonalInformation> {
                           Expanded(
                             child: CustomButton(
                               text: "Save",
-                              onPressed: () {
-                                AppSnackbar.show(
-                                  title: "Success",
-                                  message:
-                                      "Personal information updated successfully.",
-                                  isSuccess: true,
-                                );
-
-                                Get.off(() => PersonalInformation());
+                              onPressed: () async {
+                                final ok = await profileController
+                                    .updatePersonalProfile(
+                                      name: nameController.text,
+                                      email: emailController.text,
+                                      phone: phoneController.text,
+                                      street: streeAddressController.text,
+                                      city: cityController.text,
+                                      state: stateController.text,
+                                      postalCode: postalCodeController.text,
+                                      country: countryController.text,
+                                    );
+                                if (ok && mounted) {
+                                  Navigator.of(context).pop();
+                                }
                               },
                               height: 6.h,
                             ),
