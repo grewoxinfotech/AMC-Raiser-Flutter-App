@@ -11,6 +11,8 @@ import 'package:raiser_amc/core/utils/custom_loader.dart';
 import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/ui/company_profile/modal/password_change_modal.dart';
 import 'package:raiser_amc/ui/company_profile/modal/profile_modal.dart';
+import 'package:raiser_amc/ui/company_profile/modal/technician_profile_modal.dart'
+    as tech_profile_modal;
 import 'package:raiser_amc/ui/company_profile/modal/update_company_profiles_modal.dart'
     as update_company_modal;
 import 'package:raiser_amc/ui/company_profile/modal/update_profiles_modal.dart'
@@ -25,6 +27,8 @@ class ProfileController extends GetxController {
   final RxBool isChangingPassword = false.obs;
   final Rxn<Company> company = Rxn<Company>();
   final Rxn<Users> primaryUser = Rxn<Users>();
+  final Rxn<tech_profile_modal.Data> technicianProfile =
+      Rxn<tech_profile_modal.Data>();
   final RxString errorMessage = ''.obs;
 
   String _computeInitials(String? name) {
@@ -39,30 +43,38 @@ class ProfileController extends GetxController {
 
   String get companyInitials => _computeInitials(company.value?.name);
 
-  String get userInitials =>
-      _computeInitials(primaryUser.value?.name ?? company.value?.name);
+  String get userInitials => _computeInitials(
+    technicianProfile.value?.name ??
+        primaryUser.value?.name ??
+        company.value?.name,
+  );
 
   @override
   void onInit() {
     super.onInit();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      fetchProfile();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final isTech = await SaveDataLocal.isTechnician();
+      if (isTech) {
+        fetchTechnicianProfile(showLoader: false);
+      } else {
+        fetchProfile(showLoader: false);
+      }
     });
   }
 
-  Future<void> fetchProfile() async {
+  Future<void> fetchTechnicianProfile({bool showLoader = true}) async {
     if (isLoading.value) return;
 
     final internetController = Get.find<InternetController>();
     final bool hasInternet = await internetController.hasInternet();
     if (!hasInternet) {
-      if (!(Get.isDialogOpen ?? false)) {
+      if (showLoader && !(Get.isDialogOpen ?? false)) {
         showCustomErrorDialog(
           title: 'No Internet',
           message: 'Please check your internet connection.',
           isSuccess: false,
           buttonText: 'Retry',
-          onTap: () => fetchProfile(),
+          onTap: () => fetchTechnicianProfile(showLoader: showLoader),
         );
       }
       return;
@@ -71,17 +83,157 @@ class ProfileController extends GetxController {
     try {
       isLoading.value = true;
       errorMessage.value = '';
-      CustomLoader.show(icon: Icons.business_outlined);
+      if (showLoader) {
+        CustomLoader.show(icon: Icons.person_outline);
+      }
 
       final String? token = await SaveDataLocal.getToken();
       if (token == null || token.isEmpty) {
-        CustomLoader.hide();
+        if (showLoader) CustomLoader.hide();
         errorMessage.value = 'Authentication token not found.';
+        if (showLoader) {
+          AppSnackbar.show(
+            title: 'Session Error',
+            message: errorMessage.value,
+            isSuccess: false,
+          );
+        }
+        return;
+      }
+
+      final response = await _api.get(
+        ApiEndpoint.technicianProfile,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (showLoader) CustomLoader.hide();
+
+      log('TECHNICIAN PROFILE URL: ${ApiEndpoint.technicianProfile}');
+      log('TECHNICIAN PROFILE STATUS: ${response.statusCode}');
+      log('TECHNICIAN PROFILE RESPONSE: ${response.body}');
+
+      if (response.body is! Map) {
+        errorMessage.value = 'Invalid server response. Please try again.';
+        if (showLoader) {
+          AppSnackbar.show(
+            title: 'Error',
+            message: errorMessage.value,
+            isSuccess: false,
+          );
+        }
+        return;
+      }
+
+      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
+        response.body,
+      );
+      final result = tech_profile_modal.TechnicianProfileModal.fromJson(
+        responseData,
+      );
+
+      final bool httpSuccess =
+          response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300;
+      final bool apiSuccess =
+          result.statusCode == null || result.statusCode == 200;
+      final bool statusSuccess = result.status?.toLowerCase() == 'success';
+
+      if (httpSuccess && apiSuccess && statusSuccess) {
+        technicianProfileModal = result;
+        technicianProfile.value = result.data;
+        final d = result.data;
+        if (d != null) {
+          primaryUser.value = Users(
+            id: d.id,
+            name: d.name,
+            email: d.email,
+            role: d.role,
+            status: d.status,
+          );
+          company.value = Company(
+            id: d.companyId,
+            name: d.businessName?.toString() ?? d.name,
+            email: d.email,
+            phone: d.phone,
+            street: d.street,
+            city: d.city,
+            state: d.state,
+            postalCode: d.postalCode,
+            country: d.country,
+            status: d.status,
+          );
+        }
+      } else {
+        errorMessage.value =
+            result.message ??
+            responseData['message']?.toString() ??
+            'Unable to fetch profile details.';
+        if (showLoader) {
+          AppSnackbar.show(
+            title: 'Profile Error',
+            message: errorMessage.value,
+            isSuccess: false,
+          );
+        }
+      }
+    } catch (e, stackTrace) {
+      log('TECHNICIAN PROFILE ERROR: $e');
+      log('TECHNICIAN PROFILE STACKTRACE: $stackTrace');
+      if (showLoader) CustomLoader.hide();
+      errorMessage.value = 'Something went wrong while loading profile.';
+      if (showLoader) {
         AppSnackbar.show(
-          title: 'Session Error',
+          title: 'Error',
           message: errorMessage.value,
           isSuccess: false,
         );
+      }
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> fetchProfile({bool showLoader = true}) async {
+    if (isLoading.value) return;
+
+    final internetController = Get.find<InternetController>();
+    final bool hasInternet = await internetController.hasInternet();
+    if (!hasInternet) {
+      if (showLoader && !(Get.isDialogOpen ?? false)) {
+        showCustomErrorDialog(
+          title: 'No Internet',
+          message: 'Please check your internet connection.',
+          isSuccess: false,
+          buttonText: 'Retry',
+          onTap: () => fetchProfile(showLoader: showLoader),
+        );
+      }
+      return;
+    }
+
+    try {
+      isLoading.value = true;
+      errorMessage.value = '';
+      if (showLoader) {
+        CustomLoader.show(icon: Icons.business_outlined);
+      }
+
+      final String? token = await SaveDataLocal.getToken();
+      if (token == null || token.isEmpty) {
+        if (showLoader) CustomLoader.hide();
+        errorMessage.value = 'Authentication token not found.';
+        if (showLoader) {
+          AppSnackbar.show(
+            title: 'Session Error',
+            message: errorMessage.value,
+            isSuccess: false,
+          );
+        }
         return;
       }
 
@@ -94,7 +246,7 @@ class ProfileController extends GetxController {
         },
       );
 
-      CustomLoader.hide();
+      if (showLoader) CustomLoader.hide();
 
       log('PROFILE URL: ${ApiEndpoint.profile}');
       log('PROFILE STATUS: ${response.statusCode}');
@@ -151,13 +303,15 @@ class ProfileController extends GetxController {
     } catch (e, stackTrace) {
       log('PROFILE ERROR: $e');
       log('PROFILE STACKTRACE: $stackTrace');
-      CustomLoader.hide();
+      if (showLoader) CustomLoader.hide();
       errorMessage.value = 'Something went wrong while loading profile.';
-      AppSnackbar.show(
-        title: 'Error',
-        message: errorMessage.value,
-        isSuccess: false,
-      );
+      if (showLoader) {
+        AppSnackbar.show(
+          title: 'Error',
+          message: errorMessage.value,
+          isSuccess: false,
+        );
+      }
     } finally {
       isLoading.value = false;
     }
@@ -293,6 +447,20 @@ class ProfileController extends GetxController {
             role: updated?.role,
             status: updated?.status,
           );
+        }
+
+        if (technicianProfile.value != null) {
+          technicianProfile.value!.name = updated?.name ?? name.trim();
+          technicianProfile.value!.email = updated?.email ?? email.trim();
+          technicianProfile.value!.phone = updated?.phone ?? phone.trim();
+          technicianProfile.value!.street = updated?.street ?? street.trim();
+          technicianProfile.value!.city = updated?.city ?? city.trim();
+          technicianProfile.value!.state = updated?.state ?? state.trim();
+          technicianProfile.value!.postalCode =
+              updated?.postalCode ?? postalCode.trim();
+          technicianProfile.value!.country =
+              updated?.country ?? country.trim();
+          technicianProfile.refresh();
         }
 
         if (company.value != null) {

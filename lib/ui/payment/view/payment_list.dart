@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:raiser_amc/core/api_services/api_endpoint.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
@@ -70,18 +71,7 @@ class _PaymentListState extends State<PaymentList> {
   }
 
   String _formatAmount(String? raw, String symbol) {
-    final num? val = num.tryParse(raw ?? '');
-    if (val == null) return '${symbol}0';
-    final int intVal = val.round();
-    final String str = intVal.toString();
-    if (str.length <= 3) return '$symbol$str';
-    final String lastThree = str.substring(str.length - 3);
-    final String rest = str.substring(0, str.length - 3);
-    final String formattedRest = rest.replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{2})+$)'),
-      (m) => '${m[1]},',
-    );
-    return '$symbol$formattedRest,$lastThree';
+    return CurrencyFormatter.format(raw, symbol: symbol);
   }
 
   @override

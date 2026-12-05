@@ -35,33 +35,33 @@ class DashboardStatCard extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [
               Colors.white,
-              Color(0xFFF8FAFF),
-              Color(0xFFF1F6FF),
+              Color(0xFFFAFAFA),
+              Color(0xFFF2F2F2),
             ],
           ),
           borderRadius: BorderRadius.circular(17),
           border: Border.all(
-            color: const Color(0xFFE2EAF8),
+            color: const Color(0xFFE5E5E5),
             width: 1,
           ),
           boxShadow: [
-
+            // White Top Highlight
             BoxShadow(
-              color: Colors.white.withValues(alpha: 0.90),
+              color: Colors.white.withValues(alpha: 0.95),
               blurRadius: 8,
               spreadRadius: 1,
               offset: const Offset(-3, -3),
             ),
 
-            // Black Bottom Shadow - 3D Depth
+            // Main Black Bottom Shadow
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 10,
+              color: Colors.black.withValues(alpha: 0.13),
+              blurRadius: 12,
               spreadRadius: 1,
               offset: const Offset(4, 5),
             ),
 
-            // Soft Black Shadow
+            // Soft Depth Shadow
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 5,
@@ -89,26 +89,36 @@ class DashboardStatCard extends StatelessWidget {
                 ),
 
                 Container(
-                  height: 8.w,
-                  width: 8.w,
+                  height: 9.w,
+                  width: 9.w,
                   decoration: BoxDecoration(
                     color: iconBackground,
-                    borderRadius: BorderRadius.circular(10),
+                    shape: BoxShape.circle,
                     border: Border.all(
-                      color: iconColor.withValues(alpha: 0.10),
+                      color: Colors.grey.withValues(alpha: 0.18),
+                      width: 0.8,
                     ),
                     boxShadow: [
+                      // Black Shadow
                       BoxShadow(
-                        color: iconColor.withValues(alpha: 0.12),
-                        blurRadius: 7,
-                        offset: const Offset(0, 3),
+                        color: Colors.black.withValues(alpha: 0.14),
+                        blurRadius: 6,
+                        offset: const Offset(2, 3),
+                      ),
+
+                      // White Highlight
+                      BoxShadow(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        blurRadius: 4,
+                        offset: const Offset(-2, -2),
                       ),
                     ],
                   ),
+                  alignment: Alignment.center,
                   child: Icon(
                     icon,
                     color: iconColor,
-                    size: 15.sp,
+                    size: 18.sp,
                   ),
                 ),
               ],

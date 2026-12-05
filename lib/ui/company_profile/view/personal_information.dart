@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get/get_utils/get_utils.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
@@ -31,6 +32,25 @@ class _PersonalInformationState extends State<PersonalInformation> {
     final trimmed = (val ?? '').trim();
     return trimmed.isNotEmpty ? trimmed : fallback;
   }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final isTech = await SaveDataLocal.isTechnician();
+      if (isTech) {
+        if (profileController.technicianProfile.value == null &&
+            !profileController.isLoading.value) {
+          profileController.fetchTechnicianProfile(showLoader: false);
+        }
+      } else {
+        if (profileController.company.value == null &&
+            !profileController.isLoading.value) {
+          profileController.fetchProfile(showLoader: false);
+        }
+      }
+    });
+  }
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -56,7 +76,14 @@ class _PersonalInformationState extends State<PersonalInformation> {
 
               Expanded(
                 child: RefreshIndicator(
-                  onRefresh: () => profileController.fetchProfile(),
+                  onRefresh: () async {
+                    final isTech = await SaveDataLocal.isTechnician();
+                    if (isTech) {
+                      await profileController.fetchTechnicianProfile();
+                    } else {
+                      await profileController.fetchProfile();
+                    }
+                  },
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.symmetric(
@@ -64,10 +91,11 @@ class _PersonalInformationState extends State<PersonalInformation> {
                       vertical: 1.h,
                     ),
                     child: Obx(() {
+                      final t = profileController.technicianProfile.value;
                       final c = profileController.company.value;
                       final u = profileController.primaryUser.value;
                       final String emailText = _valOrFallback(
-                        u?.email ?? c?.email,
+                        t?.email ?? u?.email ?? c?.email,
                         'Not provided',
                       );
                       return Column(
@@ -166,7 +194,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                           Flexible(
                                             child: Text(
                                               _valOrFallback(
-                                                u?.name ?? c?.name,
+                                                t?.name ?? u?.name ?? c?.name,
                                                 '—',
                                               ),
                                               style: TextStyle(
@@ -199,7 +227,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                         ),
                                         child: Text(
                                           _valOrFallback(
-                                            u?.role,
+                                            t?.role ?? u?.role,
                                             'COMPANYADMIN',
                                           ).toUpperCase(),
                                           style: TextStyle(
@@ -223,7 +251,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                           Flexible(
                                             child: Text(
                                               _valOrFallback(
-                                                u?.email ?? c?.email,
+                                                t?.email ?? u?.email ?? c?.email,
                                                 '—',
                                               ),
                                               style: TextStyle(
@@ -377,7 +405,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                       SizedBox(height: 4),
                                       Text(
                                         _valOrFallback(
-                                          c?.phone,
+                                          t?.phone ?? c?.phone,
                                           'Not provided',
                                         ),
                                         style: TextStyle(
@@ -643,7 +671,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                        SizedBox(height: 4),
                                       Text(
                                         _valOrFallback(
-                                          c?.street,
+                                          t?.street ?? c?.street,
                                           'Not provided',
                                         ),
                                         style: TextStyle(
@@ -668,14 +696,14 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'CITY',
-                                        value: _valOrFallback(c?.city, 'N/A'),
+                                        value: _valOrFallback(t?.city ?? c?.city, 'N/A'),
                                       ),
                                     ),
                                     SizedBox(width: 3.w),
                                     Expanded(
                                       child: _buildLocationBox(
                                         label: 'STATE',
-                                        value: _valOrFallback(c?.state, 'N/A'),
+                                        value: _valOrFallback(t?.state ?? c?.state, 'N/A'),
                                       ),
                                     ),
                                   ],
@@ -687,7 +715,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                       child: _buildLocationBox(
                                         label: 'POSTAL CODE',
                                         value: _valOrFallback(
-                                          c?.postalCode,
+                                          t?.postalCode ?? c?.postalCode,
                                           'N/A',
                                         ),
                                       ),
@@ -697,7 +725,7 @@ class _PersonalInformationState extends State<PersonalInformation> {
                                       child: _buildLocationBox(
                                         label: 'COUNTRY',
                                         value: _valOrFallback(
-                                          c?.country,
+                                          t?.country ?? c?.country,
                                           'N/A',
                                         ),
                                       ),

@@ -6,6 +6,7 @@ import 'package:get/get_utils/get_utils.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
@@ -96,27 +97,7 @@ class _AmcContractsDetailsState extends State<AmcContractsDetails> {
   }
 
   String _formatCurrency(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return '₹0';
-    final double? val = double.tryParse(raw.trim());
-    if (val == null) return '₹$raw';
-    final bool isWhole = val == val.roundToDouble();
-    final String numStr = isWhole ? val.round().toString() : val.toStringAsFixed(2);
-    final parts = numStr.split('.');
-    final intPart = parts[0];
-    final String formattedInt = _formatIndianNumber(intPart);
-    return parts.length > 1 ? '₹$formattedInt.${parts[1]}' : '₹$formattedInt';
-  }
-
-  String _formatIndianNumber(String digits) {
-    if (digits.length <= 3) return digits;
-    final lastThree = digits.substring(digits.length - 3);
-    var remaining = digits.substring(0, digits.length - 3);
-    final buffer = StringBuffer();
-    while (remaining.length > 2) {
-      buffer.write(',${remaining.substring(remaining.length - 2)}');
-      remaining = remaining.substring(0, remaining.length - 2);
-    }
-    return '$remaining${buffer.toString().split(',').reversed.where((e) => e.isNotEmpty).map((e) => ',$e').join('')},$lastThree';
+    return CurrencyFormatter.format(raw);
   }
 
   String _computeTermLabel(DateTime? start, DateTime? end, String? frequency) {

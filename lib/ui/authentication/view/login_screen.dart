@@ -12,6 +12,7 @@ import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
 
 import 'package:raiser_amc/ui/authentication/controller/authentication_controller.dart';
+import 'package:raiser_amc/ui/authentication/view/forget_password.dart';
 import 'package:raiser_amc/ui/authentication/view/register_screen.dart';
 import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
 
@@ -213,6 +214,28 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 isPassword: true,
                                                 validator: AppValidators
                                                     .validatePassword,
+                                              ),
+
+                                              SizedBox(height: 1.h),
+
+                                              Align(
+                                                alignment: Alignment.centerRight,
+                                                child: GestureDetector(
+                                                  onTap: () {
+                                                    if (loginController.isLoading.value) {
+                                                      return;
+                                                    }
+                                                    Get.to(() => const ForgetPassword());
+                                                  },
+                                                  child: Text(
+                                                    'Forgot Password?',
+                                                    style: TextStyle(
+                                                      fontSize: 13.5.sp,
+                                                      fontFamily: AppFonts.semiBold,
+                                                      color: AppColors.primary,
+                                                    ),
+                                                  ),
+                                                ),
                                               ),
                                             ],
                                           )

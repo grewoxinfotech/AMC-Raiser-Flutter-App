@@ -102,12 +102,14 @@ class _SettingScreenState extends State<SettingScreen> {
     });
   }
 
-  void _removeTaxRow(int index) {
+  Future<void> _removeTaxRow(int index) async {
+    if (index < 0 || index >= taxRows.length) return;
     setState(() {
       taxRows[index]['name']?.dispose();
       taxRows[index]['rate']?.dispose();
       taxRows.removeAt(index);
     });
+    await settingsController.updateSettings(taxRows, skipEmptyTaxRows: true);
   }
 
   @override
@@ -389,7 +391,15 @@ class _SettingScreenState extends State<SettingScreen> {
                             SizedBox(height: 2.h),
 
                             Center(
-                              child: CustomButton(text: 'Save Changes', onPressed: () {},
+                              child: CustomButton(
+                                text: 'Save Changes',
+                                onPressed: () {
+                                  FocusScope.of(context).unfocus();
+                                  settingsController.updateSettings(
+                                    taxRows,
+                                    skipEmptyTaxRows: true,
+                                  );
+                                },
                                 fontSize: 15.sp,
                                 height: 5.5.h,
                                 width: 50.w,

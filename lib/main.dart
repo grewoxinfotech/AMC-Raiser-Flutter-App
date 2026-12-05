@@ -1,4 +1,3 @@
-
 import 'dart:developer';
 
 import 'package:awesome_notifications/awesome_notifications.dart';
@@ -6,83 +5,112 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/network/internet_controller.dart';
+import 'package:raiser_amc/core/theme/app_colors.dart';
+import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/ui/splash/view/splash_screen.dart';
 import 'package:sizer/sizer.dart';
 
-import 'package:raiser_amc/core/theme/app_fonts.dart';
-import 'package:raiser_amc/core/theme/app_colors.dart';
-import 'package:raiser_amc/core/network/internet_controller.dart';
+const String notificationChannelKey = 'raiser_amc_channel_v2';
 
-const String notificationChannelKey = 'raiser_amc_channel';
-
-/// Background FCM Handler
-@pragma('vm:entry-point')
-Future<void> firebaseMessagingBackgroundHandler(
-    RemoteMessage message,
-    ) async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  await Firebase.initializeApp();
-
-  log('Background Message ID: ${message.messageId}');
-
-  await AwesomeNotifications().createNotification(
-    content: NotificationContent(
-      id: DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
-      channelKey: notificationChannelKey,
-      title: message.notification?.title ??
-          message.data['title'] ??
-          'Raiser AMC',
-      body: message.notification?.body ??
-          message.data['body'] ??
-          'You have a new notification',
-      notificationLayout: NotificationLayout.Default,
-      wakeUpScreen: true,
-      autoDismissible: false,
-      locked: false,
-    ),
+// Initialize Awesome Notifications Channel (used in both main and background isolate)
+Future<void> initAwesomeNotifications() async {
+  await AwesomeNotifications().initialize(
+    null,
+    [
+      NotificationChannel(
+        channelKey: notificationChannelKey,
+        channelName: 'Raiser AMC Notifications',
+        channelDescription: 'Raiser AMC Service and AMC Updates',
+        importance: NotificationImportance.Max,
+        channelShowBadge: true,
+        playSound: true,
+        soundSource: 'resource://raw/notification_chime',
+        defaultRingtoneType: DefaultRingtoneType.Notification,
+        enableVibration: true,
+        defaultPrivacy: NotificationPrivacy.Private,
+      ),
+    ],
+    debug: true,
   );
 }
 
-/// Foreground Notification
-Future<void> showNotification(RemoteMessage message) async {
-  log('Showing Foreground Notification');
+// Background FCM Handler
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    log('Background Firebase Init Error: $e');
+  }
+
+  log('Background FCM Received');
+  log('Message Data: ${message.data}');
+
+  // When message.notification != null, Android FCM automatically displays it
+  // using com.google.firebase.messaging.default_notification_channel_id
+  // (raiser_amc_channel with custom sound). Showing another one here would
+  // cause duplicate notifications. Only show manually for data-only messages.
+  if (message.notification == null && message.data.isNotEmpty) {
+    await initAwesomeNotifications();
+    await showAwesomeNotification(message);
+  }
+}
+
+// Common Awesome Notification
+Future<void> showAwesomeNotification(RemoteMessage message) async {
+  final String title =
+      message.notification?.title ??
+      message.data['title']?.toString() ??
+      'Raiser AMC';
+
+  final String body =
+      message.notification?.body ??
+      message.data['body']?.toString() ??
+      'You have a new notification';
 
   await AwesomeNotifications().createNotification(
     content: NotificationContent(
       id: DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
       channelKey: notificationChannelKey,
-      title: message.notification?.title ??
-          message.data['title'] ??
-          'Raiser AMC',
-      body: message.notification?.body ??
-          message.data['body'] ??
-          'You have a new notification',
+      title: title,
+      body: body,
       notificationLayout: NotificationLayout.Default,
       wakeUpScreen: true,
       autoDismissible: true,
       locked: false,
+      payload: message.data.map(
+        (key, value) => MapEntry(key, value.toString()),
+      ),
     ),
   );
+
+  log('Awesome Notification Created');
 }
 
-/// Awesome Notification Click Listener
+// Foreground Notification
+Future<void> showNotification(RemoteMessage message) async {
+  log('Showing Foreground Notification');
+  await showAwesomeNotification(message);
+}
+
+// Awesome Notification Click Listener
 @pragma('vm:entry-point')
-Future<void> onActionReceivedMethod(
-    ReceivedAction receivedAction,
-    ) async {
+Future<void> onActionReceivedMethod(ReceivedAction receivedAction) async {
   log('Awesome Notification Clicked');
   log('Notification ID: ${receivedAction.id}');
   log('Notification Payload: ${receivedAction.payload}');
 }
 
-/// FCM Permission and Token Setup
+// FCM Setup
 Future<void> initializeFCM() async {
   try {
-    FirebaseMessaging messaging = FirebaseMessaging.instance;
+    final FirebaseMessaging messaging = FirebaseMessaging.instance;
 
-    // FCM Permission
-    NotificationSettings settings = await messaging.requestPermission(
+    // Request FCM Permission
+    final NotificationSettings settings = await messaging.requestPermission(
       alert: true,
       badge: true,
       sound: true,
@@ -91,8 +119,15 @@ Future<void> initializeFCM() async {
 
     log('FCM Permission: ${settings.authorizationStatus}');
 
-    // FCM Token
-    String? token = await messaging.getToken();
+    // Foreground Notification Presentation
+    await messaging.setForegroundNotificationPresentationOptions(
+      alert: false,
+      badge: false,
+      sound: false,
+    );
+
+    // Get FCM Token
+    final String? token = await messaging.getToken();
 
     log('=================================');
     log('RAISER AMC FCM TOKEN: $token');
@@ -101,40 +136,31 @@ Future<void> initializeFCM() async {
     // Foreground Message
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       log('Foreground FCM Received');
-
       await showNotification(message);
     });
 
-    // Notification Clicked (Background)
+    // Notification Clicked from Background
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       log('FCM Notification Clicked');
-
       log('Message Data: ${message.data}');
     });
 
-    // Notification Clicked (Terminated)
-    RemoteMessage? initialMessage =
-    await messaging.getInitialMessage();
+    // Notification Clicked from Terminated State
+    final RemoteMessage? initialMessage = await messaging.getInitialMessage();
 
     if (initialMessage != null) {
       log('App Opened From Terminated Notification');
-
       log('Initial Message Data: ${initialMessage.data}');
     }
 
-    // Token Refresh
+    // FCM Token Refresh
     messaging.onTokenRefresh.listen((newToken) {
       log('=================================');
       log('NEW FCM TOKEN: $newToken');
       log('=================================');
-
-      // TODO: Send new token to your backend API
     });
   } catch (e, stackTrace) {
-    log(
-      'FCM Initialization Error: $e',
-      stackTrace: stackTrace,
-    );
+    log('FCM Initialization Error: $e', stackTrace: stackTrace);
   }
 }
 
@@ -150,48 +176,26 @@ Future<void> main() async {
     log('Firebase Initialization Error: $e');
   }
 
-  // Background Handler Registration
-  FirebaseMessaging.onBackgroundMessage(
-    firebaseMessagingBackgroundHandler,
-  );
+  // Register Background Handler
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
   // Awesome Notifications Initialization
-  await AwesomeNotifications().initialize(
-    null,
-    [
-      NotificationChannel(
-        channelKey: notificationChannelKey,
-        channelName: 'Raiser AMC Notifications',
-        channelDescription: 'Raiser AMC Service and AMC Updates',
-        importance: NotificationImportance.High,
-        channelShowBadge: true,
-        playSound: true,
-        soundSource: 'resource://raw/notification_sound',
-        enableVibration: true,
-        defaultPrivacy: NotificationPrivacy.Private,
-      ),
-    ],
-    debug: true,
-  );
+  await initAwesomeNotifications();
 
-  // Awesome Notification Permission
-  bool isAllowed =
-  await AwesomeNotifications().isNotificationAllowed();
-
+  // Notification Permission
+  final bool isAllowed = await AwesomeNotifications().isNotificationAllowed();
   if (!isAllowed) {
-    await AwesomeNotifications()
-        .requestPermissionToSendNotifications();
+    await AwesomeNotifications().requestPermissionToSendNotifications();
   }
 
   // Notification Click Listener
-  AwesomeNotifications().setListeners(
+  await AwesomeNotifications().setListeners(
     onActionReceivedMethod: onActionReceivedMethod,
   );
 
   // Internet Controller
   Get.put(InternetController(), permanent: true);
 
-  // Run App
   runApp(const MyApp());
 }
 
@@ -207,7 +211,6 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-
     initializeFCM();
   }
 
@@ -218,12 +221,10 @@ class _MyAppState extends State<MyApp> {
         return GetMaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Raiser AMC',
-
           theme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.light,
             primaryColor: AppColors.primary,
-
             colorScheme: ColorScheme.fromSeed(
               seedColor: AppColors.primary,
               primary: AppColors.primary,
@@ -231,20 +232,16 @@ class _MyAppState extends State<MyApp> {
               surface: AppColors.surface,
               error: AppColors.error,
             ),
-
             scaffoldBackgroundColor: AppColors.background,
             fontFamily: AppFonts.regular,
-
             appBarTheme: const AppBarTheme(
               backgroundColor: AppColors.surface,
               foregroundColor: AppColors.textPrimary,
               elevation: 0,
               centerTitle: false,
             ),
-
             visualDensity: VisualDensity.adaptivePlatformDensity,
           ),
-
           home: const SplashScreen(),
         );
       },

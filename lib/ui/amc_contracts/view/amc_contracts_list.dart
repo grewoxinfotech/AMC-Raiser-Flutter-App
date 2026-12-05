@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
@@ -33,10 +35,17 @@ class _AmcContractsListState extends State<AmcContractsList> {
           ? Get.find<AmcContractsController>()
           : Get.put(AmcContractsController());
 
+  bool _isTechnician = SaveDataLocal.isTechnicianCached;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    SaveDataLocal.isTechnician().then((val) {
+      if (mounted && val != _isTechnician) {
+        setState(() => _isTechnician = val);
+      }
+    });
   }
 
   void _onScroll() {
@@ -74,17 +83,19 @@ class _AmcContractsListState extends State<AmcContractsList> {
       bottomNavigationBar: const CustomBottomBar(
         selected: 3,
       ),
-      floatingActionButton: CustomButton(
-        text: 'Add AMC',
-        icon: Icons.add_rounded,
-        iconAtStart: true,
-        width: 50.w,
-        height: 5.6.h,
-        fontSize: 14.5.sp,
-        onPressed: () {
-          Get.to(()=> CreateUpdateAmcContracts(isEdit: false,));
-        },
-      ),
+      floatingActionButton: _isTechnician
+          ? null
+          : CustomButton(
+              text: 'Add AMC',
+              icon: Icons.add_rounded,
+              iconAtStart: true,
+              width: 50.w,
+              height: 5.6.h,
+              fontSize: 14.5.sp,
+              onPressed: () {
+                Get.to(() => CreateUpdateAmcContracts(isEdit: false));
+              },
+            ),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
@@ -226,7 +237,7 @@ class _AmcContractsListState extends State<AmcContractsList> {
                           duration:
                               '${_formatDate(contract.startDate)} - ${_formatDate(contract.endDate)}',
                           frequency: contract.serviceFrequency ?? '-',
-                          price: '₹${contract.totalAmount ?? '0'}',
+                          price: CurrencyFormatter.format(contract.totalAmount),
                           paymentStatus: contract.paymentStatus ?? '-',
                           onCallTap: () {
                             FocusManager.instance.primaryFocus?.unfocus();

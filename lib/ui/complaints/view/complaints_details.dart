@@ -6,6 +6,7 @@ import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/core/utils/map_launcher.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_details.dart';
 import 'package:raiser_amc/ui/complaints/controller/complaints_controller.dart';
 import 'package:raiser_amc/ui/complaints/modal/details_complaints_modal.dart';
@@ -1639,7 +1640,10 @@ class _ComplaintsDetailsState extends State<ComplaintsDetails> {
 
                             InkWell(
                               onTap: () {
-                                // Open Google Maps location logic
+                                MapLauncher.open(
+                                  mapUrl: client?.mapUrl?.toString(),
+                                  addressParts: [fullAddress],
+                                );
                               },
                               borderRadius: BorderRadius.circular(12),
                               child: Container(

@@ -3,6 +3,7 @@ import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:raiser_amc/core/api_services/api_endpoint.dart';
 import 'package:raiser_amc/core/api_services/const.dart';
 import 'package:raiser_amc/core/network/internet_controller.dart';
@@ -12,7 +13,14 @@ import 'package:raiser_amc/core/utils/custom_error_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_loader.dart';
 import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/ui/subscriptions/modal/auto_renew_modal.dart';
+import 'package:raiser_amc/ui/subscriptions/modal/create_order_modal.dart'
+    as create_order_modal;
+import 'package:raiser_amc/ui/subscriptions/modal/payment_verify_modal.dart'
+    as payment_verify_modal;
+import 'package:raiser_amc/ui/subscriptions/modal/plans_list_modal.dart'
+    as plans_modal;
 import 'package:raiser_amc/ui/subscriptions/modal/subscriptions_modal.dart';
+import 'package:raiser_amc/ui/subscriptions/view/subscription_thank_you_screen.dart';
 
 class SubscriptionsController extends PaginatedController<Subscriptions> {
   final GetConnect _api = GetConnect();
@@ -23,6 +31,16 @@ class SubscriptionsController extends PaginatedController<Subscriptions> {
   final RxString errorMessage = ''.obs;
   final RxBool isAutoRenew = true.obs;
   final RxBool isTogglingAutoRenew = false.obs;
+  final RxBool isPlansLoading = false.obs;
+  final RxBool isUpgrading = false.obs;
+  final RxList<plans_modal.Data> planList = <plans_modal.Data>[].obs;
+
+  late final Razorpay _razorpay;
+  int? _pendingPlanId;
+  String? _pendingPlanName;
+  String? _pendingBillingCycle;
+  int? _pendingCompanyId;
+  num? _pendingAmountInRupees;
 
   String _formatIsoDateOnly(DateTime? dt) {
     if (dt == null) return '';
@@ -185,12 +203,382 @@ class SubscriptionsController extends PaginatedController<Subscriptions> {
     }
   }
 
+  Future<void> fetchPlans() async {
+    if (isPlansLoading.value) return;
+
+    final internetController = Get.find<InternetController>();
+    final bool hasInternet = await internetController.hasInternet();
+    if (!hasInternet) return;
+
+    try {
+      isPlansLoading.value = true;
+
+      final String? token = await SaveDataLocal.getToken();
+      if (token == null || token.isEmpty) return;
+
+      final response = await _api.get(
+        ApiEndpoint.planLists,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      log('PLANS LIST URL: ${ApiEndpoint.planLists}');
+      log('PLANS LIST STATUS: ${response.statusCode}');
+      log('PLANS LIST RESPONSE: ${response.body}');
+
+      if (response.body is! Map) return;
+
+      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
+        response.body,
+      );
+      final result = plans_modal.PlansListModal.fromJson(responseData);
+
+      final bool httpSuccess =
+          response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300;
+      final bool apiSuccess =
+          result.statusCode == null || result.statusCode == 200;
+      final bool statusSuccess = result.status?.toLowerCase() == 'success';
+
+      if (httpSuccess && apiSuccess && statusSuccess) {
+        plansListModal = result;
+        planList.assignAll(result.data ?? <plans_modal.Data>[]);
+      }
+    } catch (e, stackTrace) {
+      log('PLANS LIST ERROR: $e');
+      log('PLANS LIST STACKTRACE: $stackTrace');
+    } finally {
+      isPlansLoading.value = false;
+    }
+  }
+
   @override
   void onInit() {
     super.onInit();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       loadInitial();
+      fetchPlans();
     });
+  }
+
+  @override
+  void onClose() {
+    _razorpay.clear();
+    super.onClose();
+  }
+
+  Future<void> startRazorpayUpgrade({
+    required int planId,
+    required String planName,
+    required String billingCycle,
+  }) async {
+    if (isUpgrading.value) return;
+
+    final internetController = Get.find<InternetController>();
+    final bool hasInternet = await internetController.hasInternet();
+    if (!hasInternet) {
+      if (!(Get.isDialogOpen ?? false)) {
+        showCustomErrorDialog(
+          title: 'No Internet',
+          message: 'Please check your internet connection.',
+          isSuccess: false,
+          buttonText: 'Retry',
+          onTap: () => startRazorpayUpgrade(
+            planId: planId,
+            planName: planName,
+            billingCycle: billingCycle,
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      isUpgrading.value = true;
+      CustomLoader.show(icon: Icons.payment_rounded);
+
+      final String? token = await SaveDataLocal.getToken();
+      if (token == null || token.isEmpty) {
+        CustomLoader.hide();
+        AppSnackbar.show(
+          title: 'Session Error',
+          message: 'Authentication token not found.',
+          isSuccess: false,
+        );
+        return;
+      }
+
+      final String? companyIdStr = await SaveDataLocal.getCompanyId();
+      final int? companyId = int.tryParse((companyIdStr ?? '').trim());
+
+      final Map<String, dynamic> body = {
+        if (companyId != null) 'companyId': companyId,
+        'planId': planId,
+        'billingCycle': billingCycle,
+      };
+
+      final response = await _api.post(
+        ApiEndpoint.createOrder,
+        body,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      CustomLoader.hide();
+
+      log('CREATE ORDER URL: ${ApiEndpoint.createOrder}');
+      log('CREATE ORDER BODY: $body');
+      log('CREATE ORDER STATUS: ${response.statusCode}');
+      log('CREATE ORDER RESPONSE: ${response.body}');
+
+      if (response.body is! Map) {
+        AppSnackbar.show(
+          title: 'Order Error',
+          message: 'Invalid server response. Please try again.',
+          isSuccess: false,
+        );
+        return;
+      }
+
+      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
+        response.body,
+      );
+      final result = create_order_modal.CreateOrderModal.fromJson(responseData);
+
+      final bool httpSuccess =
+          response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300;
+      final bool apiSuccess =
+          result.statusCode == null || result.statusCode == 200;
+      final bool statusSuccess = result.status?.toLowerCase() == 'success';
+
+      if (httpSuccess && apiSuccess && statusSuccess && result.data != null) {
+        createOrderModal = result;
+        final orderData = result.data!;
+
+        _pendingPlanId = orderData.plan?.id ?? planId;
+        _pendingPlanName = orderData.plan?.displayName ?? planName;
+        _pendingBillingCycle = orderData.plan?.billingCycle ?? billingCycle;
+        _pendingCompanyId = orderData.company?.id ?? companyId;
+        _pendingAmountInRupees = orderData.amountInRupees;
+
+        // Read logged-in user's name, phone, and email for Razorpay prefill
+        final Map<String, dynamic>? loginData =
+            await SaveDataLocal.getDataFromLocal();
+        final Map<String, dynamic>? userMap = loginData?['user'] is Map
+            ? Map<String, dynamic>.from(loginData!['user'] as Map)
+            : null;
+        final String loggedUserName =
+            ((userMap?['name'] ?? await SaveDataLocal.getUserName()) ?? '')
+                .toString()
+                .trim();
+        final String loggedUserPhone =
+            (userMap?['phone'] ?? orderData.company?.phone ?? '')
+                .toString()
+                .trim();
+        final String loggedUserEmail =
+            ((userMap?['email'] ??
+                        await SaveDataLocal.getEmail() ??
+                        orderData.company?.email) ??
+                    '')
+                .toString()
+                .trim();
+
+        final String checkoutName = loggedUserName.isNotEmpty
+            ? loggedUserName
+            : (orderData.company?.name ?? 'Raiser AMC');
+
+        final Map<String, dynamic> options = {
+          'key': orderData.keyId ?? '',
+          'amount': orderData.amount ?? 0,
+          'order_id': orderData.orderId ?? '',
+          'currency': orderData.currency ?? 'INR',
+          'name': checkoutName,
+          'description':
+              '${_pendingPlanName ?? planName} (${_pendingBillingCycle ?? billingCycle})',
+          'prefill': {
+            'name': checkoutName,
+            'contact': loggedUserPhone,
+            'email': loggedUserEmail,
+          },
+          'theme': {'color': '#2563EB'},
+        };
+
+        log('RAZORPAY OPTIONS: $options');
+        _razorpay.open(options);
+      } else {
+        AppSnackbar.show(
+          title: 'Order Error',
+          message:
+              result.message ??
+              responseData['message']?.toString() ??
+              'Unable to create Razorpay order.',
+          isSuccess: false,
+        );
+      }
+    } catch (e, stackTrace) {
+      log('CREATE ORDER ERROR: $e');
+      log('CREATE ORDER STACKTRACE: $stackTrace');
+      CustomLoader.hide();
+      AppSnackbar.show(
+        title: 'Error',
+        message: 'Something went wrong while initiating payment.',
+        isSuccess: false,
+      );
+    } finally {
+      isUpgrading.value = false;
+    }
+  }
+
+  Future<void> _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    log('RAZORPAY SUCCESS: orderId=${response.orderId}, paymentId=${response.paymentId}');
+
+    if (_pendingPlanId == null || _pendingBillingCycle == null) return;
+
+    try {
+      CustomLoader.show(icon: Icons.verified_rounded);
+
+      final String? token = await SaveDataLocal.getToken();
+      if (token == null || token.isEmpty) {
+        CustomLoader.hide();
+        AppSnackbar.show(
+          title: 'Session Error',
+          message: 'Authentication token not found.',
+          isSuccess: false,
+        );
+        return;
+      }
+
+      final String startDate = _formatIsoDateOnly(DateTime.now());
+      final Map<String, dynamic> body = {
+        'planId': _pendingPlanId,
+        'billingCycle': _pendingBillingCycle,
+        'startDate': startDate,
+        if (_pendingAmountInRupees != null) 'amount': _pendingAmountInRupees,
+        'autoRenew': false,
+        if (_pendingCompanyId != null) 'companyId': _pendingCompanyId,
+        'razorpay_order_id': response.orderId,
+        'razorpay_payment_id': response.paymentId,
+        'razorpay_signature': response.signature,
+      };
+
+      final apiResponse = await _api.post(
+        ApiEndpoint.verifyPayment,
+        body,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      CustomLoader.hide();
+
+      log('VERIFY PAYMENT URL: ${ApiEndpoint.verifyPayment}');
+      log('VERIFY PAYMENT BODY: $body');
+      log('VERIFY PAYMENT STATUS: ${apiResponse.statusCode}');
+      log('VERIFY PAYMENT RESPONSE: ${apiResponse.body}');
+
+      if (apiResponse.body is! Map) {
+        AppSnackbar.show(
+          title: 'Verification Error',
+          message: 'Invalid server response while verifying payment.',
+          isSuccess: false,
+        );
+        return;
+      }
+
+      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
+        apiResponse.body,
+      );
+      final result = payment_verify_modal.PaymentVerifyModal.fromJson(
+        responseData,
+      );
+
+      final bool httpSuccess =
+          apiResponse.statusCode != null &&
+          apiResponse.statusCode! >= 200 &&
+          apiResponse.statusCode! < 300;
+      final bool apiSuccess =
+          result.statusCode == null ||
+          result.statusCode == 200 ||
+          result.statusCode == 201;
+      final bool statusSuccess = result.status?.toLowerCase() == 'success';
+
+      if (httpSuccess && apiSuccess && statusSuccess) {
+        paymentVerifyModal = result;
+        final verifiedData = result.data;
+
+        final String confirmedPlanName = _pendingPlanName ?? 'Subscription Plan';
+        final String confirmedCycle =
+            verifiedData?.billingCycle ?? _pendingBillingCycle ?? 'Monthly';
+        final num confirmedAmount =
+            verifiedData?.amount ?? _pendingAmountInRupees ?? 0;
+
+        _pendingPlanId = null;
+        _pendingPlanName = null;
+        _pendingBillingCycle = null;
+        _pendingCompanyId = null;
+        _pendingAmountInRupees = null;
+
+        await refreshList();
+
+        Get.to(
+          () => SubscriptionThankYouScreen(
+            planName: confirmedPlanName,
+            billingCycle: confirmedCycle,
+            amount: confirmedAmount,
+            paymentId: response.paymentId,
+            startDate: verifiedData?.startDate,
+            endDate: verifiedData?.endDate,
+          ),
+        );
+      } else {
+        AppSnackbar.show(
+          title: 'Verification Failed',
+          message:
+              result.message ??
+              responseData['message']?.toString() ??
+              'Unable to verify payment.',
+          isSuccess: false,
+        );
+      }
+    } catch (e, stackTrace) {
+      log('VERIFY PAYMENT ERROR: $e');
+      log('VERIFY PAYMENT STACKTRACE: $stackTrace');
+      CustomLoader.hide();
+      AppSnackbar.show(
+        title: 'Error',
+        message: 'Payment verification failed. Please contact support.',
+        isSuccess: false,
+      );
+    }
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    log('RAZORPAY ERROR: code=${response.code}, message=${response.message}');
+    AppSnackbar.show(
+      title: 'Payment Failed',
+      message: response.message ?? 'Payment cancelled or failed.',
+      isSuccess: false,
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    log('RAZORPAY EXTERNAL WALLET: ${response.walletName}');
   }
 
   @override
@@ -208,6 +596,7 @@ class SubscriptionsController extends PaginatedController<Subscriptions> {
         items.assignAll(reloaded);
         isAutoRenew.value = activeSubscription?.autoRenew ?? true;
       }
+      await fetchPlans();
     } finally {
       isRefreshing.value = false;
     }

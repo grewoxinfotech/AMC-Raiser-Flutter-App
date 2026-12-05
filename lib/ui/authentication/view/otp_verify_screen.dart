@@ -1,4 +1,6 @@
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -33,9 +35,15 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
   final List<FocusNode> otpFocusNodes =
   List.generate(4, (_) => FocusNode());
 
+  String? _otpToken;
+  Timer? _resendTimer;
+  int _resendSeconds = 60;
+
   @override
   void initState() {
     super.initState();
+    _otpToken = widget.otpToken;
+    _startResendTimer();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -44,8 +52,34 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
     });
   }
 
+  void _startResendTimer() {
+    _resendTimer?.cancel();
+    if (mounted) {
+      setState(() {
+        _resendSeconds = 60;
+      });
+    }
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendSeconds <= 1) {
+        timer.cancel();
+        setState(() {
+          _resendSeconds = 0;
+        });
+      } else {
+        setState(() {
+          _resendSeconds--;
+        });
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _resendTimer?.cancel();
     for (final controller in otpControllers) {
       controller.dispose();
     }
@@ -80,17 +114,35 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
 
     await authController.verifyOtp(
       otp: otp,
-      otpToken: widget.otpToken,
+      otpToken: _otpToken ?? widget.otpToken,
     );
   }
 
-  // CLEAR OTP
-  void clearOtp() {
+  // CLEAR OTP & RESEND
+  Future<void> clearOtp() async {
+    if (_resendSeconds > 0) return;
+
     for (final controller in otpControllers) {
       controller.clear();
     }
 
     otpFocusNodes[0].requestFocus();
+
+    final phone = (widget.mobileNumber ?? '').trim();
+    if (phone.isEmpty) return;
+
+    final authController = Get.isRegistered<AuthenticationController>()
+        ? Get.find<AuthenticationController>()
+        : Get.put(AuthenticationController());
+
+    final newToken = await authController.loginOtp(
+      phoneNumber: phone,
+      isResend: true,
+    );
+    if (newToken != null && newToken.isNotEmpty) {
+      _otpToken = newToken;
+      _startResendTimer();
+    }
   }
 
   // OTP BOXES
@@ -284,13 +336,17 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
 
                 // RESEND OTP BUTTON
                 TextButton(
-                  onPressed: clearOtp,
+                  onPressed: _resendSeconds > 0 ? null : clearOtp,
                   child: Text(
-                    'Resend OTP',
+                    _resendSeconds > 0
+                        ? 'Resend OTP in ${_resendSeconds}s'
+                        : 'Resend OTP',
                     style: TextStyle(
                       fontSize: 13.5.sp,
                       fontFamily: AppFonts.semiBold,
-                      color: AppColors.primary,
+                      color: _resendSeconds > 0
+                          ? AppColors.textSecondary
+                          : AppColors.primary,
                     ),
                   ),
                 ),

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
@@ -9,6 +11,7 @@ import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/core/utils/map_launcher.dart';
 import 'package:raiser_amc/ui/equipment/controller/equipment_controller.dart';
 import 'package:raiser_amc/ui/equipment/view/create_update_equipmnet.dart';
 import 'package:raiser_amc/ui/equipment/view/create_update_service.dart';
@@ -36,10 +39,17 @@ class _EquipmentListState extends State<EquipmentList> {
           ? Get.find<EquipmentController>()
           : Get.put(EquipmentController());
 
+  bool _isTechnician = SaveDataLocal.isTechnicianCached;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    SaveDataLocal.isTechnician().then((val) {
+      if (mounted && val != _isTechnician) {
+        setState(() => _isTechnician = val);
+      }
+    });
   }
 
   void _onScroll() {
@@ -78,28 +88,30 @@ class _EquipmentListState extends State<EquipmentList> {
       bottomNavigationBar: const CustomBottomBar(
         selected: 2,
       ),
-      floatingActionButton: CustomButton(
-        text: 'Add Equipment',
-        icon: Icons.add_rounded,
-        iconAtStart: true,
-        width: 45.w,
-        height: 5.6.h,
-        fontSize: 14.5.sp,
-        onPressed: () {
-          EquipmentTypeBottomSheet.show(
-            context: context,
-            onEquipmentTap: () {
-              Get.to(() => CreateUpdateEquipmnet());
-            },
-            onSparePartTap: () {
-              Get.to(() => CreateUpdateSparePart());
-            },
-            onServiceTap: () {
-              Get.to(() => CreateUpdateService(isEdit: false,));
-            },
-          );
-        },
-      ),
+      floatingActionButton: _isTechnician
+          ? null
+          : CustomButton(
+              text: 'Add Equipment',
+              icon: Icons.add_rounded,
+              iconAtStart: true,
+              width: 45.w,
+              height: 5.6.h,
+              fontSize: 14.5.sp,
+              onPressed: () {
+                EquipmentTypeBottomSheet.show(
+                  context: context,
+                  onEquipmentTap: () {
+                    Get.to(() => CreateUpdateEquipmnet());
+                  },
+                  onSparePartTap: () {
+                    Get.to(() => CreateUpdateSparePart());
+                  },
+                  onServiceTap: () {
+                    Get.to(() => CreateUpdateService(isEdit: false));
+                  },
+                );
+              },
+            ),
       body: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
@@ -257,13 +269,28 @@ class _EquipmentListState extends State<EquipmentList> {
                                 : item.createdAt,
                           ),
                           price: item.price != null && item.price!.isNotEmpty
-                              ? '₹${item.price}'
+                              ? CurrencyFormatter.format(item.price)
                               : '-',
                           onMapTap: () {
                             FocusManager.instance.primaryFocus?.unfocus();
-                            Get.snackbar(
-                              'Map',
-                              'Map functionality will be connected later.',
+                            final String eqUrl =
+                                (item.mapUrl?.toString() ?? '').trim();
+                            final String clientUrl =
+                                (item.client?.mapUrl?.toString() ?? '').trim();
+                            MapLauncher.open(
+                              mapUrl:
+                                  (eqUrl.isNotEmpty &&
+                                      eqUrl.toLowerCase() != 'null')
+                                  ? eqUrl
+                                  : clientUrl,
+                              addressParts: [
+                                item.location?.toString(),
+                                item.client?.street,
+                                item.client?.city,
+                                item.client?.state,
+                                item.client?.postalCode,
+                                item.client?.country,
+                              ],
                             );
                           },
                           onCallTap: () {

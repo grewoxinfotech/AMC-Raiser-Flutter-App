@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/create_update_amc_contracts.dart';
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
 import 'package:raiser_amc/ui/company_profile/view/comapny_%20security_profile.dart';
 import 'package:raiser_amc/ui/company_profile/view/company_profile.dart';
 import 'package:raiser_amc/ui/company_profile/view/personal_information.dart';
@@ -73,6 +76,14 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
 
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  @override
+  void initState() {
+    super.initState();
+    if (!Get.isRegistered<ProfileController>()) {
+      Get.put(ProfileController());
+    }
+  }
 
   final HomeController homeController =
       Get.isRegistered<HomeController>()
@@ -145,17 +156,18 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                             ],
                           ),
                         ),
-                        PopupMenuItem(
-                          value: 'company',
-                          child: Row(
-                            children: [
-                              Icon(Icons.business_outlined,
-                                  color: AppColors.primary, size: 18.sp),
-                              SizedBox(width: 3.w),
-                              Text('Company Profile'),
-                            ],
+                        if (!SaveDataLocal.isTechnicianCached)
+                          PopupMenuItem(
+                            value: 'company',
+                            child: Row(
+                              children: [
+                                Icon(Icons.business_outlined,
+                                    color: AppColors.primary, size: 18.sp),
+                                SizedBox(width: 3.w),
+                                Text('Company Profile'),
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                     ).then((value) {
                       if (value == null) return;
@@ -185,6 +197,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                     ),
                     child: Column(
                       children: [
+
                         Container(
                           width: double.infinity,
                           padding: EdgeInsets.all(3.5.w),
@@ -194,38 +207,36 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                               end: Alignment.bottomRight,
                               colors: [
                                 Colors.white,
-                                Color(0xFFF8FAFF),
-                                Color(0xFFEFF6FF),
+                                Color(0xFFF8F8F8),
+                                Color(0xFFEFEFEF),
                               ],
                             ),
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(
-                              color: const Color(0xFFE2EAF8),
+                              color: const Color(0xFFE5E5E5),
                               width: 1,
                             ),
                             boxShadow: [
-                              // Main elevated shadow
+                              // Main Black Elevated Shadow
                               BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.13),
+                                color: Colors.black.withValues(alpha: 0.10),
                                 blurRadius: 18,
                                 spreadRadius: 1,
                                 offset: const Offset(0, 7),
                               ),
 
-                              // Bottom depth shadow
+                              // Bottom Depth Shadow
                               BoxShadow(
-                                color: AppColors.textPrimary.withValues(
-                                  alpha: 0.07,
-                                ),
-                                blurRadius: 5,
-                                offset: const Offset(0, 3),
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 7,
+                                offset: const Offset(2, 4),
                               ),
 
-                              // Top highlight
+                              // Top White Highlight
                               BoxShadow(
-                                color: AppColors.white,
-                                blurRadius: 4,
-                                offset: Offset(-2, -2),
+                                color: Colors.white.withValues(alpha: 0.95),
+                                blurRadius: 6,
+                                offset: const Offset(-3, -3),
                               ),
                             ],
                           ),
@@ -238,8 +249,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                 children: [
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           'Company Dashboard',
@@ -271,20 +281,28 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                       vertical: 0.6.h,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.primarySurface,
+                                      gradient: const LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.white,
+                                          Color(0xFFEAEAEA),
+                                        ],
+                                      ),
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(
-                                        color: AppColors.primary.withValues(
-                                          alpha: 0.12,
-                                        ),
+                                        color: const Color(0xFFE0E0E0),
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: AppColors.primary.withValues(
-                                            alpha: 0.08,
-                                          ),
-                                          blurRadius: 5,
-                                          offset: const Offset(0, 2),
+                                          color: Colors.black.withValues(alpha: 0.09),
+                                          blurRadius: 6,
+                                          offset: const Offset(1, 3),
+                                        ),
+                                        BoxShadow(
+                                          color: Colors.white,
+                                          blurRadius: 4,
+                                          offset: const Offset(-2, -2),
                                         ),
                                       ],
                                     ),
@@ -293,7 +311,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                       style: TextStyle(
                                         fontSize: 13.sp,
                                         fontFamily: AppFonts.semiBold,
-                                        color: AppColors.primary,
+                                        color: AppColors.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -302,6 +320,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
 
                               SizedBox(height: 1.8.h),
 
+                              // NEW AMC CONTRACT BUTTON
                               Container(
                                 width: double.infinity,
                                 height: 5.5.h,
@@ -317,19 +336,26 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                   ),
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
+                                    // Black Bottom Shadow
                                     BoxShadow(
-                                      color: AppColors.primaryDark.withValues(
-                                        alpha: 0.30,
-                                      ),
+                                      color: AppColors.black.withValues(alpha: 0.20),
                                       blurRadius: 9,
-                                      offset: const Offset(0, 4),
+                                      spreadRadius: 0.5,
+                                      offset: const Offset(0, 5),
                                     ),
+
+                                    // Soft Black Shadow
                                     BoxShadow(
-                                      color: AppColors.primary.withValues(
-                                        alpha: 0.15,
-                                      ),
+                                      color: AppColors.black.withValues(alpha: 0.08),
                                       blurRadius: 5,
                                       offset: const Offset(0, 2),
+                                    ),
+
+                                    // White Top Highlight
+                                    BoxShadow(
+                                      color: AppColors.white.withValues(alpha: 0.65),
+                                      blurRadius: 4,
+                                      offset: const Offset(-2, -2),
                                     ),
                                   ],
                                 ),
@@ -337,7 +363,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                   text: 'New AMC Contract',
                                   width: 20.w,
                                   onPressed: () {
-                                    Get.to(()=>CreateUpdateAmcContracts());
+                                    Get.to(() => CreateUpdateAmcContracts());
                                   },
                                   fontSize: 15.sp,
                                 ),
@@ -345,6 +371,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                             ],
                           ),
                         ),
+
 
                         SizedBox(height: 2.h),
 
@@ -368,7 +395,9 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
 
                             DashboardStatCard(
                               title: 'TOTAL REVENUE',
-                              value: data?.financials?.totalRevenue.toString() ?? '₹0',
+                              value: CurrencyFormatter.format(
+                                data?.financials?.totalRevenue,
+                              ),
                               icon: Icons.currency_rupee_rounded,
                               iconColor: AppColors.success,
                               iconBackground: AppColors.successSurface,
@@ -466,7 +495,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                   ),
 
                                   Text(
-                                    'Billed: ₹${data?.financials?.totalRevenue ?? '0'}',
+                                    'Billed: ${CurrencyFormatter.format(data?.financials?.totalRevenue)}',
                                     style: TextStyle(
                                       fontSize: 14.sp,
                                       fontFamily: AppFonts.medium,
@@ -523,7 +552,9 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                           SizedBox(height: 0.5.h),
 
                                           Text(
-                                            '₹${data?.financials?.paidRevenue ?? '0'}',
+                                            CurrencyFormatter.format(
+                                              data?.financials?.paidRevenue,
+                                            ),
                                             style: TextStyle(
                                               fontSize: 16.sp,
                                               fontFamily: AppFonts.bold,
@@ -590,7 +621,9 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                           SizedBox(height: 0.5.h),
 
                                           Text(
-                                            '₹${data?.financials?.pendingRevenue ?? '0'}',
+                                            CurrencyFormatter.format(
+                                              data?.financials?.pendingRevenue,
+                                            ),
                                             style: TextStyle(
                                               fontSize: 16.sp,
                                               fontFamily: AppFonts.bold,

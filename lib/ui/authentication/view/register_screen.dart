@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -37,9 +39,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final List<FocusNode> otpFocusNodes = List.generate(4, (_) => FocusNode());
 
   bool isOtpStep = false;
+  Timer? _resendTimer;
+  int _resendSeconds = 60;
+
+  void _startResendTimer() {
+    _resendTimer?.cancel();
+    if (mounted) {
+      setState(() {
+        _resendSeconds = 60;
+      });
+    }
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendSeconds <= 1) {
+        timer.cancel();
+        setState(() {
+          _resendSeconds = 0;
+        });
+      } else {
+        setState(() {
+          _resendSeconds--;
+        });
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _resendTimer?.cancel();
     nameController.dispose();
     emailController.dispose();
     mobileController.dispose();
@@ -56,13 +86,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _fillOtpFromResponse(String? otp) {
-    final code = (otp ?? '').trim();
-    for (int i = 0; i < otpControllers.length; i++) {
-      otpControllers[i].text = i < code.length ? code[i] : '';
-    }
-  }
-
   Future<void> continueToOtp() async {
     if (!formKey.currentState!.validate()) return;
 
@@ -75,17 +98,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (result == null || !mounted) return;
 
-    _fillOtpFromResponse(result.data?.otp);
+    for (final controller in otpControllers) {
+      controller.clear();
+    }
 
     setState(() {
       isOtpStep = true;
     });
+    _startResendTimer();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        final len = (result.data?.otp ?? '').trim().length;
-        final focusIndex = len >= 4 ? 3 : len;
-        otpFocusNodes[focusIndex].requestFocus();
+        otpFocusNodes[0].requestFocus();
       }
     });
   }
@@ -381,31 +405,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   SizedBox(height: 2.h),
 
                   TextButton(
-                    onPressed: () async {
-                      for (final controller in otpControllers) {
-                        controller.clear();
-                      }
-                      final result = await authController.sendSignupOtp(
-                        name: nameController.text,
-                        email: emailController.text,
-                        phone: mobileController.text,
-                        password: passwordController.text,
-                      );
-                      if (result != null && mounted) {
-                        _fillOtpFromResponse(result.data?.otp);
-                        final len = (result.data?.otp ?? '').trim().length;
-                        final focusIndex = len >= 4 ? 3 : len;
-                        otpFocusNodes[focusIndex].requestFocus();
-                      } else if (mounted) {
-                        otpFocusNodes[0].requestFocus();
-                      }
-                    },
+                    onPressed: _resendSeconds > 0
+                        ? null
+                        : () async {
+                            for (final controller in otpControllers) {
+                              controller.clear();
+                            }
+                            final result = await authController.sendSignupOtp(
+                              name: nameController.text,
+                              email: emailController.text,
+                              phone: mobileController.text,
+                              password: passwordController.text,
+                            );
+                            if (result != null && mounted) {
+                              _startResendTimer();
+                            }
+                            if (mounted) {
+                              otpFocusNodes[0].requestFocus();
+                            }
+                          },
                     child: Text(
-                      'Resend OTP',
+                      _resendSeconds > 0
+                          ? 'Resend OTP in ${_resendSeconds}s'
+                          : 'Resend OTP',
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontFamily: AppFonts.semiBold,
-                        color: AppColors.primary,
+                        color: _resendSeconds > 0
+                            ? AppColors.textSecondary
+                            : AppColors.primary,
                       ),
                     ),
                   ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
@@ -33,16 +34,17 @@ class _EditPersonalInformationState extends State<EditPersonalInformation> {
   Worker? _profileWorker;
 
   void _populateFields() {
+    final t = profileController.technicianProfile.value;
     final u = profileController.primaryUser.value;
     final c = profileController.company.value;
-    nameController.text = u?.name ?? c?.name ?? '';
-    emailController.text = u?.email ?? c?.email ?? '';
-    phoneController.text = c?.phone ?? '';
-    streeAddressController.text = c?.street ?? '';
-    cityController.text = c?.city ?? '';
-    stateController.text = c?.state ?? '';
-    postalCodeController.text = c?.postalCode ?? '';
-    countryController.text = c?.country ?? '';
+    nameController.text = t?.name ?? u?.name ?? c?.name ?? '';
+    emailController.text = t?.email ?? u?.email ?? c?.email ?? '';
+    phoneController.text = t?.phone ?? c?.phone ?? '';
+    streeAddressController.text = t?.street ?? c?.street ?? '';
+    cityController.text = t?.city ?? c?.city ?? '';
+    stateController.text = t?.state ?? c?.state ?? '';
+    postalCodeController.text = t?.postalCode ?? c?.postalCode ?? '';
+    countryController.text = t?.country ?? c?.country ?? '';
   }
 
   @override
@@ -53,12 +55,20 @@ class _EditPersonalInformationState extends State<EditPersonalInformation> {
       if (!mounted) return;
       _populateFields();
     });
-    if (profileController.company.value == null &&
-        !profileController.isLoading.value) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        profileController.fetchProfile();
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final isTech = await SaveDataLocal.isTechnician();
+      if (isTech) {
+        if (profileController.technicianProfile.value == null &&
+            !profileController.isLoading.value) {
+          profileController.fetchTechnicianProfile();
+        }
+      } else {
+        if (profileController.company.value == null &&
+            !profileController.isLoading.value) {
+          profileController.fetchProfile();
+        }
+      }
+    });
   }
 
   @override

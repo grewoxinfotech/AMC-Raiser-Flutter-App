@@ -15,10 +15,14 @@ class ApiEndpoint {
   static String otpRegister = "${BASEURL}auth/signup-otp";
   static String signupOtpVerified = "${BASEURL}auth/verify-signup-otp";
   static String register = "${BASEURL}auth/register";
-  
+
+  static String forgatPassword = "${BASEURL}auth/forgot-password-otp";
+  static String virifyResetOtp = "${BASEURL}auth/verify-reset-otp";
+  static String resetPassword = "${BASEURL}auth/reset-password-otp";
 
   // Home Module API
   static String home = "${BASEURL}companies/stats/me";
+  static String TechnicianHome = "${BASEURL}dashboard/stats";
 
   // Client Module API
   static String clients = "${BASEURL}companies/users";
@@ -93,6 +97,9 @@ class ApiEndpoint {
   // Subscriptions Module API
   static String subscriptions =  "${BASEURL}subscriptions";
   static String autoRenew =  "${BASEURL}subscriptions";
+  static String planLists =  "${BASEURL}plans/active";
+  static String createOrder = "${BASEURL}subscriptions/razorpay/create-order";
+  static String verifyPayment = "${BASEURL}subscriptions/razorpay/verify-payment";
 
   // Settings Module API
   static String settings = "${BASEURL}settings";
@@ -104,5 +111,11 @@ class ApiEndpoint {
   static String updateProfile = "${BASEURL}auth/profile";
   static String updateCompanyProfile = "${BASEURL}companies/me";
   static String passwordChange = "${BASEURL}auth/change-password";
+  static String technicianProfile = "${BASEURL}auth/profile";
+
+  //Notifications Module API
+  static String notificationList = "${BASEURL}notifications";
+  static String readNotification = "${BASEURL}notifications";
+  static String readAllNotification = "${BASEURL}notifications/read-all";
 
 }

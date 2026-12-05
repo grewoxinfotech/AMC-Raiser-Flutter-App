@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get/get_utils/get_utils.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
@@ -64,10 +65,17 @@ class _ComplaintsListState extends State<ComplaintsList> {
     'Low',
   ];
 
+  bool _isTechnician = SaveDataLocal.isTechnicianCached;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    SaveDataLocal.isTechnician().then((val) {
+      if (mounted && val != _isTechnician) {
+        setState(() => _isTechnician = val);
+      }
+    });
   }
 
   void _onScroll() {
@@ -115,17 +123,19 @@ class _ComplaintsListState extends State<ComplaintsList> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: const CustomBottomBar(selected: -3),
-      floatingActionButton: CustomButton(
-        text: 'Add Complaints',
-        icon: Icons.add_rounded,
-        iconAtStart: true,
-        width: 50.w,
-        height: 5.6.h,
-        fontSize: 14.5.sp,
-        onPressed: () {
-            Get.to(()=>CreateUpdateComplaint(isEdit: false,));
-        },
-      ),
+      floatingActionButton: _isTechnician
+          ? null
+          : CustomButton(
+              text: 'Add Complaints',
+              icon: Icons.add_rounded,
+              iconAtStart: true,
+              width: 50.w,
+              height: 5.6.h,
+              fontSize: 14.5.sp,
+              onPressed: () {
+                Get.to(() => CreateUpdateComplaint(isEdit: false));
+              },
+            ),
       body: Column(
         children: [
           SizedBox(height: 6.h),

@@ -2,10 +2,13 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_list.dart';
 import 'package:raiser_amc/ui/clients/view/client_screen.dart';
 import 'package:raiser_amc/ui/equipment/view/equipment_list.dart';
 import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/home_screen/view/technician_home_screen.dart';
+import 'package:raiser_amc/ui/service_visits/view/service_visits_list.dart';
 import 'package:raiser_amc/ui/technicians/view/technicians_list.dart';
 import 'package:sizer/sizer.dart';
 
@@ -24,19 +27,27 @@ class CustomBottomBar extends StatefulWidget {
 
 class _CustomBottomBarState extends State<CustomBottomBar> {
   late int selected;
+  bool _isTechnician = SaveDataLocal.isTechnicianCached;
 
-  final List<Map<String, dynamic>> items = [
+  List<Map<String, dynamic>> get items => [
     {'title': 'Home', 'icon': Icons.home_rounded},
     {'title': 'Clients', 'icon': Icons.groups_rounded},
     {'title': 'Equipment', 'icon': Icons.precision_manufacturing_rounded},
     {'title': 'AMC', 'icon': Icons.verified_user_rounded},
-    {'title': 'Technicians', 'icon': Icons.engineering_rounded},
+    _isTechnician
+        ? {'title': 'Service', 'icon': Icons.calendar_today_rounded}
+        : {'title': 'Technicians', 'icon': Icons.engineering_rounded},
   ];
 
   @override
   void initState() {
     super.initState();
     selected = widget.selected;
+    SaveDataLocal.isTechnician().then((val) {
+      if (mounted && val != _isTechnician) {
+        setState(() => _isTechnician = val);
+      }
+    });
   }
 
   @override
@@ -50,11 +61,16 @@ class _CustomBottomBarState extends State<CustomBottomBar> {
 
 
   void onItemTap(int index) {
-    if (selected == index) return;
+    final int activeIndex = (_isTechnician && selected == -2) ? 4 : selected;
+    if (activeIndex == index) return;
 
     switch (index) {
       case 0:
-        Get.offAll<Widget>(() => CompanyHomeScreen());
+        if (_isTechnician) {
+          Get.offAll<Widget>(() => const TechnicianHomeScreen());
+        } else {
+          Get.offAll<Widget>(() => CompanyHomeScreen());
+        }
         break;
 
       case 1:
@@ -70,7 +86,11 @@ class _CustomBottomBarState extends State<CustomBottomBar> {
         break;
 
       case 4:
-        Get.offAll<Widget>(() => const TechniciansList());
+        if (_isTechnician) {
+          Get.offAll<Widget>(() => const ServiceVisitsList());
+        } else {
+          Get.offAll<Widget>(() => const TechniciansList());
+        }
         break;
     }
   }
@@ -115,7 +135,9 @@ class _CustomBottomBarState extends State<CustomBottomBar> {
             child: Row(
               children: List.generate(items.length, (index) {
                 final item = items[index];
-                final bool isActive = selected == index;
+                final int activeIndex =
+                    (_isTechnician && selected == -2) ? 4 : selected;
+                final bool isActive = activeIndex == index;
 
                 return Expanded(
                   child: GestureDetector(

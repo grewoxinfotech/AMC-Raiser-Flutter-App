@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:raiser_amc/core/api_services/api_endpoint.dart';
@@ -9,16 +10,22 @@ import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/utils/custom_error_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_loader.dart';
 import 'package:raiser_amc/core/utils/custom_snackbar.dart';
+import 'package:raiser_amc/ui/authentication/modal/forget_password_modal.dart';
+import 'package:raiser_amc/ui/authentication/modal/forgetpassword_reset_modal.dart';
 import 'package:raiser_amc/ui/authentication/modal/login_modal.dart';
 import 'package:raiser_amc/ui/authentication/modal/login_otp_modal.dart';
 import 'package:raiser_amc/ui/authentication/modal/register_modal.dart';
 import 'package:raiser_amc/ui/authentication/modal/signup_otp_modal.dart';
 import 'package:raiser_amc/ui/authentication/modal/signup_otp_varified_modal.dart';
 import 'package:raiser_amc/ui/authentication/modal/verify_otp_modal.dart';
+import 'package:raiser_amc/ui/authentication/modal/verify_reset_otp_modal.dart';
+import 'package:raiser_amc/ui/authentication/view/forget_password_change.dart';
+import 'package:raiser_amc/ui/authentication/view/forget_password_otp_screen.dart';
 import 'package:raiser_amc/ui/authentication/view/login_screen.dart';
 import 'package:raiser_amc/ui/authentication/view/otp_verify_screen.dart';
 import 'package:raiser_amc/ui/company_profile/view/company_profile.dart';
 import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/home_screen/view/technician_home_screen.dart';
 
 class AuthenticationController extends GetxController {
   final RxBool isLoading = false.obs;
@@ -32,13 +39,47 @@ class AuthenticationController extends GetxController {
   final RxString signupPassword = ''.obs;
   final RxString signupOtp = ''.obs;
   final RxString signupOtpToken = ''.obs;
+  final RxString verifiedResetToken = ''.obs;
   final RxString fcmToken = ''.obs;
 
   String get _deviceType => GetPlatform.isIOS ? 'ios' : 'android';
 
+  @override
+  void onInit() {
+    super.onInit();
+    _initFcmToken();
+  }
+
+  Future<void> _initFcmToken() async {
+    try {
+      await FirebaseMessaging.instance.requestPermission();
+      final String? token = await FirebaseMessaging.instance.getToken();
+      if (token != null && token.trim().isNotEmpty) {
+        fcmToken.value = token.trim();
+        log('FCM TOKEN FETCHED: ${fcmToken.value}');
+      }
+      FirebaseMessaging.instance.onTokenRefresh.listen((newToken) {
+        if (newToken.trim().isNotEmpty) {
+          fcmToken.value = newToken.trim();
+        }
+      });
+    } catch (e) {
+      log('FCM INIT ERROR: $e');
+    }
+  }
+
   Future<String> _getFcmToken() async {
-    // Once firebase_messaging is added via `flutter pub add firebase_messaging`,
-    // replace/populate fcmToken.value from FirebaseMessaging.instance.getToken().
+    if (fcmToken.value.trim().isNotEmpty) {
+      return fcmToken.value.trim();
+    }
+    try {
+      final String? token = await FirebaseMessaging.instance.getToken();
+      if (token != null && token.trim().isNotEmpty) {
+        fcmToken.value = token.trim();
+      }
+    } catch (e) {
+      log('FCM TOKEN ERROR: $e');
+    }
     return fcmToken.value.trim();
   }
 
@@ -68,14 +109,18 @@ class AuthenticationController extends GetxController {
       CustomLoader.show(icon: Icons.lock_rounded);
 
       final String tokenForDevice = await _getFcmToken();
+      final Map<String, dynamic> payload = {
+        'email': email.trim(),
+        'password': password,
+        'fcmToken': tokenForDevice,
+        'deviceType': _deviceType,
+      };
+      log('LOGIN URL: ${ApiEndpoint.login}');
+      log('LOGIN PAYLOAD: $payload');
+
       final response = await _api.post(
         ApiEndpoint.login,
-        {
-          'email': email.trim(),
-          'password': password,
-          'fcmToken': tokenForDevice,
-          'deviceType': _deviceType,
-        },
+        payload,
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -134,7 +179,11 @@ class AuthenticationController extends GetxController {
           isSuccess: true,
         );
 
-        Get.offAll(() => CompanyHomeScreen());
+        if (SaveDataLocal.isTechnicianCached) {
+          Get.offAll(() => const TechnicianHomeScreen());
+        } else {
+          Get.offAll(() => CompanyHomeScreen());
+        }
       } else {
         AppSnackbar.show(
           title: 'Login Failed',
@@ -266,8 +315,11 @@ class AuthenticationController extends GetxController {
     }
   }
 
- Future<void> loginOtp({required String phoneNumber}) async {
-    if (isLoading.value) return;
+ Future<String?> loginOtp({
+    required String phoneNumber,
+    bool isResend = false,
+  }) async {
+    if (isLoading.value) return null;
 
     final String mobile = phoneNumber.trim();
 
@@ -277,7 +329,7 @@ class AuthenticationController extends GetxController {
         message: 'Please enter your mobile number.',
         isSuccess: false,
       );
-      return;
+      return null;
     }
 
     final internetController = Get.find<InternetController>();
@@ -290,10 +342,10 @@ class AuthenticationController extends GetxController {
           message: 'Please check your internet connection.',
           isSuccess: false,
           buttonText: 'Retry',
-          onTap: () => loginOtp(phoneNumber: mobile),
+          onTap: () => loginOtp(phoneNumber: mobile, isResend: isResend),
         );
       }
-      return;
+      return null;
     }
 
     try {
@@ -322,7 +374,7 @@ class AuthenticationController extends GetxController {
           message: 'Invalid server response. Please try again.',
           isSuccess: false,
         );
-        return;
+        return null;
       }
 
       final Map<String, dynamic> responseData =
@@ -350,7 +402,7 @@ class AuthenticationController extends GetxController {
             message: 'OTP token not received from server.',
             isSuccess: false,
           );
-          return;
+          return null;
         }
 
         AppSnackbar.show(
@@ -359,11 +411,15 @@ class AuthenticationController extends GetxController {
           isSuccess: true,
         );
 
-        Get.to(() => OtpVerifyScreen(
-          isLoginOtp: true,
-          mobileNumber: mobile,
-          otpToken: otpToken,
-        ));
+        if (!isResend) {
+          Get.to(() => OtpVerifyScreen(
+            isLoginOtp: true,
+            mobileNumber: mobile,
+            otpToken: otpToken,
+          ));
+        }
+
+        return otpToken;
       } else {
 
         AppSnackbar.show(
@@ -373,6 +429,7 @@ class AuthenticationController extends GetxController {
               'Unable to send OTP. Please try again.',
           isSuccess: false,
         );
+        return null;
       }
     } catch (e) {
       log('LOGIN OTP API ERROR: $e');
@@ -383,6 +440,7 @@ class AuthenticationController extends GetxController {
         message: 'Something went wrong. Please try again.',
         isSuccess: false,
       );
+      return null;
     } finally {
 
       CustomLoader.hide();
@@ -498,7 +556,11 @@ class AuthenticationController extends GetxController {
           isSuccess: true,
         );
 
-        Get.offAll(() => CompanyHomeScreen());
+        if (SaveDataLocal.isTechnicianCached) {
+          Get.offAll(() => const TechnicianHomeScreen());
+        } else {
+          Get.offAll(() => CompanyHomeScreen());
+        }
       } else {
         AppSnackbar.show(
           title: 'Verification Failed',
@@ -828,6 +890,425 @@ class AuthenticationController extends GetxController {
     } catch (e) {
       log('VERIFY SIGNUP / REGISTER ERROR: $e');
       CustomLoader.hide();
+      AppSnackbar.show(
+        title: 'Error',
+        message: 'Something went wrong. Please try again.',
+        isSuccess: false,
+      );
+    } finally {
+      CustomLoader.hide();
+      isLoading.value = false;
+    }
+  }
+
+  Future<String?> forgotPasswordOtp({
+    required String phoneNumber,
+    bool isResend = false,
+  }) async {
+    if (isLoading.value) return null;
+
+    final String mobile = phoneNumber.trim();
+
+    if (mobile.isEmpty) {
+      AppSnackbar.show(
+        title: 'Validation Error',
+        message: 'Please enter your mobile number.',
+        isSuccess: false,
+      );
+      return null;
+    }
+
+    final internetController = Get.find<InternetController>();
+    final bool hasInternet = await internetController.hasInternet();
+
+    if (!hasInternet) {
+      if (!(Get.isDialogOpen ?? false)) {
+        showCustomErrorDialog(
+          title: 'No Internet',
+          message: 'Please check your internet connection.',
+          isSuccess: false,
+          buttonText: 'Retry',
+          onTap: () => forgotPasswordOtp(
+            phoneNumber: mobile,
+            isResend: isResend,
+          ),
+        );
+      }
+      return null;
+    }
+
+    try {
+      isLoading.value = true;
+      CustomLoader.show(icon: Icons.lock_reset_rounded);
+
+      final response = await _api.post(
+        ApiEndpoint.forgatPassword,
+        {'phone': mobile},
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      log('FORGOT PASSWORD OTP URL: ${ApiEndpoint.forgatPassword}');
+      log('FORGOT PASSWORD OTP REQUEST: $mobile');
+      log('FORGOT PASSWORD OTP STATUS: ${response.statusCode}');
+      log('FORGOT PASSWORD OTP RESPONSE: ${response.body}');
+      CustomLoader.hide();
+
+      if (response.body is! Map) {
+        AppSnackbar.show(
+          title: 'OTP Failed',
+          message: 'Invalid server response. Please try again.',
+          isSuccess: false,
+        );
+        return null;
+      }
+
+      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
+        response.body,
+      );
+
+      forgetPasswordModal = ForgetPasswordModal.fromJson(responseData);
+
+      final bool httpSuccess =
+          response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300;
+
+      final bool apiSuccess =
+          forgetPasswordModal?.statusCode == null ||
+          forgetPasswordModal?.statusCode == 200;
+
+      final bool statusSuccess =
+          forgetPasswordModal?.status?.toLowerCase() == 'success';
+
+      if (httpSuccess && apiSuccess && statusSuccess) {
+        final String? otpToken = forgetPasswordModal?.data?.otpToken;
+
+        if (otpToken == null || otpToken.isEmpty) {
+          AppSnackbar.show(
+            title: 'OTP Failed',
+            message: 'OTP token not received from server.',
+            isSuccess: false,
+          );
+          return null;
+        }
+
+        AppSnackbar.show(
+          title: 'OTP Sent',
+          message:
+              forgetPasswordModal?.data?.message ??
+              forgetPasswordModal?.message ??
+              'OTP sent to mobile phone.',
+          isSuccess: true,
+        );
+
+        if (!isResend) {
+          Get.to(
+            () => ForgetPasswordOtpScreen(
+              emailOrPhone: mobile,
+              otpToken: otpToken,
+            ),
+          );
+        }
+
+        return otpToken;
+      } else {
+        AppSnackbar.show(
+          title: 'OTP Failed',
+          message:
+              forgetPasswordModal?.message ??
+              responseData['message']?.toString() ??
+              'Unable to send OTP. Please try again.',
+          isSuccess: false,
+        );
+        return null;
+      }
+    } catch (e) {
+      log('FORGOT PASSWORD OTP API ERROR: $e');
+      CustomLoader.hide();
+
+      AppSnackbar.show(
+        title: 'Error',
+        message: 'Something went wrong. Please try again.',
+        isSuccess: false,
+      );
+      return null;
+    } finally {
+      CustomLoader.hide();
+      isLoading.value = false;
+    }
+  }
+
+  Future<String?> verifyResetOtp({
+    required String otp,
+    required String? otpToken,
+  }) async {
+    if (isLoading.value) return null;
+
+    final String cleanOtp = otp.trim();
+    if (cleanOtp.length != 4) {
+      AppSnackbar.show(
+        title: 'Invalid OTP',
+        message: 'Please enter a valid 4-digit OTP.',
+        isSuccess: false,
+      );
+      return null;
+    }
+
+    if (otpToken == null || otpToken.trim().isEmpty) {
+      AppSnackbar.show(
+        title: 'Session Expired',
+        message: 'OTP token missing. Please request a new OTP.',
+        isSuccess: false,
+      );
+      return null;
+    }
+
+    final internetController = Get.find<InternetController>();
+    final bool hasInternet = await internetController.hasInternet();
+
+    if (!hasInternet) {
+      if (!(Get.isDialogOpen ?? false)) {
+        showCustomErrorDialog(
+          title: 'No Internet',
+          message: 'Please check your internet connection.',
+          isSuccess: false,
+          buttonText: 'Retry',
+          onTap: () => verifyResetOtp(otp: cleanOtp, otpToken: otpToken),
+        );
+      }
+      return null;
+    }
+
+    try {
+      isLoading.value = true;
+      CustomLoader.show(icon: Icons.verified_user_rounded);
+
+      final response = await _api.post(
+        ApiEndpoint.virifyResetOtp,
+        {
+          'otp': cleanOtp,
+          'otpToken': otpToken.trim(),
+        },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      log('VERIFY RESET OTP URL: ${ApiEndpoint.virifyResetOtp}');
+      log('VERIFY RESET OTP REQUEST: otp=$cleanOtp');
+      log('VERIFY RESET OTP STATUS: ${response.statusCode}');
+      log('VERIFY RESET OTP RESPONSE: ${response.body}');
+      CustomLoader.hide();
+
+      if (response.body is! Map) {
+        AppSnackbar.show(
+          title: 'Verification Failed',
+          message: 'Invalid server response. Please try again.',
+          isSuccess: false,
+        );
+        return null;
+      }
+
+      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
+        response.body,
+      );
+
+      verifyResetOtpModal = VerifyResetOtpModal.fromJson(responseData);
+
+      final bool httpSuccess =
+          response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300;
+
+      final bool apiSuccess =
+          verifyResetOtpModal?.statusCode == null ||
+          verifyResetOtpModal?.statusCode == 200;
+
+      final bool statusSuccess =
+          verifyResetOtpModal?.status?.toLowerCase() == 'success';
+
+      if (httpSuccess && apiSuccess && statusSuccess) {
+        final String? resetToken =
+            verifyResetOtpModal?.data?.verifiedResetToken;
+
+        if (resetToken == null || resetToken.isEmpty) {
+          AppSnackbar.show(
+            title: 'Verification Failed',
+            message: 'Verified reset token not received from server.',
+            isSuccess: false,
+          );
+          return null;
+        }
+
+        verifiedResetToken.value = resetToken;
+
+        AppSnackbar.show(
+          title: 'OTP Verified',
+          message:
+              verifyResetOtpModal?.message ?? 'OTP verified successfully.',
+          isSuccess: true,
+        );
+
+        Get.to(() => ForgetPasswordChange(verifiedResetToken: resetToken));
+
+        return resetToken;
+      } else {
+        AppSnackbar.show(
+          title: 'Verification Failed',
+          message:
+              verifyResetOtpModal?.message ??
+              responseData['message']?.toString() ??
+              'Invalid or expired OTP. Please try again.',
+          isSuccess: false,
+        );
+        return null;
+      }
+    } catch (e) {
+      log('VERIFY RESET OTP API ERROR: $e');
+      CustomLoader.hide();
+
+      AppSnackbar.show(
+        title: 'Error',
+        message: 'Something went wrong. Please try again.',
+        isSuccess: false,
+      );
+      return null;
+    } finally {
+      CustomLoader.hide();
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> resetPasswordWithOtp({
+    required String newPassword,
+    required String? otpToken,
+  }) async {
+    if (isLoading.value) return;
+
+    final String cleanPassword = newPassword.trim();
+    final String effectiveToken =
+        (otpToken ?? '').trim().isNotEmpty
+            ? otpToken!.trim()
+            : verifiedResetToken.value.trim();
+
+    if (cleanPassword.isEmpty) {
+      AppSnackbar.show(
+        title: 'Validation Error',
+        message: 'Please enter a new password.',
+        isSuccess: false,
+      );
+      return;
+    }
+
+    if (effectiveToken.isEmpty) {
+      AppSnackbar.show(
+        title: 'Session Expired',
+        message: 'Reset token missing. Please verify OTP again.',
+        isSuccess: false,
+      );
+      return;
+    }
+
+    final internetController = Get.find<InternetController>();
+    final bool hasInternet = await internetController.hasInternet();
+
+    if (!hasInternet) {
+      if (!(Get.isDialogOpen ?? false)) {
+        showCustomErrorDialog(
+          title: 'No Internet',
+          message: 'Please check your internet connection.',
+          isSuccess: false,
+          buttonText: 'Retry',
+          onTap: () => resetPasswordWithOtp(
+            newPassword: cleanPassword,
+            otpToken: effectiveToken,
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      isLoading.value = true;
+      CustomLoader.show(icon: Icons.lock_reset_rounded);
+
+      final response = await _api.post(
+        ApiEndpoint.resetPassword,
+        {
+          'newPassword': cleanPassword,
+          'otp': null,
+          'otpToken': effectiveToken,
+        },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+      );
+
+      log('RESET PASSWORD URL: ${ApiEndpoint.resetPassword}');
+      log('RESET PASSWORD STATUS: ${response.statusCode}');
+      log('RESET PASSWORD RESPONSE: ${response.body}');
+      CustomLoader.hide();
+
+      if (response.body is! Map) {
+        AppSnackbar.show(
+          title: 'Reset Failed',
+          message: 'Invalid server response. Please try again.',
+          isSuccess: false,
+        );
+        return;
+      }
+
+      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
+        response.body,
+      );
+
+      forgetPasswordResetModal = ForgetPasswordResetModal.fromJson(
+        responseData,
+      );
+
+      final bool httpSuccess =
+          response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300;
+
+      final bool apiSuccess =
+          forgetPasswordResetModal?.statusCode == null ||
+          forgetPasswordResetModal?.statusCode == 200;
+
+      final bool statusSuccess =
+          forgetPasswordResetModal?.status?.toLowerCase() == 'success';
+
+      if (httpSuccess && apiSuccess && statusSuccess) {
+        verifiedResetToken.value = '';
+
+        AppSnackbar.show(
+          title: 'Success',
+          message:
+              forgetPasswordResetModal?.message ??
+              'Password reset successfully.',
+          isSuccess: true,
+        );
+
+        Get.offAll(() => const LoginScreen());
+      } else {
+        AppSnackbar.show(
+          title: 'Reset Failed',
+          message:
+              forgetPasswordResetModal?.message ??
+              responseData['message']?.toString() ??
+              'Unable to reset password. Please try again.',
+          isSuccess: false,
+        );
+      }
+    } catch (e) {
+      log('RESET PASSWORD API ERROR: $e');
+      CustomLoader.hide();
+
       AppSnackbar.show(
         title: 'Error',
         message: 'Something went wrong. Please try again.',

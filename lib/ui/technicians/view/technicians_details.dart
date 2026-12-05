@@ -5,12 +5,11 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
-import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/core/utils/map_launcher.dart';
 import 'package:raiser_amc/ui/technicians/controller/technicians_controller.dart';
 import 'package:raiser_amc/ui/technicians/modal/technicians_overview_modal.dart';
 import 'package:sizer/sizer.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class TechniciansDetails extends StatefulWidget {
   final String? technicianUuid;
@@ -81,26 +80,6 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
     final local = dt.toLocal();
     final day = local.day.toString().padLeft(2, '0');
     return '${months[local.month - 1]} $day, ${local.year}';
-  }
-
-  Future<void> _openMapUrl(String? rawUrl) async {
-    final trimmed = (rawUrl ?? '').trim();
-    if (trimmed.isEmpty) {
-      AppSnackbar.show(
-        title: 'Map Unavailable',
-        message: 'Google Maps link is not available for this technician.',
-        isSuccess: false,
-      );
-      return;
-    }
-    final uri = Uri.tryParse(trimmed);
-    if (uri == null || !(await launchUrl(uri, mode: LaunchMode.externalApplication))) {
-      AppSnackbar.show(
-        title: 'Invalid Map Link',
-        message: 'Could not open Google Maps link.',
-        isSuccess: false,
-      );
-    }
   }
 
   @override
@@ -1531,7 +1510,16 @@ class _TechniciansDetailsState extends State<TechniciansDetails> {
 
                             SizedBox(height: 1.8.h),
                             InkWell(
-                              onTap: () => _openMapUrl(tech?.mapUrl?.toString()),
+                              onTap: () => MapLauncher.open(
+                                mapUrl: tech?.mapUrl?.toString(),
+                                addressParts: [
+                                  tech?.street,
+                                  tech?.city,
+                                  tech?.state,
+                                  tech?.postalCode,
+                                  tech?.country,
+                                ],
+                              ),
                               borderRadius: BorderRadius.circular(12),
                               child: Container(
                                 padding: EdgeInsets.symmetric(

@@ -5,12 +5,11 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
-import 'package:raiser_amc/core/utils/custom_snackbar.dart';
+import 'package:raiser_amc/core/utils/map_launcher.dart';
 import 'package:raiser_amc/ui/service_visits/controller/service_visits_controller.dart';
 import 'package:raiser_amc/ui/service_visits/view/update_service_visits.dart';
 import 'package:raiser_amc/ui/service_visits/widget/complete_visit_bottom_sheet.dart';
 import 'package:sizer/sizer.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class ServiceVisitsDetails extends StatefulWidget {
   final int? visitId;
@@ -115,27 +114,6 @@ class _ServiceVisitsDetailsState extends State<ServiceVisitsDetails> {
       return 'https://amcapi.raiser.in$trimmed';
     }
     return 'https://amcapi.raiser.in/$trimmed';
-  }
-
-  Future<void> _openMapUrl(String? rawUrl) async {
-    final trimmed = (rawUrl ?? '').trim();
-    if (trimmed.isEmpty) {
-      AppSnackbar.show(
-        title: 'Map Unavailable',
-        message: 'Google Maps link is not available for this customer.',
-        isSuccess: false,
-      );
-      return;
-    }
-    final uri = Uri.tryParse(trimmed);
-    if (uri == null ||
-        !(await launchUrl(uri, mode: LaunchMode.externalApplication))) {
-      AppSnackbar.show(
-        title: 'Invalid Map Link',
-        message: 'Could not open Google Maps link.',
-        isSuccess: false,
-      );
-    }
   }
 
   @override
@@ -1504,8 +1482,16 @@ class _ServiceVisitsDetailsState extends State<ServiceVisitsDetails> {
 
                             // Open in Google Maps Button
                             InkWell(
-                              onTap: () =>
-                                  _openMapUrl(client?.mapUrl?.toString()),
+                              onTap: () => MapLauncher.open(
+                                mapUrl: client?.mapUrl?.toString(),
+                                addressParts: [
+                                  client?.street,
+                                  client?.city,
+                                  client?.state,
+                                  client?.postalCode,
+                                  client?.country,
+                                ],
+                              ),
                               borderRadius: BorderRadius.circular(10),
                               child: Container(
                                 padding: EdgeInsets.symmetric(

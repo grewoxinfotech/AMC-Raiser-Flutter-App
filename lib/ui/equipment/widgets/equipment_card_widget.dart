@@ -243,21 +243,21 @@ class EquipmentCardWidget extends StatelessWidget {
 
                 SizedBox(width: 1.w),
 
-                Container(
-                  height: 8.w,
-                  width: 8.w,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                Material(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(8),
                   child: InkWell(
                     onTap: onMapTap,
                     borderRadius: BorderRadius.circular(8),
-                    child: Icon(
-                      Icons.location_on,
-                      size: 18.sp,
-                      color: AppColors.white,
+                    child: Container(
+                      height: 8.w,
+                      width: 8.w,
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.location_on,
+                        size: 18.sp,
+                        color: AppColors.white,
+                      ),
                     ),
                   ),
                 ),

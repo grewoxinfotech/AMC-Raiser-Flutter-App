@@ -15,6 +15,16 @@ class SaveDataLocal {
   static const String companyId = 'CompanyId';
   static const String isLoggedInKey = 'IsLoggedIn';
 
+  static String? cachedRole;
+
+  static bool get isTechnicianCached =>
+      (cachedRole ?? '').trim().toLowerCase() == 'technician';
+
+  static Future<bool> isTechnician() async {
+    final role = await getRole();
+    return (role ?? '').trim().toLowerCase() == 'technician';
+  }
+
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(
       resetOnError: true,
@@ -35,6 +45,7 @@ class SaveDataLocal {
       if (token.isEmpty) {
         throw Exception('Token is missing.');
       }
+      cachedRole = role;
       final String userJson = jsonEncode(response);
 
       await Future.wait([
@@ -94,7 +105,9 @@ class SaveDataLocal {
 
   // GET USER ROLE
   static Future<String?> getRole() async {
-    return _secureStorage.read(key: userRole);
+    final role = await _secureStorage.read(key: userRole);
+    cachedRole = role;
+    return role;
   }
   // GET USER ID
   static Future<String?> getUserId() async {
@@ -159,6 +172,7 @@ class SaveDataLocal {
   static Future<void> clearUserData() async {
     try {
       await _secureStorage.deleteAll();
+      cachedRole = null;
       log('ALL SECURE LOGIN DATA CLEARED');
     } catch (e) {
       log('CLEAR STORAGE ERROR: $e');

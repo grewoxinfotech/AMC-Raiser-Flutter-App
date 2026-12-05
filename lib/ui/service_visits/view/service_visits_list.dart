@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
@@ -51,10 +52,17 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
     'Installation',
   ];
 
+  bool _isTechnician = SaveDataLocal.isTechnicianCached;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    SaveDataLocal.isTechnician().then((val) {
+      if (mounted && val != _isTechnician) {
+        setState(() => _isTechnician = val);
+      }
+    });
   }
 
   @override
@@ -111,17 +119,19 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
         activeMenuId: 'service_visits',
       ),
       bottomNavigationBar: const CustomBottomBar(selected: -2),
-      floatingActionButton: CustomButton(
-        text: 'Add Service Visits',
-        icon: Icons.add_rounded,
-        iconAtStart: true,
-        width: 50.w,
-        height: 5.6.h,
-        fontSize: 14.5.sp,
-        onPressed: () {
-          Get.to(()=> CreateServiceVisits());
-        },
-      ),
+      floatingActionButton: _isTechnician
+          ? null
+          : CustomButton(
+              text: 'Add Service Visits',
+              icon: Icons.add_rounded,
+              iconAtStart: true,
+              width: 50.w,
+              height: 5.6.h,
+              fontSize: 14.5.sp,
+              onPressed: () {
+                Get.to(() => CreateServiceVisits());
+              },
+            ),
       body: Column(
         children: [
           SizedBox(height: 6.h),

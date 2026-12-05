@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_loader.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/core/utils/map_launcher.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/create_update_amc_contracts.dart';
 import 'package:raiser_amc/ui/equipment/controller/equipment_controller.dart';
 import 'package:sizer/sizer.dart';
@@ -108,7 +110,7 @@ class _EuipmentDetailsState extends State<EuipmentDetails> {
                   final num? parsedPrice = num.tryParse(data?.price ?? '');
                   final String priceText =
                       (parsedPrice != null && parsedPrice > 0)
-                      ? '₹${data!.price}'
+                      ? CurrencyFormatter.format(data!.price)
                       : 'N/A';
                   final String installDateText = _formatDate(
                     data?.installationDate,
@@ -855,7 +857,17 @@ class _EuipmentDetailsState extends State<EuipmentDetails> {
                                   ),
                                   InkWell(
                                     onTap: () {
-                                      // Open Map action
+                                      MapLauncher.open(
+                                        mapUrl: data?.mapUrl?.toString(),
+                                        addressParts: [
+                                          data?.location?.toString(),
+                                          data?.client?.street,
+                                          data?.client?.city,
+                                          data?.client?.state,
+                                          data?.client?.postalCode,
+                                          data?.client?.country,
+                                        ],
+                                      );
                                     },
                                     borderRadius: BorderRadius.circular(8),
                                     child: Container(
@@ -1114,7 +1126,19 @@ class _EuipmentDetailsState extends State<EuipmentDetails> {
                             // Open in Google Maps Button
                             InkWell(
                               onTap: () {
-                                // Google Maps URL launch
+                                MapLauncher.open(
+                                  mapUrl:
+                                      data?.client?.mapUrl?.toString() ??
+                                      data?.mapUrl?.toString(),
+                                  addressParts: [
+                                    data?.client?.street,
+                                    data?.client?.city,
+                                    data?.client?.state,
+                                    data?.client?.postalCode,
+                                    data?.client?.country,
+                                    data?.location?.toString(),
+                                  ],
+                                );
                               },
                               borderRadius: BorderRadius.circular(10),
                               child: Container(
@@ -1331,7 +1355,9 @@ class _EuipmentDetailsState extends State<EuipmentDetails> {
                                             ),
                                             const Spacer(),
                                             Text(
-                                              '₹${amc.totalAmount ?? '0'}',
+                                              CurrencyFormatter.format(
+                                                amc.totalAmount,
+                                              ),
                                               style: TextStyle(
                                                 fontSize: 15.sp,
                                                 fontFamily: AppFonts.bold,

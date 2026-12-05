@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dropdown.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/core/utils/map_launcher.dart';
 import 'package:raiser_amc/ui/clients/controller/client_controller.dart';
 import 'package:raiser_amc/ui/clients/modal/client_overview_modal.dart';
 import 'package:sizer/sizer.dart';
@@ -665,7 +667,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                               Expanded(
                                 child: _buildStatCard(
                                   title: 'TOTAL INVOICED',
-                                  value: '₹$totalInvoiced',
+                                  value: CurrencyFormatter.format(totalInvoiced),
                                   icon: Icons.credit_card_rounded,
                                   iconColor: const Color(0xFF059669),
                                   // Emerald Green
@@ -683,7 +685,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                                       SizedBox(width: 1.5.w),
                                       Expanded(
                                         child: Text(
-                                          'Due: ₹$outstandingBalance',
+                                          'Due: ${CurrencyFormatter.format(outstandingBalance)}',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
@@ -898,7 +900,7 @@ class _ClientDetailsState extends State<ClientDetails> {
                             subtitle: 'Invoice payment tracking',
                             badgeText: outstandingBalance == 0
                                 ? 'Settled'
-                                : 'Due ₹$outstandingBalance',
+                                : 'Due ${CurrencyFormatter.format(outstandingBalance)}',
                             badgeTextColor: AppColors.success,
                             badgeBgColor: AppColors.success.withOpacity(0.1),
                             badgeBorderColor: AppColors.success.withOpacity(
@@ -907,15 +909,17 @@ class _ClientDetailsState extends State<ClientDetails> {
                             rows: [
                               _buildMetricRow(
                                 label: 'Total Invoiced',
-                                value: '₹$totalInvoiced',
+                                value: CurrencyFormatter.format(totalInvoiced),
                               ),
                               _buildMetricRow(
                                 label: 'Collected Amount',
-                                value: '₹$totalPaid',
+                                value: CurrencyFormatter.format(totalPaid),
                               ),
                               _buildMetricRow(
                                 label: 'Outstanding Due',
-                                value: '₹$outstandingBalance',
+                                value: CurrencyFormatter.format(
+                                  outstandingBalance,
+                                ),
                                 valueColor: outstandingBalance == 0
                                     ? AppColors.success
                                     : AppColors.danger,
@@ -1072,7 +1076,12 @@ class _ClientDetailsState extends State<ClientDetails> {
                             Center(
                               child: CustomButton(
                                 text: 'Open in Google Maps',
-                                onPressed: () {},
+                                onPressed: () {
+                                  MapLauncher.open(
+                                    mapUrl: client?.mapUrl?.toString(),
+                                    addressParts: [fullAddress],
+                                  );
+                                },
                                 height: 5.h,
                                 icon: Icons.pin_drop,
                                 iconAtStart: true,
@@ -2090,7 +2099,7 @@ class _ClientDetailsState extends State<ClientDetails> {
             'model': amc.equipment?.modelNumber ?? '-',
             'duration':
                 '${_formatDate(amc.startDate)} - ${_formatDate(amc.endDate)}',
-            'value': '₹${amc.totalAmount ?? '0'}',
+            'value': CurrencyFormatter.format(amc.totalAmount),
             'status': amc.status ?? '-',
           };
         }).toList();
@@ -2139,8 +2148,8 @@ class _ClientDetailsState extends State<ClientDetails> {
             'contract': inv.amc?.contractNumber ?? 'General',
             'issueDate': _formatDate(inv.issueDate),
             'dueDate': _formatDate(inv.dueDate),
-            'totalAmount': '₹${inv.amount ?? '0'}',
-            'paidAmount': '₹${inv.paidAmount ?? '0'}',
+            'totalAmount': CurrencyFormatter.format(inv.amount),
+            'paidAmount': CurrencyFormatter.format(inv.paidAmount),
             'status': inv.status ?? '-',
           };
         }).toList();

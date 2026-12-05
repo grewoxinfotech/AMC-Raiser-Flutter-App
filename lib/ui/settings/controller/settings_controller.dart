@@ -275,14 +275,18 @@ class SettingsController extends GetxController {
   }
 
   Future<void> updateSettings(
-    List<Map<String, TextEditingController>> taxRows,
-  ) async {
+    List<Map<String, TextEditingController>> taxRows, {
+    bool skipEmptyTaxRows = false,
+  }) async {
     if (isUpdating.value) return;
 
     final List<Map<String, dynamic>> taxRatesPayload = [];
     for (final row in taxRows) {
       final String title = row['name']?.text.trim() ?? '';
       final String rateText = row['rate']?.text.trim() ?? '';
+      if (skipEmptyTaxRows && title.isEmpty && rateText.isEmpty) {
+        continue;
+      }
       final num? parsedNum = num.tryParse(rateText);
       if (title.isEmpty || parsedNum == null) {
         AppSnackbar.show(
@@ -307,7 +311,10 @@ class SettingsController extends GetxController {
           message: 'Please check your internet connection.',
           isSuccess: false,
           buttonText: 'Retry',
-          onTap: () => updateSettings(taxRows),
+          onTap: () => updateSettings(
+            taxRows,
+            skipEmptyTaxRows: skipEmptyTaxRows,
+          ),
         );
       }
       return;
@@ -396,6 +403,7 @@ class SettingsController extends GetxController {
 
       if (httpSuccess && apiSuccess && statusSuccess) {
         updateSettingsModal = result;
+        _savedCurrencyCode = cur?['code'] ?? 'INR';
         taxRates.assignAll(taxRatesPayload);
         AppSnackbar.show(
           title: 'Success',

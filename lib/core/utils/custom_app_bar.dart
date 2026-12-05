@@ -1,5 +1,7 @@
-
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:raiser_amc/ui/notification/controller/notification_controller.dart';
+import 'package:raiser_amc/ui/notification/view/notification_screen.dart';
 import 'package:sizer/sizer.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
@@ -44,22 +46,15 @@ class CustomAppBar extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppColors.white,
-            Color(0xFFF8FAFF),
-            AppColors.primarySurface,
-          ],
+          colors: [Color(0xFFFFFFFF), Color(0xFFF8F8F8), Color(0xFFEFEFEF)],
           stops: [0.0, 0.65, 1.0],
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.white,
-          width: 1.5,
-        ),
+        border: Border.all(color: Colors.white, width: 1.5),
         boxShadow: [
-          // Main 3D Shadow
+          // Main Black Shadow
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.13),
+            color: Colors.black.withValues(alpha: 0.10),
             blurRadius: 18,
             spreadRadius: 1,
             offset: const Offset(0, 7),
@@ -67,23 +62,22 @@ class CustomAppBar extends StatelessWidget {
 
           // Bottom Depth Shadow
           BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.07),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
 
-          // Top Highlight
-          const BoxShadow(
-            color: Color(0xFFFFFFFF),
-            blurRadius: 5,
-            offset: Offset(0, -2),
+          // Top White Highlight
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.95),
+            blurRadius: 7,
+            offset: const Offset(-3, -3),
           ),
         ],
       ),
       child: Row(
         children: [
           // LEFT SIDE: MENU / BACK / LOGO
-
           if (isMenu)
             _iconButton(
               icon: Icons.menu_rounded,
@@ -106,17 +100,19 @@ class CustomAppBar extends StatelessWidget {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    AppColors.primaryLight,
-                    AppColors.primaryDark,
-                  ],
+                  colors: [AppColors.primaryLight, AppColors.primaryDark],
                 ),
                 borderRadius: BorderRadius.circular(13),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.30),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+                    color: Colors.black.withValues(alpha: 0.16),
+                    blurRadius: 8,
+                    offset: const Offset(2, 4),
+                  ),
+                  BoxShadow(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    blurRadius: 4,
+                    offset: const Offset(-2, -2),
                   ),
                 ],
               ),
@@ -130,7 +126,6 @@ class CustomAppBar extends StatelessWidget {
           SizedBox(width: 3.w),
 
           // TITLE AND SUBTITLE
-
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -147,12 +142,9 @@ class CustomAppBar extends StatelessWidget {
                     letterSpacing: 0.2,
                   ),
                 ),
-
               ],
             ),
           ),
-
-
 
           if (isBack && isRightMenu)
             _iconButton(
@@ -162,12 +154,31 @@ class CustomAppBar extends StatelessWidget {
               iconColor: AppColors.white,
             )
           else if (!isBack) ...[
-            _iconButton(
-              icon: Icons.notifications_none_rounded,
-              onTap: onNotificationTap,
-              background: AppColors.primary,
-              iconColor: AppColors.white,
-              showDot: true,
+            Builder(
+              builder: (context) {
+                final NotificationController notificationController =
+                    Get.isRegistered<NotificationController>()
+                    ? Get.find<NotificationController>()
+                    : Get.put(NotificationController(silentInit: true));
+                return Obx(
+                  () => _iconButton(
+                    icon: Icons.notifications_none_rounded,
+                    onTap:
+                        onNotificationTap ??
+                        () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const NotificationScreen(),
+                            ),
+                          );
+                        },
+                    background: AppColors.primary,
+                    iconColor: AppColors.white,
+                    badgeCount: notificationController.unreadCount.value,
+                  ),
+                );
+              },
             ),
 
             if (showProfile) ...[
@@ -180,41 +191,44 @@ class CustomAppBar extends StatelessWidget {
                   width: 9.5.w,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFFEFF6FF),
-                        Color(0xFFDCEAFE),
-                      ],
+                      colors: [AppColors.primaryLight, AppColors.primaryDark],
                     ),
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppColors.primaryLight.withValues(
-                        alpha: 0.35,
-                      ),
-                      width: 1.2,
+                      color: Colors.white.withValues(alpha: 0.45),
+                      width: 1,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.13),
-                        blurRadius: 7,
-                        offset: const Offset(0, 3),
-                      ),
-                      const BoxShadow(
-                        color: Colors.white,
-                        blurRadius: 3,
-                        offset: Offset(-1, -1),
-                      ),
-                    ],
+                    // boxShadow: [
+                    //   // Deep Black Shadow
+                    //   BoxShadow(
+                    //     color: Colors.black.withValues(alpha: 0.22),
+                    //     blurRadius: 9,
+                    //     spreadRadius: 0.5,
+                    //     offset: const Offset(2, 5),
+                    //   ),
+                    //
+                    //   // Soft Black Shadow
+                    //   BoxShadow(
+                    //     color: Colors.black.withValues(alpha: 0.08),
+                    //     blurRadius: 12,
+                    //     offset: const Offset(0, 3),
+                    //   ),
+                    //
+                    //   // White Top Highlight
+                    //   BoxShadow(
+                    //     color: Colors.white.withValues(alpha: 0.75),
+                    //     blurRadius: 5,
+                    //     offset: const Offset(-2, -2),
+                    //   ),
+                    // ],
                   ),
-                  child: Text(
-                    'G',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontFamily: AppFonts.bold,
-                      color: AppColors.primaryDark,
-                    ),
+                  child: Icon(
+                    Icons.person,
+                    size: 20.sp,
+                    color: AppColors.white,
                   ),
                 ),
               ),
@@ -225,79 +239,105 @@ class CustomAppBar extends StatelessWidget {
     );
   }
 
-  // REUSABLE 3D ICON BUTTON
+  // REUSABLE 3D BLACK & WHITE ICON BUTTON
 
   Widget _iconButton({
     required IconData icon,
     VoidCallback? onTap,
     required Color background,
     required Color iconColor,
-    bool showDot = false,
+    int badgeCount = 0,
   }) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
+      child: Padding(
+        padding: EdgeInsets.only(right: badgeCount > 0 ? 4 : 0),
+        child: Container(
         height: 9.5.w,
         width: 9.5.w,
         decoration: BoxDecoration(
-          color: background,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [background, AppColors.primaryDark],
+          ),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: AppColors.primaryLight.withValues(alpha: 0.5),
+            color: Colors.white.withValues(alpha: 0.45),
             width: 1,
           ),
-          boxShadow: [
-            // Bottom Dark Shadow
-            BoxShadow(
-              color: AppColors.primaryDark.withValues(alpha: 0.35),
-              blurRadius: 8,
-              spreadRadius: 0.5,
-              offset: const Offset(0, 5),
-            ),
-
-            // Soft Outer Shadow
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.20),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-
-            // Top White Highlight
-            BoxShadow(
-              color: Colors.white.withValues(alpha: 0.35),
-              blurRadius: 4,
-              offset: const Offset(-1, -2),
-            ),
-          ],
+          // boxShadow: [
+          //   // Deep Black Shadow
+          //   BoxShadow(
+          //     color: Colors.black.withValues(alpha: 0.22),
+          //     blurRadius: 9,
+          //     spreadRadius: 0.5,
+          //     offset: const Offset(2, 5),
+          //   ),
+          //
+          //   // Soft Black Shadow
+          //   BoxShadow(
+          //     color: Colors.black.withValues(alpha: 0.08),
+          //     blurRadius: 12,
+          //     offset: const Offset(0, 3),
+          //   ),
+          //
+          //   // White Top Highlight
+          //   BoxShadow(
+          //     color: Colors.white.withValues(alpha: 0.75),
+          //     blurRadius: 5,
+          //     offset: const Offset(-2, -2),
+          //   ),
+          // ],
         ),
         child: Stack(
+          clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            Icon(
-              icon,
-              size: 21.sp,
-              color: iconColor,
-            ),
+            Icon(icon, size: 20.sp, color: iconColor),
 
-            if (showDot)
+            if (badgeCount > 0)
               Positioned(
-                top: 1.2.w,
-                right: 1.2.w,
+                top: -5,
+                right: -5,
                 child: Container(
-                  height: 7,
-                  width: 7,
+                  constraints: const BoxConstraints(
+                    minWidth: 18,
+                    minHeight: 18,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppColors.error,
-                    shape: BoxShape.circle,
-                    border: Border.all(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white, width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.20),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    badgeCount > 99 ? '99+' : '$badgeCount',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
                       color: AppColors.white,
-                      width: 1,
+                      fontSize: 9.5.sp,
+                      fontFamily: AppFonts.bold,
+                      height: 1.0,
                     ),
                   ),
                 ),
               ),
           ],
         ),
+      ),
       ),
     );
   }

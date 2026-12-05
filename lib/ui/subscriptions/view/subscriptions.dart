@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
@@ -64,15 +65,7 @@ class _SubscriptionsState extends State<Subscriptions> {
   }
 
   String _formatAmount(String? raw, String? symbol) {
-    final String curr = (symbol != null && symbol.trim().isNotEmpty)
-        ? symbol.trim()
-        : '₹';
-    final double? val = double.tryParse((raw ?? '').trim());
-    if (val == null) {
-      final text = (raw ?? '0').trim();
-      return '$curr${text.isEmpty ? '0' : text}';
-    }
-    return '$curr${NumberFormat('#,##0', 'en_IN').format(val)}';
+    return CurrencyFormatter.format(raw, symbol: symbol ?? '₹');
   }
 
   @override
@@ -110,7 +103,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                     child: Obx(() {
                       final active = subscriptionsController.activeSubscription;
                       final history = subscriptionsController.items;
-                      final plans = subscriptionsController.availablePlans;
+                      final plans = subscriptionsController.planList;
                       final bool isCurrentActive =
                           (active?.status ?? '').trim().toLowerCase() ==
                           'active';
@@ -525,72 +518,72 @@ class _SubscriptionsState extends State<Subscriptions> {
 
                                 SizedBox(height: 1.2.h),
 
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 3.5.w,
-                                    vertical: 1.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.background,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.sync_rounded,
-                                        color: AppColors.primary,
-                                        size: 19.sp,
-                                      ),
-                                      SizedBox(width: 2.5.w),
-                                      Expanded(
-                                        child: Text(
-                                          'Auto Renewal',
-                                          style: TextStyle(
-                                            fontSize: 15.sp,
-                                            fontFamily: AppFonts.semiBold,
-                                            color: AppColors.textPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                      SizedBox(
-                                        height: 24,
-                                        width: 42,
-                                        child: Transform.scale(
-                                          scale: 0.78,
-                                          child: Switch(
-                                            value: subscriptionsController
-                                                .isAutoRenew
-                                                .value,
-                                            activeThumbColor: AppColors.white,
-                                            activeTrackColor: AppColors.primary,
-                                            materialTapTargetSize:
-                                                MaterialTapTargetSize
-                                                    .shrinkWrap,
-                                            onChanged: subscriptionsController
-                                                    .isTogglingAutoRenew
-                                                    .value
-                                                ? null
-                                                : (val) {
-                                                    subscriptionsController
-                                                        .toggleAutoRenew(val);
-                                                  },
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                                // Container(
+                                //   padding: EdgeInsets.symmetric(
+                                //     horizontal: 3.5.w,
+                                //     vertical: 1.h,
+                                //   ),
+                                //   decoration: BoxDecoration(
+                                //     color: AppColors.background,
+                                //     borderRadius: BorderRadius.circular(12),
+                                //   ),
+                                //   child: Row(
+                                //     children: [
+                                //       Icon(
+                                //         Icons.sync_rounded,
+                                //         color: AppColors.primary,
+                                //         size: 19.sp,
+                                //       ),
+                                //       SizedBox(width: 2.5.w),
+                                //       Expanded(
+                                //         child: Text(
+                                //           'Auto Renewal',
+                                //           style: TextStyle(
+                                //             fontSize: 15.sp,
+                                //             fontFamily: AppFonts.semiBold,
+                                //             color: AppColors.textPrimary,
+                                //           ),
+                                //         ),
+                                //       ),
+                                //       SizedBox(
+                                //         height: 24,
+                                //         width: 42,
+                                //         child: Transform.scale(
+                                //           scale: 0.78,
+                                //           child: Switch(
+                                //             value: subscriptionsController
+                                //                 .isAutoRenew
+                                //                 .value,
+                                //             activeThumbColor: AppColors.white,
+                                //             activeTrackColor: AppColors.primary,
+                                //             materialTapTargetSize:
+                                //                 MaterialTapTargetSize
+                                //                     .shrinkWrap,
+                                //             onChanged: subscriptionsController
+                                //                     .isTogglingAutoRenew
+                                //                     .value
+                                //                 ? null
+                                //                 : (val) {
+                                //                     subscriptionsController
+                                //                         .toggleAutoRenew(val);
+                                //                   },
+                                //           ),
+                                //         ),
+                                //       ),
+                                //     ],
+                                //   ),
+                                // ),
+                                //
+                                // SizedBox(height: 2.h),
 
-                                SizedBox(height: 2.h),
-
-                                CustomButton(
-                                  text: 'Renew / Upgrade Plan',
-                                  icon: Icons.sync_rounded,
-                                  iconAtStart: true,
-                                  height: 5.8.h,
-                                  fontSize: 15.sp,
-                                  onPressed: () {},
-                                ),
+                                // CustomButton(
+                                //   text: 'Renew / Upgrade Plan',
+                                //   icon: Icons.sync_rounded,
+                                //   iconAtStart: true,
+                                //   height: 5.8.h,
+                                //   fontSize: 15.sp,
+                                //   onPressed: () {},
+                                // ),
                               ],
                             ),
                           ),
@@ -840,7 +833,8 @@ class _SubscriptionsState extends State<Subscriptions> {
                               SizedBox(height: 2.h),
 
                               if (plans.isEmpty &&
-                                  !subscriptionsController.isLoading.value)
+                                  !subscriptionsController.isLoading.value &&
+                                  !subscriptionsController.isPlansLoading.value)
                                 Padding(
                                   padding: EdgeInsets.symmetric(vertical: 3.h),
                                   child: Center(
@@ -886,6 +880,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                                               .trim()
                                               .toLowerCase();
                                       final planData = <String, dynamic>{
+                                        'id': plan.id,
                                         'title':
                                             plan.displayName ??
                                             plan.name ??
@@ -895,6 +890,9 @@ class _SubscriptionsState extends State<Subscriptions> {
                                           plan.price,
                                           currencySymbol,
                                         ),
+                                        'rawPrice': plan.price,
+                                        'billingCycle':
+                                            plan.billingCycle ?? 'Monthly',
                                         'cycle': '/ $planCycle',
                                         'isPopular': plan.isPopular ?? false,
                                         'isCurrent': isCurrentPlan,
@@ -1348,7 +1346,7 @@ class _SubscriptionsState extends State<Subscriptions> {
                 fontSize: 14.sp,
                 isOutlined: true,
                 onPressed: () {
-                  // Upgrade plan logic
+                  _showConfirmPlanPurchaseSheet(plan);
                 },
               ),
             ],
@@ -1390,4 +1388,474 @@ class _SubscriptionsState extends State<Subscriptions> {
       ],
     );
   }
+
+
+  void _showConfirmPlanPurchaseSheet(Map<String, dynamic> plan) {
+    final String planTitle = (plan['title'] ?? 'Plan').toString();
+    final String planPrice = (plan['price'] ?? '₹0').toString();
+
+    final String initialRawCycle =
+    (plan['billingCycle'] ?? 'Monthly').toString().trim().toLowerCase();
+
+    String selectedCycle = initialRawCycle == 'yearly'
+        ? 'Yearly'
+        : (initialRawCycle == 'quarterly' ? 'Quarterly' : 'Monthly');
+
+    const List<String> cycles = ['Monthly', 'Quarterly', 'Yearly'];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.50),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    5.w,
+                    1.5.h,
+                    5.w,
+                    2.5.h,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Drag Handle
+                      Center(
+                        child: Container(
+                          width: 11.w,
+                          height: 0.5.h,
+                          decoration: BoxDecoration(
+                            color: AppColors.border,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                      ),
+
+                      SizedBox(height: 2.2.h),
+
+                      // Header
+                      Row(
+                        children: [
+                          Container(
+                            height: 5.h,
+                            width: 5.h,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Icon(
+                              Icons.workspace_premium_rounded,
+                              color: AppColors.primary,
+                              size: 21.sp,
+                            ),
+                          ),
+                          SizedBox(width: 3.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Confirm Purchase',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontFamily: AppFonts.bold,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                SizedBox(height: 0.3.h),
+                                Text(
+                                  'Review your subscription details',
+                                  style: TextStyle(
+                                    fontSize: 11.5.sp,
+                                    fontFamily: AppFonts.regular,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => Navigator.of(sheetContext).pop(),
+                            borderRadius: BorderRadius.circular(30),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 18.sp,
+                                color: AppColors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: 2.5.h),
+
+                      // Selected Plan Card
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(4.w),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppColors.primary.withValues(alpha: 0.12),
+                              AppColors.primary.withValues(alpha: 0.035),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.20),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 2.5.w,
+                                    vertical: 0.6.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    'SELECTED PLAN',
+                                    style: TextStyle(
+                                      fontSize: 9.5.sp,
+                                      fontFamily: AppFonts.bold,
+                                      color: AppColors.white,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Icon(
+                                  Icons.verified_rounded,
+                                  color: AppColors.primary,
+                                  size: 18.sp,
+                                ),
+                              ],
+                            ),
+
+                            SizedBox(height: 1.8.h),
+
+                            Text(
+                              planTitle,
+                              style: TextStyle(
+                                fontSize: 19.sp,
+                                fontFamily: AppFonts.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+
+                            SizedBox(height: 1.5.h),
+
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  planPrice,
+                                  style: TextStyle(
+                                    fontSize: 24.sp,
+                                    fontFamily: AppFonts.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                                SizedBox(width: 1.5.w),
+                                Padding(
+                                  padding: EdgeInsets.only(bottom: 0.5.h),
+                                  child: Text(
+                                    '/ ${selectedCycle.toLowerCase()}',
+                                    style: TextStyle(
+                                      fontSize: 11.5.sp,
+                                      fontFamily: AppFonts.medium,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      SizedBox(height: 2.5.h),
+
+                      // Billing Cycle Header
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.autorenew_rounded,
+                            color: AppColors.primary,
+                            size: 18.sp,
+                          ),
+                          SizedBox(width: 2.w),
+                          Text(
+                            'Choose Billing Cycle',
+                            style: TextStyle(
+                              fontSize: 13.5.sp,
+                              fontFamily: AppFonts.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: 1.3.h),
+
+                      // Billing Cycle Selector
+
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: AppColors.background,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.borderLight,
+                          ),
+                        ),
+                        child: Row(
+                          children: cycles.map((cycle) {
+                            final bool isSelected = selectedCycle == cycle;
+
+                            return Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  setSheetState(() {
+                                    selectedCycle = cycle;
+                                  });
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeInOut,
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: 1.3.h,
+                                    horizontal: 1.w,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      if (isSelected) ...[
+                                        Icon(
+                                          Icons.check_circle_rounded,
+                                          color: AppColors.white,
+                                          size: 13.sp,
+                                        ),
+                                        SizedBox(width: 1.w),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          cycle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.5.sp,
+                                            fontFamily: isSelected
+                                                ? AppFonts.bold
+                                                : AppFonts.medium,
+                                            color: isSelected
+                                                ? AppColors.white
+                                                : AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+
+
+                      SizedBox(height: 2.2.h),
+
+                      // Activation Information
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(3.5.w),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.07),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.success.withValues(alpha: 0.20),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              height: 4.h,
+                              width: 4.h,
+                              decoration: BoxDecoration(
+                                color: AppColors.success.withValues(alpha: 0.12),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.check_rounded,
+                                color: AppColors.success,
+                                size: 19.sp,
+                              ),
+                            ),
+                            SizedBox(width: 3.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Instant Activation',
+                                    style: TextStyle(
+                                      fontSize: 12.5.sp,
+                                      fontFamily: AppFonts.bold,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  SizedBox(height: 0.5.h),
+                                  Text(
+                                    'Your $planTitle plan will be activated on a $selectedCycle basis immediately after successful payment.',
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      fontFamily: AppFonts.regular,
+                                      color: AppColors.textSecondary,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      SizedBox(height: 2.2.h),
+
+                      Divider(
+                        height: 1,
+                        color: AppColors.borderLight,
+                      ),
+
+                      SizedBox(height: 2.h),
+
+                      // Bottom Buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: OutlinedButton(
+                              onPressed: () {
+                                Navigator.of(sheetContext).pop();
+                              },
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: Size(double.infinity, 5.8.h),
+                                side: BorderSide(
+                                  color: AppColors.border,
+                                ),
+                                backgroundColor: AppColors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Text(
+                                'Cancel',
+                                style: TextStyle(
+                                  fontSize: 12.5.sp,
+                                  fontFamily: AppFonts.semiBold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          SizedBox(width: 3.w),
+
+                          Expanded(
+                            flex: 3,
+                            child: ElevatedButton(
+                              onPressed: () {
+                                final int? planId = plan['id'] as int?;
+                                Navigator.of(sheetContext).pop();
+                                if (planId != null) {
+                                  subscriptionsController.startRazorpayUpgrade(
+                                    planId: planId,
+                                    planName: planTitle,
+                                    billingCycle: selectedCycle,
+                                  );
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                minimumSize: Size(double.infinity, 5.8.h),
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.white,
+                                elevation: 3,
+                                shadowColor: AppColors.primary.withValues(
+                                  alpha: 0.30,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Proceed to Pay',
+                                    style: TextStyle(
+                                      fontSize: 12.5.sp,
+                                      fontFamily: AppFonts.bold,
+                                      color: AppColors.white,
+                                    ),
+                                  ),
+                                  SizedBox(width: 2.w),
+                                  Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 16.sp,
+                                    color: AppColors.white,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
 }

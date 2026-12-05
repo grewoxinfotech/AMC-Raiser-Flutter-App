@@ -10,6 +10,7 @@ import 'package:raiser_amc/core/utils/custom_error_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_loader.dart';
 import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/ui/home_screen/modal/home_modal.dart';
+import 'package:raiser_amc/ui/home_screen/modal/technician_home_modal.dart';
 
 class HomeController extends GetxController {
   final GetConnect _api = GetConnect();
@@ -18,12 +19,18 @@ class HomeController extends GetxController {
   RxString errorMessage = ''.obs;
 
   Rxn<HomeModal> homeData = Rxn<HomeModal>();
+  Rxn<TechnicianHomeModal> technicianHomeData = Rxn<TechnicianHomeModal>();
 
   @override
   void onInit() {
     super.onInit();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      getHomeData();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final isTech = await SaveDataLocal.isTechnician();
+      if (isTech) {
+        getTechnicianHomeData();
+      } else {
+        getHomeData();
+      }
     });
   }
 
@@ -134,8 +141,120 @@ class HomeController extends GetxController {
     }
   }
 
+  Future<void> getTechnicianHomeData() async {
+    if (isLoading.value) return;
+
+    final internetController = Get.find<InternetController>();
+    final bool hasInternet = await internetController.hasInternet();
+
+    if (!hasInternet) {
+      if (!(Get.isDialogOpen ?? false)) {
+        showCustomErrorDialog(
+          title: 'No Internet',
+          message: 'Please check your internet connection.',
+          isSuccess: false,
+          buttonText: 'Retry',
+          onTap: () => getTechnicianHomeData(),
+        );
+      }
+      return;
+    }
+
+    try {
+      isLoading.value = true;
+      errorMessage.value = '';
+      CustomLoader.show(icon: Icons.dashboard_rounded);
+
+      final token = await SaveDataLocal.getToken();
+
+      if (token == null || token.isEmpty) {
+        CustomLoader.hide();
+        errorMessage.value = 'Authentication token not found';
+        AppSnackbar.show(
+          title: 'Session Error',
+          message: errorMessage.value,
+          isSuccess: false,
+        );
+        return;
+      }
+
+      final response = await _api.get(
+        ApiEndpoint.TechnicianHome,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+      CustomLoader.hide();
+
+      log('TECHNICIAN HOME API URL: ${ApiEndpoint.TechnicianHome}');
+      log('TECHNICIAN HOME API STATUS: ${response.statusCode}');
+      log('TECHNICIAN HOME API RESPONSE: ${response.body}');
+
+      if (response.body is! Map) {
+        errorMessage.value = 'Invalid server response. Please try again.';
+        AppSnackbar.show(
+          title: 'Error',
+          message: errorMessage.value,
+          isSuccess: false,
+        );
+        return;
+      }
+
+      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
+        response.body,
+      );
+
+      final result = TechnicianHomeModal.fromJson(responseData);
+
+      final bool httpSuccess =
+          response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300;
+
+      final bool apiSuccess =
+          result.statusCode == null || result.statusCode == 200;
+
+      final bool statusSuccess = result.status?.toLowerCase() == 'success';
+
+      if (httpSuccess && apiSuccess && statusSuccess) {
+        technicianHomeModal = result;
+        technicianHomeData.value = result;
+      } else {
+        errorMessage.value =
+            result.message ??
+            responseData['message']?.toString() ??
+            'Unable to fetch dashboard data.';
+        AppSnackbar.show(
+          title: 'Dashboard Error',
+          message: errorMessage.value,
+          isSuccess: false,
+        );
+      }
+    } catch (e, stackTrace) {
+      log('TECHNICIAN HOME API ERROR: $e');
+      log('TECHNICIAN HOME API STACKTRACE: $stackTrace');
+      CustomLoader.hide();
+      errorMessage.value = 'Something went wrong. Please try again.';
+      AppSnackbar.show(
+        title: 'Error',
+        message: errorMessage.value,
+        isSuccess: false,
+      );
+    } finally {
+      CustomLoader.hide();
+      isLoading.value = false;
+    }
+  }
+
   // Refresh dashboard
   Future<void> refreshHome() async {
-    await getHomeData();
+    final isTech = await SaveDataLocal.isTechnician();
+    if (isTech) {
+      await getTechnicianHomeData();
+    } else {
+      await getHomeData();
+    }
   }
 }

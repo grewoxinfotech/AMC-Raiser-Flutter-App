@@ -4,6 +4,7 @@ import 'package:get/get_utils/get_utils.dart';
 import 'package:raiser_amc/core/api_services/api_endpoint.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
+import 'package:raiser_amc/core/utils/currency_formatter.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
@@ -68,29 +69,7 @@ class _InvoiceListState extends State<InvoiceList> {
 
   String _formatAmount(String? raw, String symbol) {
     if (raw == null || raw.trim().isEmpty) return '';
-    final double? val = double.tryParse(raw.trim());
-    if (val == null) return '$symbol$raw';
-    final bool isWhole = val == val.roundToDouble();
-    final String numStr =
-        isWhole ? val.round().toString() : val.toStringAsFixed(2);
-    final parts = numStr.split('.');
-    final String formattedInt = _formatIndianDigits(parts[0]);
-    return parts.length > 1
-        ? '$symbol$formattedInt.${parts[1]}'
-        : '$symbol$formattedInt';
-  }
-
-  String _formatIndianDigits(String digits) {
-    if (digits.length <= 3) return digits;
-    final lastThree = digits.substring(digits.length - 3);
-    var remaining = digits.substring(0, digits.length - 3);
-    final List<String> groups = [];
-    while (remaining.length > 2) {
-      groups.add(remaining.substring(remaining.length - 2));
-      remaining = remaining.substring(0, remaining.length - 2);
-    }
-    if (remaining.isNotEmpty) groups.add(remaining);
-    return '${groups.reversed.join(',')},$lastThree';
+    return CurrencyFormatter.format(raw, symbol: symbol);
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
@@ -7,9 +8,12 @@ import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_list.dart';
 import 'package:raiser_amc/ui/authentication/controller/authentication_controller.dart';
 import 'package:raiser_amc/ui/clients/view/client_screen.dart';
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
+import 'package:raiser_amc/ui/company_profile/view/personal_information.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
 import 'package:raiser_amc/ui/equipment/view/equipment_list.dart';
 import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/home_screen/view/technician_home_screen.dart';
 import 'package:raiser_amc/ui/invoices/view/invoice_list.dart';
 import 'package:raiser_amc/ui/payment/view/payment_list.dart';
 import 'package:raiser_amc/ui/quotations/view/quotations_list.dart';
@@ -58,6 +62,31 @@ const List<Map<String, dynamic>> _kAmcDrawerMenu = [
   {'id': 'settings', 'label': 'Settings', 'icon': Icons.settings},
 ];
 
+const List<Map<String, dynamic>> _kTechnicianDrawerMenu = [
+  {'id': 'dashboard', 'label': 'Dashboard', 'icon': Icons.grid_view_rounded},
+  {'id': 'equipment', 'label': 'Equipment', 'icon': Icons.view_in_ar_outlined},
+  {
+    'id': 'amc_contracts',
+    'label': 'AMC Contracts',
+    'icon': Icons.verified_user_outlined,
+  },
+  {
+    'id': 'service_visits',
+    'label': 'Service Visits',
+    'icon': Icons.calendar_today_outlined,
+  },
+  {
+    'id': 'complaints',
+    'label': 'Complaints',
+    'icon': Icons.error_outline_rounded,
+  },
+  {
+    'id': 'profile',
+    'label': 'My Profile',
+    'icon': Icons.person_outline_rounded,
+  },
+];
+
 class CustomSideDrawer extends StatefulWidget {
   final String activeMenuId;
 
@@ -73,6 +102,45 @@ class CustomSideDrawer extends StatefulWidget {
 
 class _CustomSideDrawerState extends State<CustomSideDrawer> {
   bool isLogout = false;
+  bool _isTechnician = SaveDataLocal.isTechnicianCached;
+  String _techName = '';
+  String _techEmail = '';
+  late final ProfileController profileController =
+      Get.isRegistered<ProfileController>()
+      ? Get.find<ProfileController>()
+      : Get.put(ProfileController());
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRoleAndUser();
+  }
+
+  Future<void> _loadRoleAndUser() async {
+    final bool isTech = await SaveDataLocal.isTechnician();
+    final String name = (await SaveDataLocal.getUserName() ?? '').trim();
+    final String email = (await SaveDataLocal.getEmail() ?? '').trim();
+    if (mounted) {
+      setState(() {
+        _isTechnician = isTech;
+        _techName = name;
+        _techEmail = email;
+      });
+    }
+    if (isTech &&
+        profileController.technicianProfile.value == null &&
+        !profileController.isLoading.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        profileController.fetchTechnicianProfile(showLoader: false);
+      });
+    } else if (!isTech &&
+        profileController.company.value == null &&
+        !profileController.isLoading.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        profileController.fetchProfile(showLoader: false);
+      });
+    }
+  }
 
   void _closeAndGo(VoidCallback action) {
     Get.back();
@@ -87,7 +155,13 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
 
     switch (id) {
       case 'dashboard':
-        _closeAndGo(() => Get.offAll(() => CompanyHomeScreen()));
+        _closeAndGo(
+          () => Get.offAll(
+            () => _isTechnician
+                ? const TechnicianHomeScreen()
+                : CompanyHomeScreen(),
+          ),
+        );
         break;
       case 'subscriptions':
         _closeAndGo(() => Get.to(() => const Subscriptions()));
@@ -133,109 +207,12 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
         _closeAndGo(() => Get.to(() => const SettingScreen()));
         Get.back();
         break;
+      case 'profile':
+        _closeAndGo(() => Get.to(() => const PersonalInformation()));
+        break;
     }
   }
 
-  void _logout() {
-    Get.back();
-    Get.dialog(
-      StatefulBuilder(
-        builder: (context, setDialogState) {
-          return Dialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(4.w),
-            ),
-            backgroundColor: AppColors.white,
-            child: Padding(
-              padding: EdgeInsets.all(5.w),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.logout_rounded,
-                    color: AppColors.danger,
-                    size: 5.h,
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    'Log out?',
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontFamily: AppFonts.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  SizedBox(height: 1.h),
-                  Text(
-                    'You will need to sign in again to access your company dashboard.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14.5.sp,
-                      fontFamily: AppFonts.regular,
-                      color: AppColors.textSecondary,
-                      height: 1.4,
-                    ),
-                  ),
-                  SizedBox(height: 2.5.h),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomButton(
-                          text: "Cancel",
-                          height: 5.h,
-                          backgroundColor: AppColors.surfaceSecondary,
-                          textColor: AppColors.textPrimary,
-                          fontSize: 14.sp,
-                          onPressed: () {
-                            Get.back();
-                          },
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: isLogout
-                            ? Container(
-                                height: 5.h,
-                                decoration: BoxDecoration(
-                                  color: AppColors.danger,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Center(
-                                  child: SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2.5,
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : CustomButton(
-                                text: "Logout",
-                                height: 5.h,
-                                backgroundColor: AppColors.danger,
-                                textColor: AppColors.white,
-                                fontSize: 14.sp,
-                                onPressed: () {
-                                  setDialogState(() {
-                                    isLogout = true;
-                                  });
-                                  // અહીં તમારી Logout API કોલ કરવી અને પછી LoginScreen પર લઈ જવું:
-                                  // Get.offAll(() => const LoginScreen());
-                                },
-                              ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -305,150 +282,220 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
 
                   SizedBox(height: 2.h),
 
-                  Container(
-                    padding: EdgeInsets.all(3.2.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.borderLight),
-                    ),
-                    child: Row(
+                  Obx(() {
+                    final t = profileController.technicianProfile.value;
+                    final c = profileController.company.value;
+                    final u = profileController.primaryUser.value;
+                    final String companyName = _isTechnician
+                        ? ((t?.name ?? '').trim().isNotEmpty
+                              ? t!.name!.trim()
+                              : (_techName.isNotEmpty
+                                    ? _techName
+                                    : 'Technician'))
+                        : ((c?.name ?? '').trim().isNotEmpty
+                              ? c!.name!.trim()
+                              : 'Raiser AMC');
+                    final String avatarInitial = companyName[0].toUpperCase();
+                    final String rawRole = (u?.role ?? '').trim();
+                    final String roleLabel = _isTechnician
+                        ? ((t?.role ?? '').trim().isNotEmpty
+                              ? t!.role!.trim()
+                              : 'Technician')
+                        : (rawRole.toLowerCase() == 'companyadmin'
+                              ? 'Admin'
+                              : (rawRole.isNotEmpty ? rawRole : 'Admin'));
+                    final String emailText = _isTechnician
+                        ? ((t?.email ?? '').trim().isNotEmpty
+                              ? t!.email!.trim()
+                              : _techEmail)
+                        : (c?.email ?? u?.email ?? '').trim();
+                    final sub = c?.activeSubscription;
+                    final String planName =
+                        (sub?.plan?.displayName ?? sub?.plan?.name ?? '')
+                            .trim()
+                            .isNotEmpty
+                        ? (sub?.plan?.displayName ?? sub?.plan?.name ?? '')
+                              .trim()
+                        : 'No Active Plan';
+                    final String planStatus = (sub?.status ?? 'Inactive')
+                        .trim()
+                        .toUpperCase();
+                    final bool isPlanActive = planStatus == 'ACTIVE';
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          width: 44,
-                          height: 44,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF1D74F5), Color(0xFF2563EB)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                          padding: EdgeInsets.all(3.2.w),
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppColors.borderLight),
                           ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'G',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontFamily: AppFonts.bold,
-                              color: AppColors.white,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 3.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      'Grewox Infotech',
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Color(0xFF1D74F5),
+                                      Color(0xFF2563EB),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  avatarInitial,
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontFamily: AppFonts.bold,
+                                    color: AppColors.white,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: 3.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            companyName,
+                                            style: TextStyle(
+                                              fontSize: 15.sp,
+                                              fontFamily: AppFonts.bold,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        SizedBox(width: 1.5.w),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.primarySurface,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            roleLabel,
+                                            style: TextStyle(
+                                              fontSize: 14.sp,
+                                              fontFamily: AppFonts.bold,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: 3),
+                                    Text(
+                                      emailText.isNotEmpty ? emailText : '—',
                                       style: TextStyle(
-                                        fontSize: 15.sp,
-                                        fontFamily: AppFonts.bold,
+                                        fontSize: 14.sp,
+                                        fontFamily: AppFonts.regular,
                                         color: AppColors.textPrimary,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                  ),
-                                  SizedBox(width: 1.5.w),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primarySurface,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'Admin',
-                                      style: TextStyle(
-                                        fontSize: 13.sp,
-                                        fontFamily: AppFonts.bold,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                'grewoxinfotech@gmail.com',
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  fontFamily: AppFonts.regular,
-                                  color: AppColors.textMuted,
+                                  ],
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
 
-                  SizedBox(height: 1.4.h),
+                        if (!_isTechnician) ...[
+                          SizedBox(height: 1.4.h),
 
-                  // Professional Plan ACTIVE Banner
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 3.5.w,
-                      vertical: 1.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.successSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.success.withOpacity(0.20),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
+                          // Plan ACTIVE Banner
                         Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: AppColors.success,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        SizedBox(width: 2.w),
-                        Expanded(
-                          child: Text(
-                            'Professional Plan',
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              fontFamily: AppFonts.semiBold,
-                              color: AppColors.success,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2.5,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 3.5.w,
+                            vertical: 1.h,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.success.withOpacity(0.15),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'ACTIVE',
-                            style: TextStyle(
-                              fontSize: 10.5.sp,
-                              fontFamily: AppFonts.bold,
-                              color: AppColors.success,
-                              letterSpacing: 0.4,
+                            color: isPlanActive
+                                ? AppColors.successSurface
+                                : AppColors.dangerSurface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color:
+                                  (isPlanActive
+                                          ? AppColors.success
+                                          : AppColors.danger)
+                                      .withOpacity(0.20),
                             ),
                           ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: isPlanActive
+                                      ? AppColors.success
+                                      : AppColors.danger,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              SizedBox(width: 2.w),
+                              Expanded(
+                                child: Text(
+                                  planName,
+                                  style: TextStyle(
+                                    fontSize: 12.5.sp,
+                                    fontFamily: AppFonts.semiBold,
+                                    color: isPlanActive
+                                        ? AppColors.success
+                                        : AppColors.danger,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      (isPlanActive
+                                              ? AppColors.success
+                                              : AppColors.danger)
+                                          .withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  planStatus,
+                                  style: TextStyle(
+                                    fontSize: 10.5.sp,
+                                    fontFamily: AppFonts.bold,
+                                    color: isPlanActive
+                                        ? AppColors.success
+                                        : AppColors.danger,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        ],
                       ],
-                    ),
-                  ),
+                    );
+                  }),
                 ],
               ),
             ),
@@ -459,9 +506,13 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
           Expanded(
             child: ListView.builder(
               padding: EdgeInsets.symmetric(horizontal: 3.5.w),
-              itemCount: _kAmcDrawerMenu.length,
+              itemCount: _isTechnician
+                  ? _kTechnicianDrawerMenu.length
+                  : _kAmcDrawerMenu.length,
               itemBuilder: (context, i) {
-                final item = _kAmcDrawerMenu[i];
+                final item = (_isTechnician
+                    ? _kTechnicianDrawerMenu
+                    : _kAmcDrawerMenu)[i];
                 final String id = item['id'] as String;
                 final bool isSelected = widget.activeMenuId == id;
 

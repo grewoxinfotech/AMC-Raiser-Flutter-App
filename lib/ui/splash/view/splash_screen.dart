@@ -7,6 +7,7 @@ import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/ui/authentication/view/login_screen.dart';
 import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/home_screen/view/technician_home_screen.dart';
 import 'package:sizer/sizer.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -32,8 +33,13 @@ class _SplashScreenState extends State<SplashScreen>
         return;
       }
 
-      // Valid saved session -> go directly to Home Screen
-      Get.offAll(() => const CompanyHomeScreen());
+      // Valid saved session -> preload role & go directly to role Home Screen
+      final bool isTech = await SaveDataLocal.isTechnician();
+      if (isTech) {
+        Get.offAll(() => const TechnicianHomeScreen());
+      } else {
+        Get.offAll(() => const CompanyHomeScreen());
+      }
     } catch (e) {
       debugPrint('Splash Session Check Error: $e');
       Get.offAll(() => const LoginScreen());

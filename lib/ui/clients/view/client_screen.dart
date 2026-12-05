@@ -10,6 +10,7 @@ import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/core/utils/map_launcher.dart';
 import 'package:raiser_amc/ui/clients/controller/client_controller.dart';
 import 'package:raiser_amc/ui/clients/view/client_deatils.dart';
 import 'package:raiser_amc/ui/clients/view/create_clients_screen.dart';
@@ -303,7 +304,20 @@ class _ClientScreenState extends State<ClientScreen> {
                             amcText:
                                 '${client.clientStats?.activeAMCs ?? 0} Active AMC',
                             clientId: '#CL-${client.id ?? ''}',
-                            onViewMapTap: () {},
+                            onViewMapTap: () {
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              MapLauncher.open(
+                                mapUrl: client.mapUrl?.toString(),
+                                addressParts: [
+                                  client.street,
+                                  client.landmark?.toString(),
+                                  client.city,
+                                  client.state,
+                                  client.postalCode,
+                                  client.country,
+                                ],
+                              );
+                            },
                             onEditTap: () {
                               FocusManager.instance.primaryFocus?.unfocus();
                               Get.to(

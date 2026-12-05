@@ -8,6 +8,7 @@ import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dialog.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
+import 'package:raiser_amc/core/utils/map_launcher.dart';
 import 'package:raiser_amc/ui/technicians/controller/technicians_controller.dart';
 import 'package:raiser_amc/ui/technicians/view/create_update_technicians.dart';
 import 'package:raiser_amc/ui/technicians/view/technicians_details.dart';
@@ -332,6 +333,16 @@ class _TechniciansListState extends State<TechniciansList> {
                                   onMapTap: () {
                                     FocusManager.instance.primaryFocus
                                         ?.unfocus();
+                                    MapLauncher.open(
+                                      mapUrl: technician.mapUrl?.toString(),
+                                      addressParts: [
+                                        technician.street,
+                                        technician.city,
+                                        technician.state,
+                                        technician.postalCode,
+                                        technician.country,
+                                      ],
+                                    );
                                   },
                                   onViewTap: () {
                                     FocusManager.instance.primaryFocus
