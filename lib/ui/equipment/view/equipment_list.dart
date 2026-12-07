@@ -40,6 +40,7 @@ class _EquipmentListState extends State<EquipmentList> {
           : Get.put(EquipmentController());
 
   bool _isTechnician = SaveDataLocal.isTechnicianCached;
+  bool _isClient = SaveDataLocal.isClientCached;
 
   @override
   void initState() {
@@ -48,6 +49,11 @@ class _EquipmentListState extends State<EquipmentList> {
     SaveDataLocal.isTechnician().then((val) {
       if (mounted && val != _isTechnician) {
         setState(() => _isTechnician = val);
+      }
+    });
+    SaveDataLocal.isClient().then((val) {
+      if (mounted && val != _isClient) {
+        setState(() => _isClient = val);
       }
     });
   }
@@ -88,7 +94,7 @@ class _EquipmentListState extends State<EquipmentList> {
       bottomNavigationBar: const CustomBottomBar(
         selected: 2,
       ),
-      floatingActionButton: _isTechnician
+      floatingActionButton: (_isTechnician || _isClient)
           ? null
           : CustomButton(
               text: 'Add Equipment',
@@ -311,7 +317,9 @@ class _EquipmentListState extends State<EquipmentList> {
                             FocusManager.instance.primaryFocus?.unfocus();
                             Get.to(() => EuipmentDetails(equipmentId: item.id));
                           },
-                          onEditTap: () {
+                          onEditTap: _isClient
+                              ? null
+                              : () {
                             FocusManager.instance.primaryFocus?.unfocus();
                             final String type =
                                 (item.itemType ?? '').trim().toLowerCase();
@@ -338,7 +346,9 @@ class _EquipmentListState extends State<EquipmentList> {
                               );
                             }
                           },
-                          onDeleteTap: () {
+                          onDeleteTap: _isClient
+                              ? null
+                              : () {
                             FocusManager.instance.primaryFocus?.unfocus();
                             showCustomDialog(
                               title: "Delete Equipment",

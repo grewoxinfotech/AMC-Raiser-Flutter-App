@@ -19,11 +19,12 @@ class ApiEndpoint {
   static String forgatPassword = "${BASEURL}auth/forgot-password-otp";
   static String virifyResetOtp = "${BASEURL}auth/verify-reset-otp";
   static String resetPassword = "${BASEURL}auth/reset-password-otp";
+  static String refreshToken = "${BASEURL}auth/refresh-token";
 
   // Home Module API
   static String home = "${BASEURL}companies/stats/me";
   static String TechnicianHome = "${BASEURL}dashboard/stats";
-
+  static String clientHome = "${BASEURL}dashboard/stats";
   // Client Module API
   static String clients = "${BASEURL}companies/users";
   static String addClients = "${BASEURL}companies/users/create";
@@ -113,9 +114,12 @@ class ApiEndpoint {
   static String passwordChange = "${BASEURL}auth/change-password";
   static String technicianProfile = "${BASEURL}auth/profile";
 
+
   //Notifications Module API
   static String notificationList = "${BASEURL}notifications";
   static String readNotification = "${BASEURL}notifications";
   static String readAllNotification = "${BASEURL}notifications/read-all";
+  static String registerFcmToken = "${BASEURL}notifications/register-token";
+  static String removeFcmToken = "${BASEURL}notifications/remove-token";
 
 }

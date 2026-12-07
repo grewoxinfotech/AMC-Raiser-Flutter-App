@@ -37,8 +37,9 @@ class _PersonalInformationState extends State<PersonalInformation> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final isTech = await SaveDataLocal.isTechnician();
-      if (isTech) {
+      final isSubUser =
+          await SaveDataLocal.isTechnician() || await SaveDataLocal.isClient();
+      if (isSubUser) {
         if (profileController.technicianProfile.value == null &&
             !profileController.isLoading.value) {
           profileController.fetchTechnicianProfile(showLoader: false);
@@ -77,8 +78,10 @@ class _PersonalInformationState extends State<PersonalInformation> {
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
-                    final isTech = await SaveDataLocal.isTechnician();
-                    if (isTech) {
+                    final isSubUser =
+                        await SaveDataLocal.isTechnician() ||
+                        await SaveDataLocal.isClient();
+                    if (isSubUser) {
                       await profileController.fetchTechnicianProfile();
                     } else {
                       await profileController.fetchProfile();

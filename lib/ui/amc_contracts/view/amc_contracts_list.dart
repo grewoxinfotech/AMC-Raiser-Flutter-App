@@ -36,6 +36,7 @@ class _AmcContractsListState extends State<AmcContractsList> {
           : Get.put(AmcContractsController());
 
   bool _isTechnician = SaveDataLocal.isTechnicianCached;
+  bool _isClient = SaveDataLocal.isClientCached;
 
   @override
   void initState() {
@@ -44,6 +45,11 @@ class _AmcContractsListState extends State<AmcContractsList> {
     SaveDataLocal.isTechnician().then((val) {
       if (mounted && val != _isTechnician) {
         setState(() => _isTechnician = val);
+      }
+    });
+    SaveDataLocal.isClient().then((val) {
+      if (mounted && val != _isClient) {
+        setState(() => _isClient = val);
       }
     });
   }
@@ -83,7 +89,7 @@ class _AmcContractsListState extends State<AmcContractsList> {
       bottomNavigationBar: const CustomBottomBar(
         selected: 3,
       ),
-      floatingActionButton: _isTechnician
+      floatingActionButton: (_isTechnician || _isClient)
           ? null
           : CustomButton(
               text: 'Add AMC',
@@ -246,7 +252,9 @@ class _AmcContractsListState extends State<AmcContractsList> {
                             FocusManager.instance.primaryFocus?.unfocus();
                             Get.to(() => AmcContractsDetails(amcId: contract.id));
                           },
-                          onEditTap: () {
+                          onEditTap: _isClient
+                              ? null
+                              : () {
                             FocusManager.instance.primaryFocus?.unfocus();
                             Get.to(
                               () => CreateUpdateAmcContracts(
@@ -255,7 +263,9 @@ class _AmcContractsListState extends State<AmcContractsList> {
                               ),
                             );
                           },
-                          onDeleteTap: () {
+                          onDeleteTap: _isClient
+                              ? null
+                              : () {
                             FocusManager.instance.primaryFocus?.unfocus();
                             showCustomDialog(
                               title: "Delete AMC",

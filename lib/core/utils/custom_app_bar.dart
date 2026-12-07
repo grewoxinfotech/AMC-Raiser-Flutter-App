@@ -328,7 +328,7 @@ class CustomAppBar extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: AppColors.white,
-                      fontSize: 9.5.sp,
+                      fontSize: 13.sp,
                       fontFamily: AppFonts.bold,
                       height: 1.0,
                     ),

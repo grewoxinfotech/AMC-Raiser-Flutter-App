@@ -56,8 +56,9 @@ class _EditPersonalInformationState extends State<EditPersonalInformation> {
       _populateFields();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final isTech = await SaveDataLocal.isTechnician();
-      if (isTech) {
+      final isSubUser =
+          await SaveDataLocal.isTechnician() || await SaveDataLocal.isClient();
+      if (isSubUser) {
         if (profileController.technicianProfile.value == null &&
             !profileController.isLoading.value) {
           profileController.fetchTechnicianProfile();

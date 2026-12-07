@@ -12,6 +12,7 @@ import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart
 import 'package:raiser_amc/ui/company_profile/view/personal_information.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
 import 'package:raiser_amc/ui/equipment/view/equipment_list.dart';
+import 'package:raiser_amc/ui/home_screen/view/client_home_screen.dart';
 import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
 import 'package:raiser_amc/ui/home_screen/view/technician_home_screen.dart';
 import 'package:raiser_amc/ui/invoices/view/invoice_list.dart';
@@ -87,6 +88,38 @@ const List<Map<String, dynamic>> _kTechnicianDrawerMenu = [
   },
 ];
 
+const List<Map<String, dynamic>> _kClientDrawerMenu = [
+  {'id': 'dashboard', 'label': 'Dashboard', 'icon': Icons.grid_view_rounded},
+  {'id': 'equipment', 'label': 'Equipment', 'icon': Icons.view_in_ar_outlined},
+  {
+    'id': 'amc_contracts',
+    'label': 'AMC Contracts',
+    'icon': Icons.verified_user_outlined,
+  },
+  {
+    'id': 'service_visits',
+    'label': 'Service Visits',
+    'icon': Icons.calendar_today_outlined,
+  },
+  {
+    'id': 'complaints',
+    'label': 'Complaints',
+    'icon': Icons.error_outline_rounded,
+  },
+  {
+    'id': 'quotations',
+    'label': 'Quotations',
+    'icon': Icons.request_quote_outlined,
+  },
+  {'id': 'invoices', 'label': 'Invoices', 'icon': Icons.description_outlined},
+  {'id': 'payments', 'label': 'Payments', 'icon': Icons.payments_outlined},
+  {
+    'id': 'profile',
+    'label': 'My Profile',
+    'icon': Icons.person_outline_rounded,
+  },
+];
+
 class CustomSideDrawer extends StatefulWidget {
   final String activeMenuId;
 
@@ -103,6 +136,7 @@ class CustomSideDrawer extends StatefulWidget {
 class _CustomSideDrawerState extends State<CustomSideDrawer> {
   bool isLogout = false;
   bool _isTechnician = SaveDataLocal.isTechnicianCached;
+  bool _isClient = SaveDataLocal.isClientCached;
   String _techName = '';
   String _techEmail = '';
   late final ProfileController profileController =
@@ -118,22 +152,25 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
 
   Future<void> _loadRoleAndUser() async {
     final bool isTech = await SaveDataLocal.isTechnician();
+    final bool isClient = await SaveDataLocal.isClient();
     final String name = (await SaveDataLocal.getUserName() ?? '').trim();
     final String email = (await SaveDataLocal.getEmail() ?? '').trim();
     if (mounted) {
       setState(() {
         _isTechnician = isTech;
+        _isClient = isClient;
         _techName = name;
         _techEmail = email;
       });
     }
-    if (isTech &&
+    if ((isTech || isClient) &&
         profileController.technicianProfile.value == null &&
         !profileController.isLoading.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         profileController.fetchTechnicianProfile(showLoader: false);
       });
     } else if (!isTech &&
+        !isClient &&
         profileController.company.value == null &&
         !profileController.isLoading.value) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -159,7 +196,9 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
           () => Get.offAll(
             () => _isTechnician
                 ? const TechnicianHomeScreen()
-                : CompanyHomeScreen(),
+                : (_isClient
+                      ? const ClientHomeScreen()
+                      : CompanyHomeScreen()),
           ),
         );
         break;
@@ -286,25 +325,26 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                     final t = profileController.technicianProfile.value;
                     final c = profileController.company.value;
                     final u = profileController.primaryUser.value;
-                    final String companyName = _isTechnician
+                    final bool isSubUser = _isTechnician || _isClient;
+                    final String companyName = isSubUser
                         ? ((t?.name ?? '').trim().isNotEmpty
                               ? t!.name!.trim()
                               : (_techName.isNotEmpty
                                     ? _techName
-                                    : 'Technician'))
+                                    : (_isClient ? 'Client' : 'Technician')))
                         : ((c?.name ?? '').trim().isNotEmpty
                               ? c!.name!.trim()
                               : 'Raiser AMC');
                     final String avatarInitial = companyName[0].toUpperCase();
                     final String rawRole = (u?.role ?? '').trim();
-                    final String roleLabel = _isTechnician
+                    final String roleLabel = isSubUser
                         ? ((t?.role ?? '').trim().isNotEmpty
                               ? t!.role!.trim()
-                              : 'Technician')
+                              : (_isClient ? 'Client' : 'Technician'))
                         : (rawRole.toLowerCase() == 'companyadmin'
                               ? 'Admin'
                               : (rawRole.isNotEmpty ? rawRole : 'Admin'));
-                    final String emailText = _isTechnician
+                    final String emailText = isSubUser
                         ? ((t?.email ?? '').trim().isNotEmpty
                               ? t!.email!.trim()
                               : _techEmail)
@@ -416,7 +456,7 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
                           ),
                         ),
 
-                        if (!_isTechnician) ...[
+                        if (!_isTechnician && !_isClient) ...[
                           SizedBox(height: 1.4.h),
 
                           // Plan ACTIVE Banner
@@ -508,11 +548,15 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
               padding: EdgeInsets.symmetric(horizontal: 3.5.w),
               itemCount: _isTechnician
                   ? _kTechnicianDrawerMenu.length
-                  : _kAmcDrawerMenu.length,
+                  : (_isClient
+                        ? _kClientDrawerMenu.length
+                        : _kAmcDrawerMenu.length),
               itemBuilder: (context, i) {
                 final item = (_isTechnician
                     ? _kTechnicianDrawerMenu
-                    : _kAmcDrawerMenu)[i];
+                    : (_isClient
+                          ? _kClientDrawerMenu
+                          : _kAmcDrawerMenu))[i];
                 final String id = item['id'] as String;
                 final bool isSelected = widget.activeMenuId == id;
 

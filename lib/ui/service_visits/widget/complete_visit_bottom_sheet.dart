@@ -7,6 +7,7 @@ import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_text_field.dart';
 import 'package:raiser_amc/ui/service_visits/controller/service_visits_controller.dart';
+import 'package:raiser_amc/ui/service_visits/widget/signature_canvas_pad.dart';
 import 'package:sizer/sizer.dart';
 
 void showCompleteServiceVisitBottomSheet({
@@ -22,7 +23,8 @@ void showCompleteServiceVisitBottomSheet({
 
   List<XFile> selectedServicePhotos = [];
   bool isLoadingServicePhotos = false;
-  XFile? selectedSignature;
+  final SignatureCanvasController signatureController =
+      SignatureCanvasController();
 
   showModalBottomSheet(
     context: context,
@@ -58,23 +60,6 @@ void showCompleteServiceVisitBottomSheet({
                   isLoadingServicePhotos = false;
                 });
               }
-            }
-          }
-
-          Future<void> pickSignature() async {
-            try {
-              final XFile? image = await imagePicker.pickImage(
-                source: ImageSource.gallery,
-                imageQuality: 80,
-              );
-
-              if (!sheetContext.mounted || image == null) return;
-
-              setModalState(() {
-                selectedSignature = image;
-              });
-            } catch (e) {
-              debugPrint('Signature selection error: $e');
             }
           }
 
@@ -229,269 +214,167 @@ void showCompleteServiceVisitBottomSheet({
 
                       SizedBox(height: 2.h),
 
-                      Row(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.camera_alt_outlined,
-                                      size: 16.5.sp,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                    SizedBox(width: 1.5.w),
-                                    Flexible(
-                                      child: Text(
-                                        'Service Photos',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13.5.sp,
-                                          fontFamily: AppFonts.bold,
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-
-                                SizedBox(height: 1.2.h),
-
-                                InkWell(
-                                  onTap: isLoadingServicePhotos
-                                      ? null
-                                      : pickServicePhotos,
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Container(
-                                    width: double.infinity,
-                                    height: 11.h,
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 2.w,
-                                      vertical: 1.2.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primarySurface
-                                          .withValues(alpha: 0.85),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: AppColors.primary.withValues(
-                                          alpha: 0.25,
-                                        ),
-                                      ),
-                                    ),
-                                    child: isLoadingServicePhotos
-                                        ? Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              SizedBox(
-                                                height: 25,
-                                                width: 25,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                  strokeWidth: 2.5,
-                                                  color: AppColors.primary,
-                                                ),
-                                              ),
-                                              SizedBox(height: 0.8.h),
-                                              Text(
-                                                'Loading Photos...',
-                                                style: TextStyle(
-                                                  fontSize: 11.sp,
-                                                  fontFamily: AppFonts.semiBold,
-                                                  color: AppColors.primary,
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                        : Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Icon(
-                                                Icons
-                                                    .add_photo_alternate_outlined,
-                                                size: 22.sp,
-                                                color: AppColors.primary,
-                                              ),
-                                              SizedBox(height: 0.5.h),
-                                              Text(
-                                                'Select Photos',
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  fontSize: 12.sp,
-                                                  fontFamily: AppFonts.semiBold,
-                                                  color: AppColors.primary,
-                                                ),
-                                              ),
-                                              Text(
-                                                'Multiple allowed',
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  fontSize: 9.5.sp,
-                                                  fontFamily: AppFonts.regular,
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                  ),
-                                ),
-
-                                SizedBox(height: 0.8.h),
-
-                                Text(
-                                  'SUPPORTED: JPG, PNG, WEBP',
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.draw_outlined,
+                                size: 16.5.sp,
+                                color: AppColors.textSecondary,
+                              ),
+                              SizedBox(width: 1.5.w),
+                              Flexible(
+                                child: Text(
+                                  'Client Signature',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 12.sp,
-                                    fontFamily: AppFonts.semiBold,
-                                    color: AppColors.textSecondary,
+                                    fontSize: 13.5.sp,
+                                    fontFamily: AppFonts.bold,
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
-
-                                if (selectedServicePhotos.isNotEmpty) ...[
-                                  SizedBox(height: 1.h),
-                                  Text(
-                                    '${selectedServicePhotos.length} photo(s) selected',
-                                    style: TextStyle(
-                                      fontSize: 10.5.sp,
-                                      fontFamily: AppFonts.semiBold,
-                                      color: AppColors.success,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
 
-                          SizedBox(width: 3.w),
+                          SizedBox(height: 1.2.h),
 
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.draw_outlined,
-                                      size: 16.5.sp,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                    SizedBox(width: 1.5.w),
-                                    Flexible(
-                                      child: Text(
-                                        'Client Signature',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13.5.sp,
-                                          fontFamily: AppFonts.bold,
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                          SignatureCanvasPad(
+                            controller: signatureController,
+                            height: 19.h,
+                          ),
 
-                                SizedBox(height: 1.2.h),
+                          SizedBox(height: 2.h),
 
-                                InkWell(
-                                  onTap: pickSignature,
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Container(
-                                    width: double.infinity,
-                                    height: 11.h,
-                                    padding: EdgeInsets.all(2.w),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surfaceSecondary,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: AppColors.border,
-                                        width: 1.2,
-                                      ),
-                                    ),
-                                    child: selectedSignature == null
-                                        ? Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Icon(
-                                                Icons.file_upload_outlined,
-                                                size: 20.sp,
-                                                color: AppColors.iconMuted,
-                                              ),
-                                              SizedBox(height: 0.6.h),
-                                              Text(
-                                                'UPLOAD SIGNATURE',
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  fontSize: 10.sp,
-                                                  fontFamily: AppFonts.bold,
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
-                                              ),
-                                              Text(
-                                                '(Optional)',
-                                                style: TextStyle(
-                                                  fontSize: 9.sp,
-                                                  color:
-                                                      AppColors.textSecondary,
-                                                ),
-                                              ),
-                                            ],
-                                          )
-                                        : ClipRRect(
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                            child: Image.file(
-                                              File(selectedSignature!.path),
-                                              width: double.infinity,
-                                              height: double.infinity,
-                                              fit: BoxFit.contain,
-                                            ),
-                                          ),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.camera_alt_outlined,
+                                size: 16.5.sp,
+                                color: AppColors.textSecondary,
+                              ),
+                              SizedBox(width: 1.5.w),
+                              Flexible(
+                                child: Text(
+                                  'Service Photos',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5.sp,
+                                    fontFamily: AppFonts.bold,
+                                    color: AppColors.textPrimary,
                                   ),
                                 ),
+                              ),
+                            ],
+                          ),
 
-                                if (selectedSignature != null) ...[
-                                  SizedBox(height: 0.5.h),
-                                  GestureDetector(
-                                    onTap: () {
-                                      setModalState(() {
-                                        selectedSignature = null;
-                                      });
-                                    },
-                                    child: Row(
+                          SizedBox(height: 1.2.h),
+
+                          InkWell(
+                            onTap: isLoadingServicePhotos
+                                ? null
+                                : pickServicePhotos,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              width: double.infinity,
+                              height: 11.h,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 2.w,
+                                vertical: 1.2.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primarySurface
+                                    .withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.25,
+                                  ),
+                                ),
+                              ),
+                              child: isLoadingServicePhotos
+                                  ? Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        SizedBox(
+                                          height: 25,
+                                          width: 25,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                        SizedBox(height: 0.8.h),
+                                        Text(
+                                          'Loading Photos...',
+                                          style: TextStyle(
+                                            fontSize: 11.sp,
+                                            fontFamily: AppFonts.semiBold,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : Column(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
                                         Icon(
-                                          Icons.delete_outline,
-                                          size: 16.sp,
-                                          color: AppColors.error,
+                                          Icons.add_photo_alternate_outlined,
+                                          size: 22.sp,
+                                          color: AppColors.primary,
                                         ),
-                                        SizedBox(width: 1.w),
+                                        SizedBox(height: 0.5.h),
                                         Text(
-                                          'Remove',
+                                          'Select Photos',
+                                          textAlign: TextAlign.center,
                                           style: TextStyle(
-                                            fontSize: 13.sp,
-                                            color: AppColors.error,
+                                            fontSize: 12.sp,
                                             fontFamily: AppFonts.semiBold,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Multiple allowed',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 9.5.sp,
+                                            fontFamily: AppFonts.regular,
+                                            color: AppColors.textSecondary,
                                           ),
                                         ),
                                       ],
                                     ),
-                                  ),
-                                ],
-                              ],
                             ),
                           ),
+
+                          SizedBox(height: 0.8.h),
+
+                          Text(
+                            'SUPPORTED: JPG, PNG, WEBP',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontFamily: AppFonts.semiBold,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+
+                          if (selectedServicePhotos.isNotEmpty) ...[
+                            SizedBox(height: 1.h),
+                            Text(
+                              '${selectedServicePhotos.length} photo(s) selected',
+                              style: TextStyle(
+                                fontSize: 10.5.sp,
+                                fontFamily: AppFonts.semiBold,
+                                color: AppColors.success,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
 
@@ -599,6 +482,9 @@ void showCompleteServiceVisitBottomSheet({
                                 }
 
                                 final String notes = notesController.text;
+                                final XFile? drawnSignature =
+                                    await signatureController.exportToPngFile();
+                                if (!sheetContext.mounted) return;
                                 Navigator.pop(sheetContext);
                                 await Future.delayed(
                                   const Duration(milliseconds: 250),
@@ -609,7 +495,7 @@ void showCompleteServiceVisitBottomSheet({
                                   id: visitId,
                                   serviceNotes: notes,
                                   photos: selectedServicePhotos,
-                                  signature: selectedSignature,
+                                  signature: drawnSignature,
                                 );
                                 if (ok && onCompleted != null) {
                                   await onCompleted();
@@ -629,9 +515,9 @@ void showCompleteServiceVisitBottomSheet({
       );
     },
   ).whenComplete(() {
-    Future.delayed(
-      const Duration(milliseconds: 350),
-      notesController.dispose,
-    );
+    Future.delayed(const Duration(milliseconds: 350), () {
+      notesController.dispose();
+      signatureController.dispose();
+    });
   });
 }

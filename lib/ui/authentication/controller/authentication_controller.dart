@@ -1,8 +1,10 @@
 import 'dart:developer';
 
+import 'package:dio/dio.dart' as dio;
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/api_services/api_client.dart';
 import 'package:raiser_amc/core/api_services/api_endpoint.dart';
 import 'package:raiser_amc/core/api_services/const.dart';
 import 'package:raiser_amc/core/network/internet_controller.dart';
@@ -24,6 +26,7 @@ import 'package:raiser_amc/ui/authentication/view/forget_password_otp_screen.dar
 import 'package:raiser_amc/ui/authentication/view/login_screen.dart';
 import 'package:raiser_amc/ui/authentication/view/otp_verify_screen.dart';
 import 'package:raiser_amc/ui/company_profile/view/company_profile.dart';
+import 'package:raiser_amc/ui/home_screen/view/client_home_screen.dart';
 import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
 import 'package:raiser_amc/ui/home_screen/view/technician_home_screen.dart';
 
@@ -118,17 +121,16 @@ class AuthenticationController extends GetxController {
       log('LOGIN URL: ${ApiEndpoint.login}');
       log('LOGIN PAYLOAD: $payload');
 
-      final response = await _api.post(
-        ApiEndpoint.login,
-        payload,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
+      final response = await ApiClient.dio.post(
+        '/auth/login',
+        data: payload,
+        options: dio.Options(
+          validateStatus: (status) => status != null && status < 500,
+        ),
       );
       CustomLoader.hide();
 
-      if (response.body is! Map) {
+      if (response.data is! Map) {
         AppSnackbar.show(
           title: 'Login Failed',
           message: 'Invalid server response. Please try again.',
@@ -138,7 +140,7 @@ class AuthenticationController extends GetxController {
       }
 
       final Map<String, dynamic> responseData = Map<String, dynamic>.from(
-        response.body,
+        response.data as Map,
       );
 
       loginModal = LoginModal.fromJson(responseData);
@@ -181,6 +183,8 @@ class AuthenticationController extends GetxController {
 
         if (SaveDataLocal.isTechnicianCached) {
           Get.offAll(() => const TechnicianHomeScreen());
+        } else if (SaveDataLocal.isClientCached) {
+          Get.offAll(() => const ClientHomeScreen());
         } else {
           Get.offAll(() => CompanyHomeScreen());
         }
@@ -234,81 +238,68 @@ class AuthenticationController extends GetxController {
 
       if (accessToken == null || accessToken.isEmpty) {
         await SaveDataLocal.clearUserData();
+        await ApiClient.clearCookies();
         CustomLoader.hide();
 
         Get.offAll(() => LoginScreen());
         return;
       }
 
+      // 1. Remove FCM token on backend so push notifications stop for this device
+      try {
+        final String tokenForDevice = await _getFcmToken();
+        if (tokenForDevice.isNotEmpty) {
+          await ApiClient.dio.post(
+            '/notifications/remove-token',
+            data: {'token': tokenForDevice},
+            options: dio.Options(
+              headers: {'Authorization': 'Bearer $accessToken'},
+              validateStatus: (status) => status != null && status < 500,
+            ),
+          );
+        }
+      } catch (e) {
+        log('REMOVE FCM TOKEN ERROR: $e');
+      }
 
-      final response = await _api.post(
-        ApiEndpoint.logout,
-        {},
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $accessToken',
-        },
+      // 2. Call /auth/logout
+      final response = await ApiClient.dio.post(
+        '/auth/logout',
+        data: {},
+        options: dio.Options(
+          headers: {'Authorization': 'Bearer $accessToken'},
+          validateStatus: (status) => status != null && status < 500,
+        ),
       );
 
       log('LOGOUT URL: ${ApiEndpoint.logout}');
-      log('LOGOUT RESPONSE: ${response.body}');
+      log('LOGOUT RESPONSE: ${response.data}');
       CustomLoader.hide();
 
-      if (response.body is! Map) {
-        AppSnackbar.show(
-          title: 'Logout Failed',
-          message: 'Invalid server response. Please try again.',
-          isSuccess: false,
-        );
-        return;
+      String? serverMsg;
+      if (response.data is Map) {
+        serverMsg = (response.data as Map)['message']?.toString();
       }
 
-      final Map<String, dynamic> responseData = Map<String, dynamic>.from(
-        response.body,
+      // 3. Always clear local storage & refresh cookie on logout
+      await SaveDataLocal.clearUserData();
+      await ApiClient.clearCookies();
+
+      AppSnackbar.show(
+        title: 'Logout Successful',
+        message: serverMsg ?? 'Logged out successfully.',
+        isSuccess: true,
       );
 
-      final bool httpSuccess =
-          response.statusCode != null &&
-          response.statusCode! >= 200 &&
-          response.statusCode! < 300;
-
-      final bool apiSuccess = responseData['statusCode'] == 200;
-
-      final bool statusSuccess =
-          responseData['status']?.toString().toLowerCase() == 'success';
-
-      if (httpSuccess && apiSuccess && statusSuccess) {
-
-        await SaveDataLocal.clearUserData();
-        CustomLoader.hide();
-
-        AppSnackbar.show(
-          title: 'Logout Successful',
-          message:
-              responseData['message']?.toString() ?? 'Logged out successfully.',
-          isSuccess: true,
-        );
-
-        Get.offAll(() => LoginScreen());
-      } else {
-        AppSnackbar.show(
-          title: 'Logout Failed',
-          message:
-              responseData['message']?.toString() ??
-              'Unable to logout. Please try again.',
-          isSuccess: false,
-        );
-      }
+      Get.offAll(() => const LoginScreen());
+      return;
     } catch (e) {
       log('LOGOUT API ERROR: $e');
       CustomLoader.hide();
 
-      AppSnackbar.show(
-        title: 'Error',
-        message: 'Something went wrong. Please try again.',
-        isSuccess: false,
-      );
+      await SaveDataLocal.clearUserData();
+      await ApiClient.clearCookies();
+      Get.offAll(() => const LoginScreen());
     } finally {
       CustomLoader.hide();
       isLogoutLoading.value = false;
@@ -491,21 +482,20 @@ class AuthenticationController extends GetxController {
         'deviceType': _deviceType,
       };
 
-      final response = await _api.post(
-        ApiEndpoint.verifyOtp,
-        body,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
+      final response = await ApiClient.dio.post(
+        '/auth/verify-otp',
+        data: body,
+        options: dio.Options(
+          validateStatus: (status) => status != null && status < 500,
+        ),
       );
       CustomLoader.hide();
 
       log('VERIFY OTP URL: ${ApiEndpoint.verifyOtp}');
       log('VERIFY OTP REQUEST: $body');
-      log('VERIFY OTP RESPONSE: ${response.body}');
+      log('VERIFY OTP RESPONSE: ${response.data}');
 
-      if (response.body is! Map) {
+      if (response.data is! Map) {
         AppSnackbar.show(
           title: 'Verification Failed',
           message: 'Invalid server response. Please try again.',
@@ -515,7 +505,7 @@ class AuthenticationController extends GetxController {
       }
 
       final Map<String, dynamic> responseData = Map<String, dynamic>.from(
-        response.body,
+        response.data as Map,
       );
 
       verifyOtpModal = VerifyOtpModal.fromJson(responseData);
@@ -558,6 +548,8 @@ class AuthenticationController extends GetxController {
 
         if (SaveDataLocal.isTechnicianCached) {
           Get.offAll(() => const TechnicianHomeScreen());
+        } else if (SaveDataLocal.isClientCached) {
+          Get.offAll(() => const ClientHomeScreen());
         } else {
           Get.offAll(() => CompanyHomeScreen());
         }
@@ -813,13 +805,12 @@ class AuthenticationController extends GetxController {
         'deviceType': _deviceType,
       };
 
-      final registerResponse = await _api.post(
-        ApiEndpoint.register,
-        registerBody,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
+      final registerResponse = await ApiClient.dio.post(
+        '/auth/register',
+        data: registerBody,
+        options: dio.Options(
+          validateStatus: (status) => status != null && status < 500,
+        ),
       );
 
       CustomLoader.hide();
@@ -827,9 +818,9 @@ class AuthenticationController extends GetxController {
       log('REGISTER URL: ${ApiEndpoint.register}');
       log('REGISTER BODY: $registerBody');
       log('REGISTER STATUS: ${registerResponse.statusCode}');
-      log('REGISTER RESPONSE: ${registerResponse.body}');
+      log('REGISTER RESPONSE: ${registerResponse.data}');
 
-      if (registerResponse.body is! Map) {
+      if (registerResponse.data is! Map) {
         AppSnackbar.show(
           title: 'Registration Failed',
           message: 'Invalid server response. Please try again.',
@@ -839,7 +830,7 @@ class AuthenticationController extends GetxController {
       }
 
       final Map<String, dynamic> regData = Map<String, dynamic>.from(
-        registerResponse.body,
+        registerResponse.data as Map,
       );
       final regResult = RegisterModal.fromJson(regData);
 

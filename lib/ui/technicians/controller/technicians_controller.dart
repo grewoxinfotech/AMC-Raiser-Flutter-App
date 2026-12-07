@@ -42,7 +42,10 @@ class TechniciansController extends PaginatedController<Users> {
   @override
   void onInit() {
     super.onInit();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final bool isTech = await SaveDataLocal.isTechnician();
+      final bool isClient = await SaveDataLocal.isClient();
+      if (isTech || isClient) return;
       loadInitial();
     });
   }
@@ -90,6 +93,10 @@ class TechniciansController extends PaginatedController<Users> {
   Future<List<Users>> fetchItems(int page) => fetchTechnicians(page);
 
   Future<List<Users>> fetchTechnicians(int page) async {
+    final bool isTech = await SaveDataLocal.isTechnician();
+    final bool isClient = await SaveDataLocal.isClient();
+    if (isTech || isClient) return [];
+
     final internetController = Get.find<InternetController>();
     final bool hasInternet = await internetController.hasInternet();
 

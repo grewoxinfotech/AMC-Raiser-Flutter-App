@@ -342,18 +342,19 @@ class QuotationsCardWidget extends StatelessWidget {
                 ),
               ),
 
-              SizedBox(width: 2.w),
-
-              Expanded(
-                child: _actionIconButton(
-                  icon: Icons.edit_square,
-                  onTap: onEditTap,
-                  iconColor: AppColors.white,
-                  bgColor: AppColors.primary,
+              if (onEditTap != null) ...[
+                SizedBox(width: 2.w),
+                Expanded(
+                  child: _actionIconButton(
+                    icon: Icons.edit_square,
+                    onTap: onEditTap,
+                    iconColor: AppColors.white,
+                    bgColor: AppColors.primary,
+                  ),
                 ),
-              ),
+              ],
 
-              if (!isConverted) ...[
+              if (!isConverted && onDeleteTap != null) ...[
                 SizedBox(width: 2.w),
 
                 Expanded(

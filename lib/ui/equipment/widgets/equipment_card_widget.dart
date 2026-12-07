@@ -448,22 +448,24 @@ class EquipmentCardWidget extends StatelessWidget {
                 background: AppColors.primary,
                 onTap: onViewTap,
               ),
-              SizedBox(width: 2.5.w),
-              _actionButton(
-                icon: Icons.edit_outlined,
-                color: AppColors.white,
-                background: AppColors.primary,
-                onTap: onEditTap,
-              ),
-
-              SizedBox(width: 2.5.w),
-
-              _actionButton(
-                icon: Icons.delete_outline_rounded,
-                color: AppColors.white,
-                background: AppColors.danger,
-                onTap: onDeleteTap,
-              ),
+              if (onEditTap != null) ...[
+                SizedBox(width: 2.5.w),
+                _actionButton(
+                  icon: Icons.edit_outlined,
+                  color: AppColors.white,
+                  background: AppColors.primary,
+                  onTap: onEditTap,
+                ),
+              ],
+              if (onDeleteTap != null) ...[
+                SizedBox(width: 2.5.w),
+                _actionButton(
+                  icon: Icons.delete_outline_rounded,
+                  color: AppColors.white,
+                  background: AppColors.danger,
+                  onTap: onDeleteTap,
+                ),
+              ],
             ],
           ),
         ],

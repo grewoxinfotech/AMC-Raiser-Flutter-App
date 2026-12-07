@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
+import 'package:raiser_amc/core/utils/custom_bottom_bar.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
 import 'package:raiser_amc/ui/company_profile/view/personal_information.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
@@ -50,6 +51,9 @@ class _TechnicianHomeScreenState extends State<TechnicianHomeScreen> {
       backgroundColor: AppColors.background,
       key: _scaffoldKey,
       drawer: CustomSideDrawer(activeMenuId: 'dashboard'),
+      bottomNavigationBar: const CustomBottomBar(
+        selected: 0,
+      ),
       body: Stack(
         children: [
           Column(

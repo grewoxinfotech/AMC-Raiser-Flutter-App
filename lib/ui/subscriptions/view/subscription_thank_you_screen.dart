@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -5,7 +6,6 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
-import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:sizer/sizer.dart';
 
 class SubscriptionThankYouScreen extends StatefulWidget {
@@ -38,6 +38,7 @@ class _SubscriptionThankYouScreenState extends State<SubscriptionThankYouScreen>
   late final Animation<double> _cardScale;
   late final Animation<double> _cardFade;
   late final List<_FireworkBurst> _bursts;
+  Timer? _autoBackTimer;
 
   @override
   void initState() {
@@ -62,6 +63,12 @@ class _SubscriptionThankYouScreenState extends State<SubscriptionThankYouScreen>
       curve: Curves.easeOut,
     );
     _cardController.forward();
+
+    _autoBackTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) {
+        Get.back();
+      }
+    });
   }
 
   List<_FireworkBurst> _generateBursts() {
@@ -123,6 +130,7 @@ class _SubscriptionThankYouScreenState extends State<SubscriptionThankYouScreen>
 
   @override
   void dispose() {
+    _autoBackTimer?.cancel();
     _fireworksController.dispose();
     _cardController.dispose();
     super.dispose();
@@ -307,15 +315,7 @@ class _SubscriptionThankYouScreenState extends State<SubscriptionThankYouScreen>
 
                           SizedBox(height: 3.h),
 
-                          CustomButton(
-                            text: 'Back to Subscriptions',
-                            height: 5.8.h,
-                            fontSize: 14.5.sp,
-                            showArrow: true,
-                            onPressed: () {
-                              Get.back();
-                            },
-                          ),
+                          
                         ],
                       ),
                     ),
@@ -336,7 +336,7 @@ class _SubscriptionThankYouScreenState extends State<SubscriptionThankYouScreen>
         Text(
           label,
           style: TextStyle(
-            fontSize: 12.sp,
+            fontSize: 13.sp,
             fontFamily: AppFonts.medium,
             color: AppColors.textSecondary,
           ),
@@ -348,7 +348,7 @@ class _SubscriptionThankYouScreenState extends State<SubscriptionThankYouScreen>
             textAlign: TextAlign.end,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.5.sp,
+              fontSize: 14.sp,
               fontFamily: AppFonts.bold,
               color: valueColor ?? AppColors.textPrimary,
             ),

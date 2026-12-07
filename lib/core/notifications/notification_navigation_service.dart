@@ -1,0 +1,190 @@
+import 'dart:developer';
+
+import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:dio/dio.dart' as dio;
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:get/get.dart';
+import 'package:raiser_amc/core/api_services/api_client.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
+import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_details.dart';
+import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_list.dart';
+import 'package:raiser_amc/ui/complaints/view/complaints_details.dart';
+import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
+import 'package:raiser_amc/ui/invoices/view/invoice_list.dart';
+import 'package:raiser_amc/ui/notification/view/notification_screen.dart';
+import 'package:raiser_amc/ui/payment/view/payment_list.dart';
+import 'package:raiser_amc/ui/service_visits/view/service_visits_details.dart';
+import 'package:raiser_amc/ui/service_visits/view/service_visits_list.dart';
+import 'package:raiser_amc/ui/subscriptions/view/subscriptions.dart';
+
+class NotificationNavigationService {
+  NotificationNavigationService._();
+
+  static bool _listenersInitialized = false;
+  static bool _initialHandled = false;
+
+  @pragma('vm:entry-point')
+  static Future<void> onAwesomeActionReceived(
+    ReceivedAction receivedAction,
+  ) async {
+    log('Awesome Notification Clicked: ${receivedAction.payload}');
+    if (receivedAction.payload != null && receivedAction.payload!.isNotEmpty) {
+      await handleNotificationTap(receivedAction.payload!);
+    }
+  }
+
+  static Future<void> initListeners() async {
+    if (_listenersInitialized) return;
+    _listenersInitialized = true;
+
+    try {
+      await AwesomeNotifications().setListeners(
+        onActionReceivedMethod: onAwesomeActionReceived,
+      );
+    } catch (e) {
+      log('Awesome setListeners error: $e');
+    }
+
+    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      log('FCM Background Tap: ${message.data}');
+      handleNotificationTap(message.data);
+    });
+
+    FirebaseMessaging.instance.onTokenRefresh.listen((String newToken) {
+      if (newToken.trim().isNotEmpty) {
+        registerFcmToken(newToken.trim());
+      }
+    });
+  }
+
+  static Future<void> handleInitialMessageIfAny() async {
+    if (_initialHandled) return;
+    _initialHandled = true;
+    try {
+      final RemoteMessage? initial =
+          await FirebaseMessaging.instance.getInitialMessage();
+      if (initial != null && initial.data.isNotEmpty) {
+        log('FCM Terminated Tap: ${initial.data}');
+        await handleNotificationTap(initial.data);
+      }
+    } catch (e) {
+      log('FCM getInitialMessage error: $e');
+    }
+  }
+
+  static Future<void> registerFcmToken(String fcmToken) async {
+    try {
+      final String? accessToken = await SaveDataLocal.getToken();
+      if (accessToken == null || accessToken.isEmpty) return;
+
+      final String deviceType = GetPlatform.isIOS ? 'ios' : 'android';
+      await ApiClient.dio.post(
+        '/notifications/register-token',
+        data: {'token': fcmToken, 'deviceType': deviceType},
+        options: dio.Options(
+          headers: {'Authorization': 'Bearer $accessToken'},
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+      log('FCM TOKEN REGISTERED WITH BACKEND');
+    } catch (e) {
+      log('REGISTER FCM TOKEN ERROR: $e');
+    }
+  }
+
+  static Future<void> markNotificationReadById(String? notificationId) async {
+    final String id = (notificationId ?? '').trim();
+    if (id.isEmpty) return;
+
+    try {
+      final String? accessToken = await SaveDataLocal.getToken();
+      if (accessToken == null || accessToken.isEmpty) return;
+
+      await ApiClient.dio.patch(
+        '/notifications/$id/read',
+        data: {},
+        options: dio.Options(
+          headers: {'Authorization': 'Bearer $accessToken'},
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+    } catch (e) {
+      log('MARK NOTIFICATION READ ERROR: $e');
+    }
+  }
+
+  static int? _extractIntId(dynamic explicitId, String link) {
+    if (explicitId != null) {
+      final parsed = int.tryParse(explicitId.toString().trim());
+      if (parsed != null) return parsed;
+    }
+    final parts = link.split('/').where((e) => e.trim().isNotEmpty).toList();
+    if (parts.length >= 2) {
+      return int.tryParse(parts.last.trim());
+    }
+    return null;
+  }
+
+  static Future<void> handleNotificationTap(Map<String, dynamic> data) async {
+    if (data.isEmpty) return;
+
+    final String? notificationId = data['notificationId']?.toString();
+    markNotificationReadById(notificationId);
+
+    final String type = (data['type'] ?? '').toString().trim().toLowerCase();
+    final String link = (data['link'] ?? '').toString().trim().toLowerCase();
+
+    if (type == 'complaint' || link.startsWith('/complaints')) {
+      final int? id = _extractIntId(data['complaintId'], link);
+      if (id != null) {
+        Get.to(() => ComplaintsDetails(complaintId: id));
+      } else {
+        Get.to(() => const ComplaintsList());
+      }
+      return;
+    }
+
+    if (type == 'service_visit' ||
+        type == 'service-visit' ||
+        link.startsWith('/service-visits')) {
+      final int? id = _extractIntId(data['visitId'], link);
+      if (id != null) {
+        Get.to(() => ServiceVisitsDetails(visitId: id));
+      } else {
+        Get.to(() => const ServiceVisitsList());
+      }
+      return;
+    }
+
+    if (type == 'amc' || link.startsWith('/amcs')) {
+      final int? id = _extractIntId(data['amcId'], link);
+      if (id != null) {
+        Get.to(() => AmcContractsDetails(amcId: id));
+      } else {
+        Get.to(() => AmcContractsList());
+      }
+      return;
+    }
+
+    if (type == 'invoice' || link.startsWith('/invoices')) {
+      Get.to(() => const InvoiceList());
+      return;
+    }
+
+    if (type == 'payment' || link.startsWith('/payments')) {
+      Get.to(() => const PaymentList());
+      return;
+    }
+
+    if (type == 'subscription' || link.startsWith('/subscriptions')) {
+      if (!SaveDataLocal.isTechnicianCached && !SaveDataLocal.isClientCached) {
+        Get.to(() => const Subscriptions());
+      }
+      return;
+    }
+
+    if (link.isEmpty || link == '/notifications') {
+      Get.to(() => const NotificationScreen());
+    }
+  }
+}

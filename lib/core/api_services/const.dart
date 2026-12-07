@@ -37,6 +37,7 @@ import 'package:raiser_amc/ui/equipment/modal/equipment_details_modal.dart';
 import 'package:raiser_amc/ui/equipment/modal/equipment_list_modal.dart';
 import 'package:raiser_amc/ui/equipment/modal/equipment_overview_modal.dart';
 import 'package:raiser_amc/ui/equipment/modal/update_equipment_modal.dart';
+import 'package:raiser_amc/ui/home_screen/modal/client_home_modal.dart';
 import 'package:raiser_amc/ui/home_screen/modal/home_modal.dart';
 import 'package:raiser_amc/ui/home_screen/modal/technician_home_modal.dart';
 import 'package:raiser_amc/ui/invoices/modal/create_invoice_modal.dart';
@@ -93,6 +94,7 @@ ForgetPasswordResetModal? forgetPasswordResetModal;
 /// Home Module
 HomeModal? homeModal;
 TechnicianHomeModal? technicianHomeModal;
+ClientHomeModal? clientHomeModal;
 
 /// Client Module
 ClientsListModal? clientsListModal;

@@ -366,13 +366,15 @@ class PaymentCardWidget extends StatelessWidget {
                 bgColor: AppColors.primary,
                 onTap: onDownloadTap,
               ),
-              SizedBox(width: 1.8.w),
-              _actionIconButton(
-                icon: Icons.edit_square,
-                iconColor: AppColors.white,
-                bgColor: AppColors.primary,
-                onTap: onEditTap,
-              ),
+              if (onEditTap != null) ...[
+                SizedBox(width: 1.8.w),
+                _actionIconButton(
+                  icon: Icons.edit_square,
+                  iconColor: AppColors.white,
+                  bgColor: AppColors.primary,
+                  onTap: onEditTap,
+                ),
+              ],
             ],
           ),
         ],

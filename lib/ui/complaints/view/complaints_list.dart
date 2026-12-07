@@ -66,6 +66,7 @@ class _ComplaintsListState extends State<ComplaintsList> {
   ];
 
   bool _isTechnician = SaveDataLocal.isTechnicianCached;
+  bool _isClient = SaveDataLocal.isClientCached;
 
   @override
   void initState() {
@@ -74,6 +75,11 @@ class _ComplaintsListState extends State<ComplaintsList> {
     SaveDataLocal.isTechnician().then((val) {
       if (mounted && val != _isTechnician) {
         setState(() => _isTechnician = val);
+      }
+    });
+    SaveDataLocal.isClient().then((val) {
+      if (mounted && val != _isClient) {
+        setState(() => _isClient = val);
       }
     });
   }
@@ -296,9 +302,11 @@ class _ComplaintsListState extends State<ComplaintsList> {
 
                       onCallTap: () {},
 
-                      onCompleteTap: () {
-                        _showCompleteComplaintBottomSheet(item);
-                      },
+                      onCompleteTap: _isClient
+                          ? null
+                          : () {
+                              _showCompleteComplaintBottomSheet(item);
+                            },
 
                       onViewTap: () {
                         Get.to(() => ComplaintsDetails(complaintId: item.id));

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:raiser_amc/core/api_services/api_endpoint.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/currency_formatter.dart';
@@ -37,10 +38,17 @@ class _PaymentListState extends State<PaymentList> {
           ? Get.find<PaymentsController>()
           : Get.put(PaymentsController());
 
+  bool _isClient = SaveDataLocal.isClientCached;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    SaveDataLocal.isClient().then((val) {
+      if (mounted && val != _isClient) {
+        setState(() => _isClient = val);
+      }
+    });
   }
 
   void _onScroll() {
@@ -82,17 +90,19 @@ class _PaymentListState extends State<PaymentList> {
       drawer: CustomSideDrawer(activeMenuId: 'payments'),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: const CustomBottomBar(selected: -5),
-      floatingActionButton: CustomButton(
-        text: 'Record Payments',
-        icon: Icons.add_rounded,
-        iconAtStart: true,
-        width: 50.w,
-        height: 5.6.h,
-        fontSize: 14.5.sp,
-        onPressed: () {
-          Get.to(() => CreateRecordClientPayment());
-        },
-      ),
+      floatingActionButton: _isClient
+          ? null
+          : CustomButton(
+              text: 'Record Payments',
+              icon: Icons.add_rounded,
+              iconAtStart: true,
+              width: 50.w,
+              height: 5.6.h,
+              fontSize: 14.5.sp,
+              onPressed: () {
+                Get.to(() => CreateRecordClientPayment());
+              },
+            ),
       body: Column(
         children: [
           SizedBox(height: 6.h),
@@ -244,7 +254,9 @@ class _PaymentListState extends State<PaymentList> {
                         await downloadFile(rawUrl, context, safeName, 'pdf');
                       },
 
-                      onEditTap: () {
+                      onEditTap: _isClient
+                          ? null
+                          : () {
                         Get.to(() => UpdateRecordClientPayment(payment: item));
                       },
                     );

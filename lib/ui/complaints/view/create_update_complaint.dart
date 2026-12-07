@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
@@ -10,6 +11,7 @@ import 'package:raiser_amc/ui/amc_contracts/controller/amc_contracts_controller.
 import 'package:raiser_amc/ui/amc_contracts/modal/amc_contracts_modal.dart';
 import 'package:raiser_amc/ui/clients/modal/clients_list_modal.dart'
     as client_modal;
+import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart';
 import 'package:raiser_amc/ui/complaints/controller/complaints_controller.dart';
 import 'package:sizer/sizer.dart';
 
@@ -43,10 +45,18 @@ class _CreateUpdateComplaintState extends State<CreateUpdateComplaint> {
           ? Get.find<ComplaintsController>()
           : Get.put(ComplaintsController());
 
+  final ProfileController profileController =
+      Get.isRegistered<ProfileController>()
+          ? Get.find<ProfileController>()
+          : Get.put(ProfileController());
+
   final TextEditingController ticketNumberController =
+      TextEditingController();
+  final TextEditingController clientNameController =
       TextEditingController();
   final TextEditingController issueDescriptionController =
       TextEditingController();
+  bool _isClient = SaveDataLocal.isClientCached;
   client_modal.Users? selectedClient;
   Amcs? selectedContract;
   String? selectedPriority = 'Medium';
@@ -75,7 +85,41 @@ class _CreateUpdateComplaintState extends State<CreateUpdateComplaint> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       amcController.amcsByClientDropdownList.clear();
-      await amcController.fetchClientsForDropdown();
+      final bool isClient = await SaveDataLocal.isClient();
+      if (mounted && isClient != _isClient) {
+        setState(() => _isClient = isClient);
+      }
+
+      if (isClient) {
+        if (profileController.technicianProfile.value == null &&
+            !profileController.isLoading.value) {
+          await profileController.fetchTechnicianProfile(showLoader: false);
+        }
+        final prof = profileController.technicianProfile.value;
+        final String fallbackName =
+            (await SaveDataLocal.getUserName() ?? '').trim();
+        if (prof?.id != null) {
+          selectedClient = client_modal.Users(
+            id: prof!.id,
+            uuid: prof.uuid,
+            name: (prof.name ?? '').trim().isNotEmpty
+                ? prof.name!.trim()
+                : fallbackName,
+            phone: prof.phone,
+            email: prof.email,
+          );
+          clientNameController.text = selectedClient!.name ?? fallbackName;
+          if (mounted) setState(() {});
+          if (!(widget.isEdit && widget.complaintId != null)) {
+            await amcController.fetchAmcsForClientDropdown(
+              clientId: prof.id!,
+            );
+          }
+        }
+      } else {
+        await amcController.fetchClientsForDropdown();
+      }
+
       if (widget.isEdit && widget.complaintId != null) {
         await _loadComplaintForEdit(widget.complaintId!);
       }
@@ -134,6 +178,9 @@ class _CreateUpdateComplaintState extends State<CreateUpdateComplaint> {
     }
 
     selectedClient = matchedClient;
+    if (matchedClient?.name != null) {
+      clientNameController.text = matchedClient!.name!;
+    }
 
     Amcs? matchedContract;
     if (matchedClient?.id != null) {
@@ -171,6 +218,7 @@ class _CreateUpdateComplaintState extends State<CreateUpdateComplaint> {
   @override
   void dispose() {
     ticketNumberController.dispose();
+    clientNameController.dispose();
     issueDescriptionController.dispose();
     super.dispose();
   }
@@ -218,42 +266,53 @@ class _CreateUpdateComplaintState extends State<CreateUpdateComplaint> {
                         ],
 
                         // 1. Client / Customer *
-                        Obx(() {
-                          final clients =
-                              amcController.clientDropdownList.toList();
-                          return CustomDropdown<client_modal.Users>(
+                        if (_isClient)
+                          CustomTextField(
                             label: 'Client / Customer',
-                            hintText: 'Select Client / Customer',
+                            hintText: 'Client / Customer',
+                            controller: clientNameController,
                             prefixIcon: Icons.person_outline_rounded,
-                            value: selectedClient,
-                            items: clients,
-                            itemLabel: (item) {
-                              final name = item.name ?? '-';
-                              final phone = (item.phone ?? '').trim();
-                              return phone.isNotEmpty
-                                  ? '$name - $phone'
-                                  : name;
-                            },
-                            isSearch: true,
-                            searchHintText: 'Search client...',
-                            onChanged: (val) async {
-                              setState(() {
-                                selectedClient = val;
-                                selectedContract = null;
-                              });
-                              if (val?.id != null) {
-                                await amcController.fetchAmcsForClientDropdown(
-                                  clientId: val!.id!,
-                                );
-                              } else {
-                                amcController.amcsByClientDropdownList.clear();
-                              }
-                            },
-                            validator: (val) => val == null
-                                ? 'Please select client / customer'
-                                : null,
-                          );
-                        }),
+                            isReadOnly: true,
+                          )
+                        else
+                          Obx(() {
+                            final clients =
+                                amcController.clientDropdownList.toList();
+                            return CustomDropdown<client_modal.Users>(
+                              label: 'Client / Customer',
+                              hintText: 'Select Client / Customer',
+                              prefixIcon: Icons.person_outline_rounded,
+                              value: selectedClient,
+                              items: clients,
+                              itemLabel: (item) {
+                                final name = item.name ?? '-';
+                                final phone = (item.phone ?? '').trim();
+                                return phone.isNotEmpty
+                                    ? '$name - $phone'
+                                    : name;
+                              },
+                              isSearch: true,
+                              searchHintText: 'Search client...',
+                              onChanged: (val) async {
+                                setState(() {
+                                  selectedClient = val;
+                                  selectedContract = null;
+                                });
+                                if (val?.id != null) {
+                                  await amcController
+                                      .fetchAmcsForClientDropdown(
+                                        clientId: val!.id!,
+                                      );
+                                } else {
+                                  amcController.amcsByClientDropdownList
+                                      .clear();
+                                }
+                              },
+                              validator: (val) => val == null
+                                  ? 'Please select client / customer'
+                                  : null,
+                            );
+                          }),
                         SizedBox(height: 2.h),
 
                         // 2. Link to AMC Contract *

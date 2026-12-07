@@ -367,15 +367,17 @@ class ServiceVisitsCardWidget extends StatelessWidget {
                 bgColor: AppColors.primary,
                 onTap: onViewTap,
               ),
-              SizedBox(width: 2.2.w),
-              _actionIconButton(
-                icon: Icons.edit_square,
-                iconColor: AppColors.white,
-                bgColor: AppColors.primary,
-                onTap: onEditTap,
-              ),
+              if (onEditTap != null) ...[
+                SizedBox(width: 2.2.w),
+                _actionIconButton(
+                  icon: Icons.edit_square,
+                  iconColor: AppColors.white,
+                  bgColor: AppColors.primary,
+                  onTap: onEditTap,
+                ),
+              ],
               // જો વિઝિટ હજુ Completed ન થઈ હોય (દા.ત. Scheduled), તો Complete બટન બતાવો
-              if (!isCompleted) ...[
+              if (!isCompleted && onCompleteTap != null) ...[
                 SizedBox(width: 2.2.w),
                 _actionIconButton(
                   icon: Icons.check_circle_outline_rounded,

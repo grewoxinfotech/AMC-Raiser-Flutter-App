@@ -13,7 +13,7 @@ import 'package:sizer/sizer.dart';
 
 const String notificationChannelKey = 'raiser_amc_channel_v2';
 
-// Initialize Awesome Notifications Channel (used in both main and background isolate)
+
 Future<void> initAwesomeNotifications() async {
   await AwesomeNotifications().initialize(
     null,

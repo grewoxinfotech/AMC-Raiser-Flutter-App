@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get/get_utils/get_utils.dart';
 import 'package:raiser_amc/core/api_services/api_endpoint.dart';
+import 'package:raiser_amc/core/storage/store_user_data.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/currency_formatter.dart';
@@ -40,10 +41,17 @@ class _InvoiceListState extends State<InvoiceList> {
           ? Get.find<InvoiceController>()
           : Get.put(InvoiceController());
 
+  bool _isClient = SaveDataLocal.isClientCached;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    SaveDataLocal.isClient().then((val) {
+      if (mounted && val != _isClient) {
+        setState(() => _isClient = val);
+      }
+    });
   }
 
   void _onScroll() {
@@ -82,17 +90,19 @@ class _InvoiceListState extends State<InvoiceList> {
       bottomNavigationBar: const CustomBottomBar(selected: -4),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
 
-      floatingActionButton: CustomButton(
-        text: 'Add Invoices',
-        icon: Icons.add_rounded,
-        iconAtStart: true,
-        width: 50.w,
-        height: 5.6.h,
-        fontSize: 14.5.sp,
-        onPressed: () {
-          Get.to(() => CreateInvoice());
-        },
-      ),
+      floatingActionButton: _isClient
+          ? null
+          : CustomButton(
+              text: 'Add Invoices',
+              icon: Icons.add_rounded,
+              iconAtStart: true,
+              width: 50.w,
+              height: 5.6.h,
+              fontSize: 14.5.sp,
+              onPressed: () {
+                Get.to(() => CreateInvoice());
+              },
+            ),
 
       body: Column(
         children: [
@@ -281,7 +291,9 @@ class _InvoiceListState extends State<InvoiceList> {
                         await downloadFile(rawUrl, context, safeName, 'pdf');
                       },
 
-                      onEditTap: () {
+                      onEditTap: _isClient
+                          ? null
+                          : () {
                         Get.to(() => UpdateInvoice(invoiceId: item.id));
                       },
                     );

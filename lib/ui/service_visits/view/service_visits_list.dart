@@ -53,6 +53,7 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
   ];
 
   bool _isTechnician = SaveDataLocal.isTechnicianCached;
+  bool _isClient = SaveDataLocal.isClientCached;
 
   @override
   void initState() {
@@ -61,6 +62,11 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
     SaveDataLocal.isTechnician().then((val) {
       if (mounted && val != _isTechnician) {
         setState(() => _isTechnician = val);
+      }
+    });
+    SaveDataLocal.isClient().then((val) {
+      if (mounted && val != _isClient) {
+        setState(() => _isClient = val);
       }
     });
   }
@@ -119,7 +125,7 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
         activeMenuId: 'service_visits',
       ),
       bottomNavigationBar: const CustomBottomBar(selected: -2),
-      floatingActionButton: _isTechnician
+      floatingActionButton: (_isTechnician || _isClient)
           ? null
           : CustomButton(
               text: 'Add Service Visits',
@@ -270,10 +276,14 @@ class _ServiceVisitsListState extends State<ServiceVisitsList> {
                       onViewTap: () {
                         Get.to(() => ServiceVisitsDetails(visitId: visit.id));
                       },
-                      onEditTap: () {
+                      onEditTap: _isClient
+                          ? null
+                          : () {
                         Get.to(() => UpdateServiceVisits(visitId: visit.id));
                       },
-                      onCompleteTap: () {
+                      onCompleteTap: _isClient
+                          ? null
+                          : () {
                         if (visit.id != null) {
                           showCompleteServiceVisitBottomSheet(
                             context: context,

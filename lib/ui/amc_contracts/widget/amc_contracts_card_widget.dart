@@ -397,23 +397,25 @@ class AmcContractCardWidget extends StatelessWidget {
                 onTap: onViewTap,
               ),
 
-              SizedBox(width: 2.w),
+              if (onEditTap != null) ...[
+                SizedBox(width: 2.w),
+                _actionIconButton(
+                  icon: Icons.edit_square,
+                  iconColor: AppColors.white,
+                  bgColor: AppColors.primary,
+                  onTap: onEditTap,
+                ),
+              ],
 
-              _actionIconButton(
-                icon: Icons.edit_square,
-                iconColor: AppColors.white,
-                bgColor: AppColors.primary,
-                onTap: onEditTap,
-              ),
-
-              SizedBox(width: 2.w),
-
-              _actionIconButton(
-                icon: Icons.delete_outline_rounded,
-                iconColor: AppColors.white,
-                bgColor: AppColors.danger,
-                onTap: onDeleteTap,
-              ),
+              if (onDeleteTap != null) ...[
+                SizedBox(width: 2.w),
+                _actionIconButton(
+                  icon: Icons.delete_outline_rounded,
+                  iconColor: AppColors.white,
+                  bgColor: AppColors.danger,
+                  onTap: onDeleteTap,
+                ),
+              ],
             ],
           ),
         ],

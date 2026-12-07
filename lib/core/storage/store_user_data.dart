@@ -14,15 +14,24 @@ class SaveDataLocal {
   static const String userRole = 'UserRole';
   static const String companyId = 'CompanyId';
   static const String isLoggedInKey = 'IsLoggedIn';
+  static const String refreshCookieKey = 'RefreshCookie';
 
   static String? cachedRole;
 
   static bool get isTechnicianCached =>
       (cachedRole ?? '').trim().toLowerCase() == 'technician';
 
+  static bool get isClientCached =>
+      (cachedRole ?? '').trim().toLowerCase() == 'client';
+
   static Future<bool> isTechnician() async {
     final role = await getRole();
     return (role ?? '').trim().toLowerCase() == 'technician';
+  }
+
+  static Future<bool> isClient() async {
+    final role = await getRole();
+    return (role ?? '').trim().toLowerCase() == 'client';
   }
 
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage(
@@ -86,6 +95,45 @@ class SaveDataLocal {
     } catch (e) {
       log('GET LOGIN DATA ERROR: $e');
       return null;
+    }
+  }
+
+  // SAVE / UPDATE ACCESS TOKEN
+  static Future<void> saveAccessToken(String token) async {
+    try {
+      await _secureStorage.write(key: userToken, value: token);
+    } catch (e) {
+      log('SAVE ACCESS TOKEN ERROR: $e');
+    }
+  }
+
+  // SAVE / GET / CLEAR REFRESH COOKIE
+  static Future<void> saveRefreshCookie(String cookieValue) async {
+    try {
+      await _secureStorage.write(key: refreshCookieKey, value: cookieValue);
+    } catch (e) {
+      log('SAVE REFRESH COOKIE ERROR: $e');
+    }
+  }
+
+  static Future<String?> getRefreshCookie() async {
+    try {
+      final cookie = await _secureStorage.read(key: refreshCookieKey);
+      if (cookie == null || cookie.isEmpty || cookie == 'null') {
+        return null;
+      }
+      return cookie;
+    } catch (e) {
+      log('GET REFRESH COOKIE ERROR: $e');
+      return null;
+    }
+  }
+
+  static Future<void> clearRefreshCookie() async {
+    try {
+      await _secureStorage.delete(key: refreshCookieKey);
+    } catch (e) {
+      log('CLEAR REFRESH COOKIE ERROR: $e');
     }
   }
 

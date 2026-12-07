@@ -394,15 +394,15 @@ class ComplaintsCardWidget extends StatelessWidget {
               ),
 
 
-              if(isOpen)...[
+              if (isOpen && onCompleteTap != null) ...[
                 _actionIconButton(
                   icon: Icons.check_circle_outline_rounded,
                   iconColor: AppColors.white,
                   bgColor: AppColors.success,
                   onTap: onCompleteTap,
                 ),
+                SizedBox(width: 1.8.w),
               ],
-              SizedBox(width: 1.8.w),
               _actionIconButton(
                 icon: Icons.visibility_outlined,
                 iconColor: AppColors.white,

@@ -53,8 +53,9 @@ class ProfileController extends GetxController {
   void onInit() {
     super.onInit();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final isTech = await SaveDataLocal.isTechnician();
-      if (isTech) {
+      final isSubUser =
+          await SaveDataLocal.isTechnician() || await SaveDataLocal.isClient();
+      if (isSubUser) {
         fetchTechnicianProfile(showLoader: false);
       } else {
         fetchProfile(showLoader: false);

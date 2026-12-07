@@ -1,4 +1,3 @@
-
 class CurrencyFormatter {
   static String format(dynamic amount, {String symbol = '₹'}) {
     final String curr = symbol.trim().isNotEmpty ? symbol.trim() : '₹';

@@ -13,9 +13,11 @@ import 'package:raiser_amc/ui/company_profile/controller/profile_controller.dart
 import 'package:raiser_amc/ui/company_profile/view/comapny_%20security_profile.dart';
 import 'package:raiser_amc/ui/company_profile/view/company_profile.dart';
 import 'package:raiser_amc/ui/company_profile/view/personal_information.dart';
+import 'package:raiser_amc/ui/complaints/view/complaints_details.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
 import 'package:raiser_amc/ui/home_screen/controller/home_controller.dart';
 import 'package:raiser_amc/ui/home_screen/widgets/dashboard_stat_card.dart';
+import 'package:raiser_amc/ui/service_visits/view/service_visits_details.dart';
 import 'package:raiser_amc/ui/service_visits/view/service_visits_list.dart';
 import 'package:sizer/sizer.dart';
 
@@ -1124,9 +1126,20 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                                 ? AppColors.warningSurface
                                                 : AppColors.surfaceSecondary;
 
-                                            return Container(
-                                              width: double.infinity,
-                                              padding: EdgeInsets.all(3.w),
+                                            return InkWell(
+                                              borderRadius: BorderRadius.circular(12),
+                                              onTap: () {
+                                                if (item.id != null) {
+                                                  Get.to(
+                                                    () => ComplaintsDetails(
+                                                      complaintId: item.id,
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                              child: Container(
+                                                width: double.infinity,
+                                                padding: EdgeInsets.all(3.w),
                                               decoration: BoxDecoration(
                                                 color: AppColors.background,
                                                 borderRadius: BorderRadius.circular(12),
@@ -1281,6 +1294,7 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                                   ),
                                                 ],
                                               ),
+                                            ),
                                             );
                                           },
                                         );
@@ -1521,6 +1535,175 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                         );
                                       }
 
+                                      if (upcomingVisits.length > 3)
+                                        return SizedBox(
+                                          height: 32.h,
+                                          child: ListView.separated(
+                                            padding: EdgeInsets.zero,
+                                            itemCount: upcomingVisits.length,
+                                            separatorBuilder: (context, index) =>
+                                                SizedBox(height: 1.2.h),
+                                            itemBuilder: (context, index) {
+                                              final visit = upcomingVisits[index];
+
+                                              final companyName =
+                                                  visit.amc?.client?.name ?? '';
+                                              final amcNumber =
+                                                  visit.amc?.contractNumber ?? '';
+                                              final technicianName =
+                                                  visit.technician?.name ?? '';
+                                              final visitStatus =
+                                                  visit.status ?? '';
+
+                                              String formattedDate = '';
+                                              if (visit.scheduledDate != null &&
+                                                  visit.scheduledDate!.isNotEmpty) {
+                                                final parsedDate = DateTime.tryParse(
+                                                  visit.scheduledDate!,
+                                                );
+                                                if (parsedDate != null) {
+                                                  final date = parsedDate.toLocal();
+                                                  formattedDate =
+                                                      '${date.day.toString().padLeft(2, '0')}/'
+                                                      '${date.month.toString().padLeft(2, '0')}/'
+                                                      '${(date.year % 100).toString().padLeft(2, '0')}';
+                                                }
+                                              }
+
+                                              return InkWell(
+                                                borderRadius: BorderRadius.circular(14),
+                                                onTap: () {
+                                                  if (visit.id != null) {
+                                                    Get.to(
+                                                      () => ServiceVisitsDetails(
+                                                        visitId: visit.id,
+                                                      ),
+                                                    );
+                                                  }
+                                                },
+                                                child: Container(
+                                                  width: double.infinity,
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal: 3.8.w,
+                                                    vertical: 1.7.h,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: AppColors.background,
+                                                    borderRadius: BorderRadius.circular(14),
+                                                    border: Border.all(
+                                                      color: AppColors.border,
+                                                      width: 1.1,
+                                                    ),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: AppColors.white.withValues(
+                                                          alpha: 0.95,
+                                                        ),
+                                                        blurRadius: 4,
+                                                        offset: const Offset(-2, -2),
+                                                      ),
+                                                      BoxShadow(
+                                                        color: AppColors.textPrimary.withValues(
+                                                          alpha: 0.04,
+                                                        ),
+                                                        blurRadius: 10,
+                                                        spreadRadius: 0.5,
+                                                        offset: const Offset(0, 4),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  child: Row(
+                                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                                    children: [
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment.start,
+                                                          children: [
+                                                            Text(
+                                                              companyName,
+                                                              maxLines: 1,
+                                                              overflow: TextOverflow.ellipsis,
+                                                              style: TextStyle(
+                                                                fontSize: 15.sp,
+                                                                fontFamily: AppFonts.bold,
+                                                                color: AppColors.textPrimary,
+                                                              ),
+                                                            ),
+                                                            SizedBox(height: 0.6.h),
+                                                            Text(
+                                                              'AMC: $amcNumber  •  Tech: $technicianName',
+                                                              maxLines: 2,
+                                                              overflow: TextOverflow.ellipsis,
+                                                              style: TextStyle(
+                                                                fontSize: 13.sp,
+                                                                fontFamily: AppFonts.regular,
+                                                                color: AppColors.textSecondary,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      SizedBox(width: 2.5.w),
+                                                      Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment.end,
+                                                        children: [
+                                                          Container(
+                                                            padding: EdgeInsets.symmetric(
+                                                              horizontal: 2.8.w,
+                                                              vertical: 0.55.h,
+                                                            ),
+                                                            decoration: BoxDecoration(
+                                                              color: AppColors.secondarySurface,
+                                                              borderRadius: BorderRadius.circular(8),
+                                                              border: Border.all(
+                                                                color: AppColors.secondary.withValues(
+                                                                  alpha: 0.15,
+                                                                ),
+                                                                width: 0.8,
+                                                              ),
+                                                            ),
+                                                            child: Text(
+                                                              formattedDate,
+                                                              style: TextStyle(
+                                                                fontSize: 13.sp,
+                                                                fontFamily: AppFonts.bold,
+                                                                color: AppColors.secondary,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          SizedBox(height: 0.6.h),
+                                                          Container(
+                                                            padding: EdgeInsets.symmetric(
+                                                              horizontal: 2.5.w,
+                                                              vertical: 0.35.h,
+                                                            ),
+                                                            decoration: BoxDecoration(
+                                                              color: AppColors.secondarySurface.withValues(
+                                                                alpha: 0.65,
+                                                              ),
+                                                              borderRadius: BorderRadius.circular(6),
+                                                            ),
+                                                            child: Text(
+                                                              visitStatus,
+                                                              style: TextStyle(
+                                                                fontSize: 12.sp,
+                                                                fontFamily: AppFonts.bold,
+                                                                color: AppColors.secondary,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        );
+
                                       return ListView.separated(
                                         shrinkWrap: true,
                                         physics: const NeverScrollableScrollPhysics(),
@@ -1531,162 +1714,158 @@ class _CompanyHomeScreenState extends State<CompanyHomeScreen> {
                                         itemBuilder: (context, index) {
                                           final visit = upcomingVisits[index];
 
-                                          // API model mathi data
                                           final companyName =
                                               visit.amc?.client?.name ?? '';
-
                                           final amcNumber =
                                               visit.amc?.contractNumber ?? '';
-
                                           final technicianName =
                                               visit.technician?.name ?? '';
-
                                           final visitStatus =
                                               visit.status ?? '';
 
-                                          // Date formatting
                                           String formattedDate = '';
-
                                           if (visit.scheduledDate != null &&
                                               visit.scheduledDate!.isNotEmpty) {
                                             final parsedDate = DateTime.tryParse(
                                               visit.scheduledDate!,
                                             );
-
                                             if (parsedDate != null) {
                                               final date = parsedDate.toLocal();
-
                                               formattedDate =
-                                              '${date.day.toString().padLeft(2, '0')}/'
+                                                  '${date.day.toString().padLeft(2, '0')}/'
                                                   '${date.month.toString().padLeft(2, '0')}/'
                                                   '${(date.year % 100).toString().padLeft(2, '0')}';
                                             }
                                           }
 
-                                          return Container(
-                                            width: double.infinity,
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: 3.8.w,
-                                              vertical: 1.7.h,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.background,
-                                              borderRadius: BorderRadius.circular(14),
-                                              border: Border.all(
-                                                color: AppColors.border,
-                                                width: 1.1,
+                                          return InkWell(
+                                            borderRadius: BorderRadius.circular(14),
+                                            onTap: () {
+                                              if (visit.id != null) {
+                                                Get.to(
+                                                  () => ServiceVisitsDetails(
+                                                    visitId: visit.id,
+                                                  ),
+                                                );
+                                              }
+                                            },
+                                            child: Container(
+                                              width: double.infinity,
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 3.8.w,
+                                                vertical: 1.7.h,
                                               ),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: AppColors.white.withValues(
-                                                    alpha: 0.95,
-                                                  ),
-                                                  blurRadius: 4,
-                                                  offset: const Offset(-2, -2),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.background,
+                                                borderRadius: BorderRadius.circular(14),
+                                                border: Border.all(
+                                                  color: AppColors.border,
+                                                  width: 1.1,
                                                 ),
-                                                BoxShadow(
-                                                  color: AppColors.textPrimary.withValues(
-                                                    alpha: 0.04,
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: AppColors.white.withValues(
+                                                      alpha: 0.95,
+                                                    ),
+                                                    blurRadius: 4,
+                                                    offset: const Offset(-2, -2),
                                                   ),
-                                                  blurRadius: 10,
-                                                  spreadRadius: 0.5,
-                                                  offset: const Offset(0, 4),
-                                                ),
-                                              ],
-                                            ),
-                                            child: Row(
-                                              crossAxisAlignment: CrossAxisAlignment.center,
-                                              children: [
-                                                // COMPANY + AMC + TECHNICIAN
-                                                Expanded(
-                                                  child: Column(
+                                                  BoxShadow(
+                                                    color: AppColors.textPrimary.withValues(
+                                                      alpha: 0.04,
+                                                    ),
+                                                    blurRadius: 10,
+                                                    spreadRadius: 0.5,
+                                                    offset: const Offset(0, 4),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Row(
+                                                crossAxisAlignment: CrossAxisAlignment.center,
+                                                children: [
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment.start,
+                                                      children: [
+                                                        Text(
+                                                          companyName,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 15.sp,
+                                                            fontFamily: AppFonts.bold,
+                                                            color: AppColors.textPrimary,
+                                                          ),
+                                                        ),
+                                                        SizedBox(height: 0.6.h),
+                                                        Text(
+                                                          'AMC: $amcNumber  •  Tech: $technicianName',
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 13.sp,
+                                                            fontFamily: AppFonts.regular,
+                                                            color: AppColors.textSecondary,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: 2.5.w),
+                                                  Column(
                                                     crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                                        CrossAxisAlignment.end,
                                                     children: [
-                                                      Text(
-                                                        companyName,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow.ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 15.sp,
-                                                          fontFamily: AppFonts.bold,
-                                                          color: AppColors.textPrimary,
+                                                      Container(
+                                                        padding: EdgeInsets.symmetric(
+                                                          horizontal: 2.8.w,
+                                                          vertical: 0.55.h,
+                                                        ),
+                                                        decoration: BoxDecoration(
+                                                          color: AppColors.secondarySurface,
+                                                          borderRadius: BorderRadius.circular(8),
+                                                          border: Border.all(
+                                                            color: AppColors.secondary.withValues(
+                                                              alpha: 0.15,
+                                                            ),
+                                                            width: 0.8,
+                                                          ),
+                                                        ),
+                                                        child: Text(
+                                                          formattedDate,
+                                                          style: TextStyle(
+                                                            fontSize: 13.sp,
+                                                            fontFamily: AppFonts.bold,
+                                                            color: AppColors.secondary,
+                                                          ),
                                                         ),
                                                       ),
-
                                                       SizedBox(height: 0.6.h),
-
-                                                      Text(
-                                                        'AMC: $amcNumber  •  Tech: $technicianName',
-                                                        maxLines: 2,
-                                                        overflow: TextOverflow.ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 13.sp,
-                                                          fontFamily: AppFonts.regular,
-                                                          color: AppColors.textSecondary,
+                                                      Container(
+                                                        padding: EdgeInsets.symmetric(
+                                                          horizontal: 2.5.w,
+                                                          vertical: 0.35.h,
+                                                        ),
+                                                        decoration: BoxDecoration(
+                                                          color: AppColors.secondarySurface.withValues(
+                                                            alpha: 0.65,
+                                                          ),
+                                                          borderRadius: BorderRadius.circular(6),
+                                                        ),
+                                                        child: Text(
+                                                          visitStatus,
+                                                          style: TextStyle(
+                                                            fontSize: 12.sp,
+                                                            fontFamily: AppFonts.bold,
+                                                            color: AppColors.secondary,
+                                                          ),
                                                         ),
                                                       ),
                                                     ],
                                                   ),
-                                                ),
-
-                                                SizedBox(width: 2.5.w),
-
-                                                // DATE + STATUS
-                                                Column(
-                                                  crossAxisAlignment:
-                                                  CrossAxisAlignment.end,
-                                                  children: [
-                                                    Container(
-                                                      padding: EdgeInsets.symmetric(
-                                                        horizontal: 2.8.w,
-                                                        vertical: 0.55.h,
-                                                      ),
-                                                      decoration: BoxDecoration(
-                                                        color: AppColors.secondarySurface,
-                                                        borderRadius: BorderRadius.circular(8),
-                                                        border: Border.all(
-                                                          color: AppColors.secondary.withValues(
-                                                            alpha: 0.15,
-                                                          ),
-                                                          width: 0.8,
-                                                        ),
-                                                      ),
-                                                      child: Text(
-                                                        formattedDate,
-                                                        style: TextStyle(
-                                                          fontSize: 13.sp,
-                                                          fontFamily: AppFonts.bold,
-                                                          color: AppColors.secondary,
-                                                        ),
-                                                      ),
-                                                    ),
-
-                                                    SizedBox(height: 0.6.h),
-
-                                                    Container(
-                                                      padding: EdgeInsets.symmetric(
-                                                        horizontal: 2.5.w,
-                                                        vertical: 0.35.h,
-                                                      ),
-                                                      decoration: BoxDecoration(
-                                                        color: AppColors.secondarySurface.withValues(
-                                                          alpha: 0.65,
-                                                        ),
-                                                        borderRadius: BorderRadius.circular(6),
-                                                      ),
-                                                      child: Text(
-                                                        visitStatus,
-                                                        style: TextStyle(
-                                                          fontSize: 12.sp,
-                                                          fontFamily: AppFonts.bold,
-                                                          color: AppColors.secondary,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
+                                                ],
+                                              ),
                                             ),
                                           );
                                         },

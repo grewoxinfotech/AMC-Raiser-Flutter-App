@@ -5,6 +5,7 @@ import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
 import 'package:raiser_amc/core/utils/custom_side_drawer.dart';
+import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_details.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_list.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_details.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
@@ -13,6 +14,7 @@ import 'package:raiser_amc/ui/notification/controller/notification_controller.da
 import 'package:raiser_amc/ui/notification/modal/notifications_modal.dart';
 import 'package:raiser_amc/ui/notification/widget/notification_card_widget.dart';
 import 'package:raiser_amc/ui/payment/view/payment_list.dart';
+import 'package:raiser_amc/ui/service_visits/view/service_visits_details.dart';
 import 'package:raiser_amc/ui/service_visits/view/service_visits_list.dart';
 import 'package:raiser_amc/ui/subscriptions/view/subscriptions.dart';
 import 'package:sizer/sizer.dart';
@@ -74,9 +76,19 @@ class _NotificationScreenState extends State<NotificationScreen> {
     } else if (type == 'service_visit' ||
         type == 'service-visit' ||
         link.startsWith('/service-visits')) {
-      Get.to(() => const ServiceVisitsList());
+      final int? visitId = int.tryParse(link.split('/').last);
+      if (visitId != null) {
+        Get.to(() => ServiceVisitsDetails(visitId: visitId));
+      } else {
+        Get.to(() => const ServiceVisitsList());
+      }
     } else if (type == 'amc' || link.startsWith('/amcs')) {
-      Get.to(() => AmcContractsList());
+      final int? amcId = int.tryParse(link.split('/').last);
+      if (amcId != null) {
+        Get.to(() => AmcContractsDetails(amcId: amcId));
+      } else {
+        Get.to(() => AmcContractsList());
+      }
     } else if (type == 'subscription' || link.startsWith('/subscriptions')) {
       Get.to(() => const Subscriptions());
     }

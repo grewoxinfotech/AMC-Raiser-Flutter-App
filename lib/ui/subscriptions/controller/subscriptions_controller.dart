@@ -20,6 +20,7 @@ import 'package:raiser_amc/ui/subscriptions/modal/payment_verify_modal.dart'
 import 'package:raiser_amc/ui/subscriptions/modal/plans_list_modal.dart'
     as plans_modal;
 import 'package:raiser_amc/ui/subscriptions/modal/subscriptions_modal.dart';
+import 'package:raiser_amc/ui/subscriptions/view/subscription_payment_failed_screen.dart';
 import 'package:raiser_amc/ui/subscriptions/view/subscription_thank_you_screen.dart';
 
 class SubscriptionsController extends PaginatedController<Subscriptions> {
@@ -547,33 +548,55 @@ class SubscriptionsController extends PaginatedController<Subscriptions> {
           ),
         );
       } else {
-        AppSnackbar.show(
-          title: 'Verification Failed',
-          message:
-              result.message ??
-              responseData['message']?.toString() ??
-              'Unable to verify payment.',
-          isSuccess: false,
-        );
+        final String failMsg =
+            result.message ??
+            responseData['message']?.toString() ??
+            'Unable to verify payment.';
+        _openPaymentFailedScreen(failMsg);
       }
     } catch (e, stackTrace) {
       log('VERIFY PAYMENT ERROR: $e');
       log('VERIFY PAYMENT STACKTRACE: $stackTrace');
       CustomLoader.hide();
-      AppSnackbar.show(
-        title: 'Error',
-        message: 'Payment verification failed. Please contact support.',
-        isSuccess: false,
+      _openPaymentFailedScreen(
+        'Payment verification failed. Please contact support.',
       );
     }
   }
 
   void _handlePaymentError(PaymentFailureResponse response) {
     log('RAZORPAY ERROR: code=${response.code}, message=${response.message}');
-    AppSnackbar.show(
-      title: 'Payment Failed',
-      message: response.message ?? 'Payment cancelled or failed.',
-      isSuccess: false,
+    _openPaymentFailedScreen(
+      response.message ?? 'Payment was cancelled or failed. Please try again.',
+    );
+  }
+
+  void _openPaymentFailedScreen(String errorMessage) {
+    final int? retryPlanId = _pendingPlanId;
+    final String failedPlanName = _pendingPlanName ?? 'Subscription Plan';
+    final String failedCycle = _pendingBillingCycle ?? 'Monthly';
+    final num? failedAmount = _pendingAmountInRupees;
+
+    _pendingPlanId = null;
+    _pendingPlanName = null;
+    _pendingBillingCycle = null;
+    _pendingCompanyId = null;
+    _pendingAmountInRupees = null;
+
+    Get.to(
+      () => SubscriptionPaymentFailedScreen(
+        planName: failedPlanName,
+        billingCycle: failedCycle,
+        amount: failedAmount,
+        errorMessage: errorMessage,
+        onRetry: retryPlanId != null
+            ? () => startRazorpayUpgrade(
+                planId: retryPlanId,
+                planName: failedPlanName,
+                billingCycle: failedCycle,
+              )
+            : null,
+      ),
     );
   }
 
