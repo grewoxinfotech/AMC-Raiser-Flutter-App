@@ -26,17 +26,7 @@ import 'package:sizer/sizer.dart';
 
 const List<Map<String, dynamic>> _kAmcDrawerMenu = [
   {'id': 'dashboard', 'label': 'Dashboard', 'icon': Icons.grid_view_rounded},
-  {
-    'id': 'subscriptions',
-    'label': 'Subscriptions',
-    'icon': Icons.credit_card_rounded,
-  },
   {'id': 'clients', 'label': 'Clients', 'icon': Icons.groups_outlined},
-  {
-    'id': 'technicians',
-    'label': 'Technicians',
-    'icon': Icons.settings_outlined,
-  },
   {'id': 'equipment', 'label': 'Equipment', 'icon': Icons.view_in_ar_outlined},
   {
     'id': 'amc_contracts',
@@ -53,13 +43,23 @@ const List<Map<String, dynamic>> _kAmcDrawerMenu = [
     'label': 'Complaints',
     'icon': Icons.access_time_rounded,
   },
-  {'id': 'invoices', 'label': 'Invoices', 'icon': Icons.description_outlined},
+  {
+    'id': 'technicians',
+    'label': 'Technicians',
+    'icon': Icons.settings_outlined,
+  },
   {
     'id': 'quotations',
     'label': 'Quotations',
     'icon': Icons.description_outlined,
   },
+  {'id': 'invoices', 'label': 'Invoices', 'icon': Icons.description_outlined},
   {'id': 'payments', 'label': 'Payments', 'icon': Icons.payments_outlined},
+  {
+    'id': 'subscriptions',
+    'label': 'Subscriptions',
+    'icon': Icons.credit_card_rounded,
+  },
   {'id': 'settings', 'label': 'Settings', 'icon': Icons.settings},
 ];
 

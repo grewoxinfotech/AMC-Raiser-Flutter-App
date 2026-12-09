@@ -61,11 +61,13 @@ class SignatureCanvasController extends ChangeNotifier {
 class SignatureCanvasPad extends StatefulWidget {
   final SignatureCanvasController controller;
   final double? height;
+  final ValueChanged<bool>? onSigningChanged;
 
   const SignatureCanvasPad({
     super.key,
     required this.controller,
     this.height,
+    this.onSigningChanged,
   });
 
   @override
@@ -108,15 +110,32 @@ class _SignatureCanvasPadState extends State<SignatureCanvasPad> {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(13),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanStart: (details) {
-                widget.controller.startStroke(details.localPosition);
-              },
-              onPanUpdate: (details) {
-                widget.controller.addPoint(details.localPosition);
-              },
-              child: RepaintBoundary(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                Offset clampPoint(Offset p) => Offset(
+                  p.dx.clamp(0.0, constraints.maxWidth),
+                  p.dy.clamp(0.0, constraints.maxHeight),
+                );
+                return Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (event) {
+                    widget.onSigningChanged?.call(true);
+                    widget.controller.startStroke(
+                      clampPoint(event.localPosition),
+                    );
+                  },
+                  onPointerMove: (event) {
+                    widget.controller.addPoint(
+                      clampPoint(event.localPosition),
+                    );
+                  },
+                  onPointerUp: (_) {
+                    widget.onSigningChanged?.call(false);
+                  },
+                  onPointerCancel: (_) {
+                    widget.onSigningChanged?.call(false);
+                  },
+                  child: RepaintBoundary(
                 key: widget.controller.boundaryKey,
                 child: Container(
                   color: AppColors.white,
@@ -160,6 +179,8 @@ class _SignatureCanvasPadState extends State<SignatureCanvasPad> {
                   ),
                 ),
               ),
+            );
+              },
             ),
           ),
         ),
@@ -168,18 +189,18 @@ class _SignatureCanvasPadState extends State<SignatureCanvasPad> {
           GestureDetector(
             onTap: widget.controller.clear,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 Icon(
                   Icons.delete_outline,
-                  size: 16.sp,
+                  size: 20.sp,
                   color: AppColors.error,
                 ),
                 SizedBox(width: 1.w),
                 Text(
                   'Clear',
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 15.sp,
                     color: AppColors.error,
                     fontFamily: AppFonts.semiBold,
                   ),

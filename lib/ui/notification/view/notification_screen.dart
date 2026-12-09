@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:raiser_amc/core/notifications/notification_navigation_service.dart';
 import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_app_bar.dart';
@@ -91,6 +92,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
       }
     } else if (type == 'subscription' || link.startsWith('/subscriptions')) {
       Get.to(() => const Subscriptions());
+    } else if (type == 'system' ||
+        type == 'dashboard' ||
+        type == 'overview' ||
+        link == '/dashboard' ||
+        link == '/overview' ||
+        link == '/') {
+      NotificationNavigationService.openOverviewScreen();
     }
   }
 

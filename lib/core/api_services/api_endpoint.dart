@@ -19,7 +19,7 @@ class ApiEndpoint {
   static String forgatPassword = "${BASEURL}auth/forgot-password-otp";
   static String virifyResetOtp = "${BASEURL}auth/verify-reset-otp";
   static String resetPassword = "${BASEURL}auth/reset-password-otp";
-  static String refreshToken = "${BASEURL}auth/refresh-token";
+  static String refreshToken = "${BASEURL}auth/refresh";
 
   // Home Module API
   static String home = "${BASEURL}companies/stats/me";
@@ -113,7 +113,6 @@ class ApiEndpoint {
   static String updateCompanyProfile = "${BASEURL}companies/me";
   static String passwordChange = "${BASEURL}auth/change-password";
   static String technicianProfile = "${BASEURL}auth/profile";
-
 
   //Notifications Module API
   static String notificationList = "${BASEURL}notifications";

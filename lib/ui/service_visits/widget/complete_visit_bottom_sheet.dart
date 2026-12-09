@@ -23,12 +23,14 @@ void showCompleteServiceVisitBottomSheet({
 
   List<XFile> selectedServicePhotos = [];
   bool isLoadingServicePhotos = false;
+  bool isSigning = false;
   final SignatureCanvasController signatureController =
       SignatureCanvasController();
 
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    enableDrag: false,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
       return StatefulBuilder(
@@ -79,7 +81,9 @@ void showCompleteServiceVisitBottomSheet({
               ),
               padding: EdgeInsets.fromLTRB(4.5.w, 1.5.h, 4.5.w, 2.5.h),
               child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
+                physics: isSigning
+                    ? const NeverScrollableScrollPhysics()
+                    : const BouncingScrollPhysics(),
                 child: Form(
                   key: formKey,
                   child: Column(
@@ -198,7 +202,7 @@ void showCompleteServiceVisitBottomSheet({
                       SizedBox(height: 2.h),
 
                       CustomTextField(
-                        label: 'Service Notes / Work Summary *',
+                        label: 'Service Notes / Work Summary',
                         hintText:
                             'Describe the work performed, replaced parts, etc...',
                         controller: notesController,
@@ -245,6 +249,13 @@ void showCompleteServiceVisitBottomSheet({
                           SignatureCanvasPad(
                             controller: signatureController,
                             height: 19.h,
+                            onSigningChanged: (signing) {
+                              if (isSigning != signing) {
+                                setModalState(() {
+                                  isSigning = signing;
+                                });
+                              }
+                            },
                           ),
 
                           SizedBox(height: 2.h),

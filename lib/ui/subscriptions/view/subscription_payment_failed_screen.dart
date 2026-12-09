@@ -250,7 +250,7 @@ class _SubscriptionPaymentFailedScreenState
                                 : 'Your payment could not be completed. No amount was deducted.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 12.5.sp,
+                              fontSize: 14.sp,
                               fontFamily: AppFonts.regular,
                               color: AppColors.textSecondary,
                               height: 1.45,
@@ -340,7 +340,7 @@ class _SubscriptionPaymentFailedScreenState
         Text(
           label,
           style: TextStyle(
-            fontSize: 12.sp,
+            fontSize: 13.sp,
             fontFamily: AppFonts.medium,
             color: AppColors.textSecondary,
           ),
@@ -352,7 +352,7 @@ class _SubscriptionPaymentFailedScreenState
             textAlign: TextAlign.end,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.5.sp,
+              fontSize: 14.sp,
               fontFamily: AppFonts.bold,
               color: valueColor ?? AppColors.textPrimary,
             ),

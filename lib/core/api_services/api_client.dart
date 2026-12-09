@@ -44,16 +44,19 @@ class ApiClient {
     instance.interceptors.add(
       QueuedInterceptorsWrapper(
         onRequest: (options, handler) async {
-          final String? token = await SaveDataLocal.getToken();
-          if (token != null &&
-              token.isNotEmpty &&
-              !options.headers.containsKey('Authorization')) {
-            options.headers['Authorization'] = 'Bearer $token';
-          }
-          if (options.path.contains('/auth/refresh-token')) {
+          final bool isRefreshEndpoint = options.path.contains('/auth/refresh');
+          if (isRefreshEndpoint) {
             final String? cookie = await SaveDataLocal.getRefreshCookie();
             if (cookie != null && cookie.isNotEmpty) {
               options.headers['Cookie'] = 'refreshToken=$cookie';
+            }
+            options.headers.remove('Authorization');
+          } else {
+            final String? token = await SaveDataLocal.getToken();
+            if (token != null &&
+                token.isNotEmpty &&
+                !options.headers.containsKey('Authorization')) {
+              options.headers['Authorization'] = 'Bearer $token';
             }
           }
           handler.next(options);
@@ -70,7 +73,7 @@ class ApiClient {
               path.contains('/auth/login') ||
               path.contains('/auth/verify-otp') ||
               path.contains('/auth/register') ||
-              path.contains('/auth/refresh-token');
+              path.contains('/auth/refresh');
 
           if (statusCode == 401 &&
               !isAuthEndpoint &&
@@ -118,7 +121,7 @@ class ApiClient {
     }
   }
 
-  /// Refreshes the 24h accessToken using the 7-day HttpOnly refreshToken cookie.
+  /// Refreshes the 24h accessToken using the 90-day HttpOnly refreshToken cookie.
   static Future<String?> refreshAccessToken() async {
     try {
       final String? refreshCookie = await SaveDataLocal.getRefreshCookie();

@@ -10,6 +10,9 @@ import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_details.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_list.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_details.dart';
 import 'package:raiser_amc/ui/complaints/view/complaints_list.dart';
+import 'package:raiser_amc/ui/home_screen/view/client_home_screen.dart';
+import 'package:raiser_amc/ui/home_screen/view/company_home_screen.dart';
+import 'package:raiser_amc/ui/home_screen/view/technician_home_screen.dart';
 import 'package:raiser_amc/ui/invoices/view/invoice_list.dart';
 import 'package:raiser_amc/ui/notification/view/notification_screen.dart';
 import 'package:raiser_amc/ui/payment/view/payment_list.dart';
@@ -66,9 +69,34 @@ class NotificationNavigationService {
       if (initial != null && initial.data.isNotEmpty) {
         log('FCM Terminated Tap: ${initial.data}');
         await handleNotificationTap(initial.data);
+        return;
+      }
+
+      final ReceivedAction? awesomeInitial =
+          await AwesomeNotifications().getInitialNotificationAction(
+        removeFromActionEvents: true,
+      );
+      if (awesomeInitial?.payload != null &&
+          awesomeInitial!.payload!.isNotEmpty) {
+        log('Awesome Terminated Tap: ${awesomeInitial.payload}');
+        await handleNotificationTap(awesomeInitial.payload!);
       }
     } catch (e) {
       log('FCM getInitialMessage error: $e');
+    }
+  }
+
+  static Future<void> openOverviewScreen() async {
+    final String role = (await SaveDataLocal.getRole())
+        .toString()
+        .trim()
+        .toLowerCase();
+    if (role == 'technician') {
+      Get.offAll(() => const TechnicianHomeScreen());
+    } else if (role == 'client') {
+      Get.offAll(() => const ClientHomeScreen());
+    } else {
+      Get.offAll(() => const CompanyHomeScreen());
     }
   }
 
@@ -180,6 +208,16 @@ class NotificationNavigationService {
       if (!SaveDataLocal.isTechnicianCached && !SaveDataLocal.isClientCached) {
         Get.to(() => const Subscriptions());
       }
+      return;
+    }
+
+    if (type == 'system' ||
+        type == 'dashboard' ||
+        type == 'overview' ||
+        link == '/dashboard' ||
+        link == '/overview' ||
+        link == '/') {
+      await openOverviewScreen();
       return;
     }
 

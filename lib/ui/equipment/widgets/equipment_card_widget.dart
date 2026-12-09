@@ -43,7 +43,7 @@ class EquipmentCardWidget extends StatelessWidget {
     required this.modelNo,
     required this.serialNo,
     required this.installDate,
-    this.price = 'N/A',
+    this.price = '',
     this.onMapTap,
     this.onCallTap,
     this.onEditTap,
@@ -58,29 +58,31 @@ class EquipmentCardWidget extends StatelessWidget {
   static const Color borderColor = Color(0xFFE8EDF5);
   static const Color lightBlue = Color(0xFFEEF4FF);
   static const Color lightGrey = Color(0xFFF7F9FC);
-  static const Color greenColor = Color(0xFF10A878);
-  static const Color redColor = Color(0xFFEF4444);
 
-  String _formatValue(String? val, {String fallback = 'N/A'}) {
-    if (val == null || val.trim().isEmpty || val.trim() == '-') {
-      return fallback;
-    }
-    return val.trim();
+  bool _hasValue(String? val) {
+    if (val == null) return false;
+    final trimmed = val.trim();
+    return trimmed.isNotEmpty &&
+        trimmed != '-' &&
+        trimmed.toLowerCase() != 'n/a' &&
+        trimmed.toLowerCase() != 'null';
   }
 
   @override
   Widget build(BuildContext context) {
-    final String displayBrand = _formatValue(brand);
-    final String displayCategory = _formatValue(category);
-    final String displayTypeBadge = _formatValue(typeBadge);
-    final String displayTitle = _formatValue(title);
-    final String displayLocation = _formatValue(location);
-    final String displayClientName = _formatValue(clientName);
-    final String displayClientPhone = _formatValue(clientPhone);
-    final String displayModelNo = _formatValue(modelNo);
-    final String displaySerialNo = _formatValue(serialNo);
-    final String displayInstallDate = _formatValue(installDate);
-    final String displayPrice = _formatValue(price);
+    final bool hasBrand = _hasValue(brand);
+    final bool hasCategory = _hasValue(category);
+    final bool hasTypeBadge = _hasValue(typeBadge);
+    final bool hasTitle = _hasValue(title);
+    final bool hasLocation = _hasValue(location);
+    final bool hasClientName = _hasValue(clientName);
+    final bool hasClientPhone = _hasValue(clientPhone);
+    final bool hasModelNo = _hasValue(modelNo);
+    final bool hasSerialNo = _hasValue(serialNo);
+    final bool hasInstallDate = _hasValue(installDate);
+    final bool hasPrice = _hasValue(price) &&
+        price.trim() != '₹0' &&
+        price.trim() != '₹-';
 
     return Container(
       width: double.infinity,
@@ -108,7 +110,7 @@ class EquipmentCardWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // HEADER
+          // HEADER ROW
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -134,44 +136,47 @@ class EquipmentCardWidget extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 2.w,
-                      runSpacing: 0.5.h,
-                      children: [
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 2.w,
-                            vertical: 0.4.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Text(
-                            displayBrand.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontFamily: AppFonts.bold,
-                              color: AppColors.white,
+                    if (hasBrand || hasCategory) ...[
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 2.w,
+                        runSpacing: 0.5.h,
+                        children: [
+                          if (hasBrand)
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 2.w,
+                                vertical: 0.4.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(
+                                brand.trim().toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontFamily: AppFonts.bold,
+                                  color: AppColors.white,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        Text(
-                          displayCategory,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontFamily: AppFonts.regular,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    SizedBox(height: 0.5.h),
+                          if (hasCategory)
+                            Text(
+                              category.trim(),
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontFamily: AppFonts.regular,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                      SizedBox(height: 0.5.h),
+                    ],
 
                     Text(
-                      displayTitle,
+                      hasTitle ? title.trim() : 'N/A',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -185,89 +190,90 @@ class EquipmentCardWidget extends StatelessWidget {
                 ),
               ),
 
-              SizedBox(width: 1.w),
-
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 2.2.w,
-                  vertical: 0.6.h,
-                ),
-                decoration: BoxDecoration(
-                  color: lightBlue,
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Text(
-                  displayTypeBadge,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontFamily: AppFonts.medium,
-                    color: primaryColor,
+              if (hasTypeBadge) ...[
+                SizedBox(width: 1.w),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 2.2.w,
+                    vertical: 0.6.h,
                   ),
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: 1.8.h),
-
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
-            decoration: BoxDecoration(
-              color: AppColors.border,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.location_on_outlined,
-                  color: AppColors.primary,
-                  size: 18.sp,
-                ),
-
-                SizedBox(width: 1.5.w),
-
-                Expanded(
+                  decoration: BoxDecoration(
+                    color: lightBlue,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
                   child: Text(
-                    displayLocation,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    typeBadge.trim(),
                     style: TextStyle(
                       fontSize: 14.sp,
-                      height: 1.3,
-                      fontFamily: AppFonts.regular,
-                      color: textColor,
-                    ),
-                  ),
-                ),
-
-                SizedBox(width: 1.w),
-
-                Material(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(8),
-                  child: InkWell(
-                    onTap: onMapTap,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      height: 8.w,
-                      width: 8.w,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.location_on,
-                        size: 18.sp,
-                        color: AppColors.white,
-                      ),
+                      fontFamily: AppFonts.medium,
+                      color: primaryColor,
                     ),
                   ),
                 ),
               ],
-            ),
+            ],
           ),
 
-          SizedBox(height: 1.5.h),
+          // LOCATION CONTAINER
+          if (hasLocation) ...[
+            SizedBox(height: 1.8.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.location_on_outlined,
+                    color: AppColors.primary,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 1.5.w),
+                  Expanded(
+                    child: Text(
+                      location.trim(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        height: 1.3,
+                        fontFamily: AppFonts.regular,
+                        color: textColor,
+                      ),
+                    ),
+                  ),
+                  if (onMapTap != null) ...[
+                    SizedBox(width: 1.w),
+                    Material(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(8),
+                      child: InkWell(
+                        onTap: onMapTap,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          height: 8.w,
+                          width: 8.w,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.location_on,
+                            size: 18.sp,
+                            color: AppColors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
 
-          if (isAssigned)
+          // INSTALLED FOR CLIENT SECTION
+          if (isAssigned && hasClientName) ...[
+            SizedBox(height: 1.5.h),
             Row(
               children: [
                 Container(
@@ -298,9 +304,7 @@ class EquipmentCardWidget extends StatelessWidget {
                     size: 18.sp,
                   ),
                 ),
-
                 SizedBox(width: 2.5.w),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,9 +317,7 @@ class EquipmentCardWidget extends StatelessWidget {
                           color: AppColors.textSecondary,
                         ),
                       ),
-
                       SizedBox(height: 0.2.h),
-
                       RichText(
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -327,12 +329,12 @@ class EquipmentCardWidget extends StatelessWidget {
                           ),
                           children: [
                             TextSpan(
-                              text: displayClientName,
+                              text: clientName.trim(),
                               style: TextStyle(fontFamily: AppFonts.bold),
                             ),
-                            if (displayClientPhone != 'N/A')
+                            if (hasClientPhone)
                               TextSpan(
-                                text: ' ($displayClientPhone)',
+                                text: ' (${clientPhone.trim()})',
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontFamily: AppFonts.regular,
@@ -345,102 +347,109 @@ class EquipmentCardWidget extends StatelessWidget {
                     ],
                   ),
                 ),
-
-                InkWell(
-                  onTap: onCallTap,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 2.5.w,
-                      vertical: 0.9.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.call_outlined,
-                          size: 18.sp,
-                          color: AppColors.white,
-                        ),
-                      ],
+                if (onCallTap != null)
+                  InkWell(
+                    onTap: onCallTap,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 2.5.w,
+                        vertical: 0.9.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.call_outlined,
+                        size: 18.sp,
+                        color: AppColors.white,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
+          ],
+
+          // MODEL, SERIAL, INSTALL DATE SECTION
+          if (hasModelNo || hasSerialNo || hasInstallDate) ...[
+            SizedBox(height: 1.5.h),
+            Container(
+              height: 1,
+              width: double.infinity,
+              color: AppColors.divider,
+            ),
+            SizedBox(height: 1.5.h),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 1.5.h, horizontal: 2.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border:
+                    Border.all(color: lightGrey.withOpacity(0.8), width: 0.8),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 10,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  if (hasModelNo)
+                    Expanded(child: _infoItem('MODEL NO.', modelNo.trim())),
+                  if (hasModelNo && (hasSerialNo || hasInstallDate))
+                    _verticalDivider(),
+                  if (hasSerialNo)
+                    Expanded(child: _infoItem('SERIAL NO.', serialNo.trim())),
+                  if (hasSerialNo && hasInstallDate) _verticalDivider(),
+                  if (hasInstallDate)
+                    Expanded(
+                      child: _infoItem('INSTALL DATE', installDate.trim()),
+                    ),
+                ],
+              ),
+            ),
+          ],
 
           SizedBox(height: 1.5.h),
 
-          // DIVIDER
-          Container(
-            height: 1,
-            width: double.infinity,
-            color: AppColors.divider,
-          ),
-
-          SizedBox(height: 1.5.h),
-
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(vertical: 1.5.h, horizontal: 2.w),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: lightGrey.withOpacity(0.8), width: 0.8),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 10,
-                  spreadRadius: 1,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Expanded(child: _infoItem('MODEL NO.', displayModelNo)),
-                _verticalDivider(),
-                Expanded(child: _infoItem('SERIAL NO.', displaySerialNo)),
-                _verticalDivider(),
-                Expanded(child: _infoItem('INSTALL DATE', displayInstallDate)),
-              ],
-            ),
-          ),
-
-          SizedBox(height: 1.5.h),
-
-          // PRICE / ACTIONS
+          // PRICE & ACTION BUTTONS ROW
           Row(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'PRICE',
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontFamily: AppFonts.medium,
-                        color: AppColors.textSecondary,
-                        letterSpacing: 0.8,
+              if (hasPrice) ...[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'PRICE',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontFamily: AppFonts.medium,
+                          color: AppColors.textSecondary,
+                          letterSpacing: 0.8,
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 0.4.h),
-                    Text(
-                      displayPrice,
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontFamily: AppFonts.bold,
-                        color: AppColors.textPrimary,
+                      SizedBox(height: 0.4.h),
+                      Text(
+                        price.trim(),
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontFamily: AppFonts.bold,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ] else ...[
+                const Spacer(),
+              ],
 
               _actionButton(
                 icon: Icons.visibility_outlined,
@@ -485,9 +494,7 @@ class EquipmentCardWidget extends StatelessWidget {
             color: AppColors.textSecondary,
           ),
         ),
-
         SizedBox(height: 0.5.h),
-
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 1.w),
           child: Text(
