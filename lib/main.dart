@@ -49,10 +49,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   log('Background FCM Received');
   log('Message Data: ${message.data}');
 
-  // When message.notification != null, Android FCM automatically displays it
-  // using com.google.firebase.messaging.default_notification_channel_id
-  // (raiser_amc_channel with custom sound). Showing another one here would
-  // cause duplicate notifications. Only show manually for data-only messages.
   if (message.notification == null && message.data.isNotEmpty) {
     await initAwesomeNotifications();
     await showAwesomeNotification(message);

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:developer';
 
 import 'package:awesome_notifications/awesome_notifications.dart';
@@ -26,14 +27,33 @@ class NotificationNavigationService {
   static bool _listenersInitialized = false;
   static bool _initialHandled = false;
 
+  static void _logFcmMessage(String source, RemoteMessage message) {
+    final Map<String, dynamic> fullPayload = {
+      'source': source,
+      'rawMessage': message.toMap(),
+    };
+    log('🔔 FULL NOTIFICATION RESPONSE [$source]: ${jsonEncode(fullPayload)}');
+  }
+
   @pragma('vm:entry-point')
   static Future<void> onAwesomeActionReceived(
     ReceivedAction receivedAction,
   ) async {
-    log('Awesome Notification Clicked: ${receivedAction.payload}');
+    log(
+      '🔔 FULL NOTIFICATION RESPONSE [Awesome Tap]: ${jsonEncode(receivedAction.toMap())}',
+    );
     if (receivedAction.payload != null && receivedAction.payload!.isNotEmpty) {
       await handleNotificationTap(receivedAction.payload!);
     }
+  }
+
+  @pragma('vm:entry-point')
+  static Future<void> onAwesomeNotificationDisplayed(
+    ReceivedNotification receivedNotification,
+  ) async {
+    log(
+      '🔔 FULL NOTIFICATION DISPLAYED [Awesome]: ${jsonEncode(receivedNotification.toMap())}',
+    );
   }
 
   static Future<void> initListeners() async {
@@ -43,13 +63,18 @@ class NotificationNavigationService {
     try {
       await AwesomeNotifications().setListeners(
         onActionReceivedMethod: onAwesomeActionReceived,
+        onNotificationDisplayedMethod: onAwesomeNotificationDisplayed,
       );
     } catch (e) {
       log('Awesome setListeners error: $e');
     }
 
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      _logFcmMessage('FCM Foreground Received', message);
+    });
+
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      log('FCM Background Tap: ${message.data}');
+      _logFcmMessage('FCM Background Tap', message);
       handleNotificationTap(message.data);
     });
 
@@ -67,7 +92,7 @@ class NotificationNavigationService {
       final RemoteMessage? initial =
           await FirebaseMessaging.instance.getInitialMessage();
       if (initial != null && initial.data.isNotEmpty) {
-        log('FCM Terminated Tap: ${initial.data}');
+        _logFcmMessage('FCM Terminated Tap', initial);
         await handleNotificationTap(initial.data);
         return;
       }
@@ -78,7 +103,9 @@ class NotificationNavigationService {
       );
       if (awesomeInitial?.payload != null &&
           awesomeInitial!.payload!.isNotEmpty) {
-        log('Awesome Terminated Tap: ${awesomeInitial.payload}');
+        log(
+          '🔔 FULL NOTIFICATION RESPONSE [Awesome Terminated Tap]: ${jsonEncode(awesomeInitial.toMap())}',
+        );
         await handleNotificationTap(awesomeInitial.payload!);
       }
     } catch (e) {
