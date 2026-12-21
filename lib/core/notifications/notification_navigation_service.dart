@@ -26,6 +26,8 @@ class NotificationNavigationService {
 
   static bool _listenersInitialized = false;
   static bool _initialHandled = false;
+  static String? _lastHandledKey;
+  static DateTime? _lastHandledAt;
 
   static void _logFcmMessage(String source, RemoteMessage message) {
     final Map<String, dynamic> fullPayload = {
@@ -182,6 +184,17 @@ class NotificationNavigationService {
 
   static Future<void> handleNotificationTap(Map<String, dynamic> data) async {
     if (data.isEmpty) return;
+
+    final String dedupeKey =
+        '${data['notificationId'] ?? ''}|${data['type'] ?? ''}|${data['link'] ?? ''}';
+    final DateTime now = DateTime.now();
+    if (_lastHandledKey == dedupeKey &&
+        _lastHandledAt != null &&
+        now.difference(_lastHandledAt!).inSeconds < 2) {
+      return;
+    }
+    _lastHandledKey = dedupeKey;
+    _lastHandledAt = now;
 
     final String? notificationId = data['notificationId']?.toString();
     markNotificationReadById(notificationId);

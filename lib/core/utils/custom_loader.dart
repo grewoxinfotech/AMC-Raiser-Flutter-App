@@ -15,35 +15,50 @@ class CustomLoader extends StatefulWidget {
     this.icon,
   });
 
-  static bool _isDialogOpen = false;
+  static Route<dynamic>? _loaderRoute;
 
   static void show({IconData? icon, double? size}) {
-    if (_isDialogOpen || Get.overlayContext == null) return;
-    _isDialogOpen = true;
-    Get.dialog(
-      PopScope(
-        canPop: false,
-        child: Container(
-          color: Colors.black.withValues(alpha: 0.20),
-          child: Center(
-            child: CustomLoader(
-              size: size ?? 85,
-              icon: icon,
-            ),
-          ),
-        ),
-      ),
+    final context = Get.overlayContext;
+    if (_loaderRoute != null || context == null) return;
+
+    final route = RawDialogRoute(
       barrierDismissible: false,
       barrierColor: Colors.transparent,
+      pageBuilder: (ctx, animation, secondaryAnimation) {
+        return PopScope(
+          canPop: false,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Container(
+              color: Colors.black.withValues(alpha: 0.20),
+              child: Center(
+                child: CustomLoader(
+                  size: size ?? 85,
+                  icon: icon,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
+
+    _loaderRoute = route;
+    Navigator.of(context, rootNavigator: true).push(route);
   }
 
   static void hide() {
-    if (!_isDialogOpen) return;
-    _isDialogOpen = false;
-    final context = Get.overlayContext;
-    if (context != null && (Get.isDialogOpen ?? false)) {
-      Navigator.of(context, rootNavigator: true).pop();
+    final route = _loaderRoute;
+    if (route == null) return;
+    _loaderRoute = null;
+
+    if (route.isActive) {
+      final context = Get.overlayContext;
+      if (context != null) {
+        Navigator.of(context, rootNavigator: true).removeRoute(route);
+      } else {
+        route.navigator?.removeRoute(route);
+      }
     }
   }
 

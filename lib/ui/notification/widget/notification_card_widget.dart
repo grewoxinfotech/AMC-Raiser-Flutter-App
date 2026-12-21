@@ -25,202 +25,280 @@ class NotificationCardWidget extends StatelessWidget {
     this.onTap,
   });
 
+  _NotificationStyle _resolveStyle(String rawType) {
+    switch (rawType.trim().toLowerCase()) {
+      case 'payment':
+        return const _NotificationStyle(
+          accent: AppColors.white,
+          surface: AppColors.success,
+          icon: Icons.account_balance_wallet_rounded,
+          label: 'Payment',
+        );
+      case 'complaint':
+        return const _NotificationStyle(
+          accent: AppColors.white,
+          surface: AppColors.warning,
+          icon: Icons.report_problem_rounded,
+          label: 'Complaint',
+        );
+      case 'service_visit':
+      case 'service-visit':
+        return const _NotificationStyle(
+          accent: AppColors.white,
+          surface: AppColors.info,
+          icon: Icons.engineering_rounded,
+          label: 'Service Visit',
+        );
+      case 'amc':
+        return const _NotificationStyle(
+          accent: AppColors.white,
+          surface: AppColors.primary,
+          icon: Icons.verified_user_rounded,
+          label: 'AMC Contract',
+        );
+      case 'invoice':
+        return const _NotificationStyle(
+          accent: AppColors.white,
+          surface: AppColors.secondary,
+          icon: Icons.receipt_long_rounded,
+          label: 'Invoice',
+        );
+      case 'subscription':
+        return const _NotificationStyle(
+          accent: AppColors.white,
+          surface: AppColors.primaryDark,
+          icon: Icons.workspace_premium_rounded,
+          label: 'Subscription',
+        );
+      default:
+        return const _NotificationStyle(
+          accent: AppColors.white,
+          surface: AppColors.primary,
+          icon: Icons.notifications_active_rounded,
+          label: 'Update',
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bool isPayment = type == 'payment';
+    final _NotificationStyle style = _resolveStyle(type);
 
-    final Color iconColor = isPayment
-        ? AppColors.success
-        : AppColors.warning;
-
-    final Color iconBgColor = isPayment
-        ? AppColors.success.withValues(alpha: 0.12)
-        : AppColors.warning.withValues(alpha: 0.12);
-
-    final IconData iconData = isPayment
-        ? Icons.account_balance_wallet_rounded
-        : Icons.report_problem_rounded;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(3.8.w),
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          width: double.infinity,
+          padding: EdgeInsets.all(3.6.w),
+          decoration: BoxDecoration(
             color: isUnread
-                ? AppColors.primary.withValues(alpha: 0.13)
-                : AppColors.border.withValues(alpha: 0.7),
-            width: 1,
-          ),
-          boxShadow: [
-            // Bottom elevated shadow
-            BoxShadow(
-              color: AppColors.textPrimary.withValues(alpha: 0.09),
-              blurRadius: 18,
-              spreadRadius: 1,
-              offset: const Offset(0, 7),
+                ? AppColors.primarySurface
+                : AppColors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isUnread
+                  ? AppColors.primary
+                  : AppColors.border,
+              width: isUnread ? 1.2 : 1,
             ),
-
-            // Soft top highlight
-            BoxShadow(
-              color: Colors.white.withValues(alpha: 0.95),
-              blurRadius: 8,
-              offset: const Offset(-3, -3),
-            ),
-
-            // Inner depth effect
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.025),
-              blurRadius: 5,
-              offset: const Offset(2, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 3D Icon Container
-            Container(
-              height: 12.5.w,
-              width: 12.5.w,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    iconBgColor.withValues(alpha: 0.75),
-                    iconBgColor,
-                    iconColor.withValues(alpha: 0.08),
-                  ],
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.textPrimary.withValues(
+                  alpha: isUnread ? 0.06 : 0.035,
                 ),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: iconColor.withValues(alpha: 0.12)),
-                boxShadow: [
-                  BoxShadow(
-                    color: iconColor.withValues(alpha: 0.12),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Clean Tinted Icon Badge with Unread Dot
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    height: 11.8.w,
+                    width: 11.8.w,
+                    decoration: BoxDecoration(
+                      color: style.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: style.accent.withValues(alpha: 0.22),
+                        width: 1,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(style.icon, color: style.accent, size: 18.sp),
                   ),
-                  const BoxShadow(
-                    color: Colors.white,
-                    blurRadius: 4,
-                    offset: Offset(-2, -2),
-                  ),
+                  if (isUnread)
+                    Positioned(
+                      top: -2,
+                      right: -2,
+                      child: Container(
+                        height: 2.6.w,
+                        width: 2.6.w,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.white, width: 1.6),
+                        ),
+                      ),
+                    ),
                 ],
               ),
-              alignment: Alignment.center,
-              child: Icon(iconData, color: iconColor, size: 19.sp),
-            ),
 
-            SizedBox(width: 3.5.w),
+              SizedBox(width: 3.4.w),
 
-            // Notification Content
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title + Time
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14.5.sp,
-                            fontFamily: AppFonts.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-
-                      SizedBox(width: 2.w),
-
-                      Text(
-                        timeAgo,
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontFamily: AppFonts.medium,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 1.h),
-
-                  // Description
-                  RichText(
-                    text: TextSpan(
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontFamily: AppFonts.regular,
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                      ),
+              // Notification Content
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Title + Time
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        TextSpan(text: prefixText),
-                        TextSpan(
-                          text: highlightText,
-                          style: TextStyle(
-                            fontSize: 12.8.sp,
-                            fontFamily: AppFonts.bold,
-                            color: AppColors.textPrimary,
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontFamily: AppFonts.bold,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
                         ),
-                        TextSpan(text: suffixText),
+                        if (timeAgo.trim().isNotEmpty) ...[
+                          SizedBox(width: 2.w),
+                          Text(
+                            timeAgo,
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontFamily: AppFonts.medium,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                  ),
 
-                  if (isUnread) ...[
-                    SizedBox(height: 1.2.h),
+                    SizedBox(height: 0.7.h),
+
+                    // Description
+                    RichText(
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      text: TextSpan(
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontFamily: AppFonts.regular,
+                          color: AppColors.textSecondary,
+                          height: 1.45,
+                        ),
+                        children: [
+                          TextSpan(text: prefixText),
+                          TextSpan(
+                            text: highlightText,
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontFamily: AppFonts.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          TextSpan(text: suffixText),
+                        ],
+                      ),
+                    ),
+
+                    SizedBox(height: 1.1.h),
+
+                    // Category Chip + New Pill + Subtle Arrow
                     Row(
                       children: [
                         Container(
-                          height: 2.w,
-                          width: 2.w,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 2.4.w,
+                            vertical: 0.45.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: style.surface,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            style.label,
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontFamily: AppFonts.semiBold,
+                              color: style.accent,
+                            ),
+                          ),
+                        ),
+                        if (isUnread) ...[
+                          SizedBox(width: 2.w),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 2.2.w,
+                              vertical: 0.45.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              'NEW',
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontFamily: AppFonts.bold,
+                                color: AppColors.white,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const Spacer(),
+                        Container(
+                          height: 6.5.w,
+                          width: 6.5.w,
                           decoration: BoxDecoration(
                             color: AppColors.primary,
                             shape: BoxShape.circle,
                           ),
-                        ),
-                        SizedBox(width: 1.5.w),
-                        Text(
-                          'NEW NOTIFICATION',
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            fontFamily: AppFonts.semiBold,
-                            color: AppColors.primary,
-                            letterSpacing: 0.6,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 16.sp,
+                            color: AppColors.white,
                           ),
                         ),
                       ],
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-
-            SizedBox(width: 1.w),
-
-            // Right Arrow
-            Padding(
-              padding: EdgeInsets.only(top: 0.5.h),
-              child: Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16.sp,
-                color: AppColors.textSecondary.withValues(alpha: 0.5),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _NotificationStyle {
+  final Color accent;
+  final Color surface;
+  final IconData icon;
+  final String label;
+
+  const _NotificationStyle({
+    required this.accent,
+    required this.surface,
+    required this.icon,
+    required this.label,
+  });
 }
