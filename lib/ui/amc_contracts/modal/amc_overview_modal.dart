@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class AmcOverviewModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class AmcOverviewModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   AmcOverviewModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -98,26 +100,26 @@ class Data {
         this.latestComplaints});
 
   Data.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    contractNumber = json['contractNumber'];
-    clientId = json['clientId'];
-    equipmentId = json['equipmentId'];
-    amcType = json['amcType'];
-    numberOfServices = json['numberOfServices'];
-    assignedTechnicianId = json['assignedTechnicianId'];
-    startDate = json['startDate'];
-    endDate = json['endDate'];
-    serviceFrequency = json['serviceFrequency'];
-    totalAmount = json['totalAmount'];
-    hsnCode = json['hsnCode'];
-    taxRate = json['taxRate'];
-    paidAmount = json['paidAmount'];
-    paymentStatus = json['paymentStatus'];
-    status = json['status'];
-    terms = json['terms'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
-    companyId = json['companyId'];
+    id = JsonParser.asInt(json['id']);
+    contractNumber = JsonParser.asString(json['contractNumber']);
+    clientId = JsonParser.asInt(json['clientId']);
+    equipmentId = JsonParser.asInt(json['equipmentId']);
+    amcType = JsonParser.asString(json['amcType']);
+    numberOfServices = JsonParser.asInt(json['numberOfServices']);
+    assignedTechnicianId = JsonParser.asInt(json['assignedTechnicianId']);
+    startDate = JsonParser.asString(json['startDate']);
+    endDate = JsonParser.asString(json['endDate']);
+    serviceFrequency = JsonParser.asString(json['serviceFrequency']);
+    totalAmount = JsonParser.asString(json['totalAmount']);
+    hsnCode = JsonParser.asString(json['hsnCode']);
+    taxRate = JsonParser.asString(json['taxRate']);
+    paidAmount = JsonParser.asString(json['paidAmount']);
+    paymentStatus = JsonParser.asString(json['paymentStatus']);
+    status = JsonParser.asString(json['status']);
+    terms = JsonParser.asString(json['terms']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    companyId = JsonParser.asInt(json['companyId']);
     client =
     json['client'] != null ? new Client.fromJson(json['client']) : null;
     equipment = json['equipment'] != null
@@ -126,13 +128,13 @@ class Data {
     technician = json['technician'] != null
         ? new Technician.fromJson(json['technician'])
         : null;
-    technicianVisits = json['technicianVisits'];
-    completedVisits = json['completedVisits'];
-    totalVisits = json['totalVisits'];
-    lastVisitDate = json['lastVisitDate'];
-    totalComplaints = json['totalComplaints'];
-    pendingComplaints = json['pendingComplaints'];
-    resolvedComplaints = json['resolvedComplaints'];
+    technicianVisits = JsonParser.asInt(json['technicianVisits']);
+    completedVisits = JsonParser.asInt(json['completedVisits']);
+    totalVisits = JsonParser.asInt(json['totalVisits']);
+    lastVisitDate = JsonParser.asString(json['lastVisitDate']);
+    totalComplaints = JsonParser.asInt(json['totalComplaints']);
+    pendingComplaints = JsonParser.asInt(json['pendingComplaints']);
+    resolvedComplaints = JsonParser.asInt(json['resolvedComplaints']);
     if (json['visits'] != null) {
       visits = <Visits>[];
       json['visits'].forEach((v) {
@@ -233,20 +235,20 @@ class Client {
         this.notes});
 
   Client.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    uuid = json['uuid'];
-    name = json['name'];
+    id = JsonParser.asInt(json['id']);
+    uuid = JsonParser.asString(json['uuid']);
+    name = JsonParser.asString(json['name']);
     businessName = json['businessName'];
-    email = json['email'];
-    phone = json['phone'];
+    email = JsonParser.asString(json['email']);
+    phone = JsonParser.asString(json['phone']);
     alternatePhone = json['alternatePhone'];
     gstNumber = json['gstNumber'];
-    street = json['street'];
+    street = JsonParser.asString(json['street']);
     landmark = json['landmark'];
-    city = json['city'];
-    state = json['state'];
-    postalCode = json['postalCode'];
-    country = json['country'];
+    city = JsonParser.asString(json['city']);
+    state = JsonParser.asString(json['state']);
+    postalCode = JsonParser.asString(json['postalCode']);
+    country = JsonParser.asString(json['country']);
     mapUrl = json['mapUrl'];
     notes = json['notes'];
   }
@@ -318,26 +320,26 @@ class Equipment {
         this.companyId});
 
   Equipment.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    itemType = json['itemType'];
-    category = json['category'];
-    brand = json['brand'];
-    modelNumber = json['modelNumber'];
-    serialNumber = json['serialNumber'];
-    capacity = json['capacity'];
-    location = json['location'];
-    mapUrl = json['mapUrl'];
-    description = json['description'];
-    installationDate = json['installationDate'];
-    warrantyExpiry = json['warrantyExpiry'];
-    price = json['price'];
-    hsnCode = json['hsnCode'];
-    taxRate = json['taxRate'];
-    clientId = json['clientId'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
-    companyId = json['companyId'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
+    itemType = JsonParser.asString(json['itemType']);
+    category = JsonParser.asString(json['category']);
+    brand = JsonParser.asString(json['brand']);
+    modelNumber = JsonParser.asString(json['modelNumber']);
+    serialNumber = JsonParser.asString(json['serialNumber']);
+    capacity = JsonParser.asString(json['capacity']);
+    location = JsonParser.asString(json['location']);
+    mapUrl = JsonParser.asString(json['mapUrl']);
+    description = JsonParser.asString(json['description']);
+    installationDate = JsonParser.asString(json['installationDate']);
+    warrantyExpiry = JsonParser.asString(json['warrantyExpiry']);
+    price = JsonParser.asString(json['price']);
+    hsnCode = JsonParser.asString(json['hsnCode']);
+    taxRate = JsonParser.asString(json['taxRate']);
+    clientId = JsonParser.asInt(json['clientId']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    companyId = JsonParser.asInt(json['companyId']);
   }
 
   Map<String, dynamic> toJson() {
@@ -376,11 +378,11 @@ class Technician {
   Technician({this.id, this.uuid, this.name, this.email, this.phone});
 
   Technician.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    uuid = json['uuid'];
-    name = json['name'];
-    email = json['email'];
-    phone = json['phone'];
+    id = JsonParser.asInt(json['id']);
+    uuid = JsonParser.asString(json['uuid']);
+    name = JsonParser.asString(json['name']);
+    email = JsonParser.asString(json['email']);
+    phone = JsonParser.asString(json['phone']);
   }
 
   Map<String, dynamic> toJson() {
@@ -426,17 +428,17 @@ class Visits {
 
   Visits.fromJson(Map<String, dynamic> json) {
     photoUrls = json['photoUrls'].cast<String>();
-    id = json['id'];
-    amcId = json['amcId'];
-    technicianId = json['technicianId'];
-    scheduledDate = json['scheduledDate'];
-    completedDate = json['completedDate'];
-    visitType = json['visitType'];
-    status = json['status'];
-    serviceNotes = json['serviceNotes'];
-    clientSignature = json['clientSignature'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
+    id = JsonParser.asInt(json['id']);
+    amcId = JsonParser.asInt(json['amcId']);
+    technicianId = JsonParser.asInt(json['technicianId']);
+    scheduledDate = JsonParser.asString(json['scheduledDate']);
+    completedDate = JsonParser.asString(json['completedDate']);
+    visitType = JsonParser.asString(json['visitType']);
+    status = JsonParser.asString(json['status']);
+    serviceNotes = JsonParser.asString(json['serviceNotes']);
+    clientSignature = JsonParser.asString(json['clientSignature']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
     technician = json['technician'] != null
         ? new Technician.fromJson(json['technician'])
         : null;
@@ -494,19 +496,19 @@ class LatestComplaints {
         this.updatedAt});
 
   LatestComplaints.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    ticketNumber = json['ticketNumber'];
-    amcId = json['amcId'];
-    clientId = json['clientId'];
-    assignedTechnicianId = json['assignedTechnicianId'];
-    issueDescription = json['issueDescription'];
-    priority = json['priority'];
-    status = json['status'];
-    resolutionNotes = json['resolutionNotes'];
+    id = JsonParser.asInt(json['id']);
+    ticketNumber = JsonParser.asString(json['ticketNumber']);
+    amcId = JsonParser.asInt(json['amcId']);
+    clientId = JsonParser.asInt(json['clientId']);
+    assignedTechnicianId = JsonParser.asInt(json['assignedTechnicianId']);
+    issueDescription = JsonParser.asString(json['issueDescription']);
+    priority = JsonParser.asString(json['priority']);
+    status = JsonParser.asString(json['status']);
+    resolutionNotes = JsonParser.asString(json['resolutionNotes']);
     resolvedAt = json['resolvedAt'];
     updatedBy = json['updatedBy'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
   }
 
   Map<String, dynamic> toJson() {

@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class VerifyResetOtpModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class VerifyResetOtpModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   VerifyResetOtpModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -35,7 +37,7 @@ class Data {
   Data({this.verifiedResetToken});
 
   Data.fromJson(Map<String, dynamic> json) {
-    verifiedResetToken = json['verifiedResetToken'];
+    verifiedResetToken = JsonParser.asString(json['verifiedResetToken']);
   }
 
   Map<String, dynamic> toJson() {

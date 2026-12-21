@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class PaymentVerifyModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class PaymentVerifyModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   PaymentVerifyModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -64,21 +66,21 @@ class Data {
         this.createdAt});
 
   Data.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    companyId = json['companyId'];
-    planId = json['planId'];
-    billingCycle = json['billingCycle'];
-    startDate = json['startDate'];
-    autoRenew = json['autoRenew'];
-    status = json['status'];
-    paymentStatus = json['paymentStatus'];
-    lastPaymentDate = json['lastPaymentDate'];
-    endDate = json['endDate'];
-    renewalDate = json['renewalDate'];
+    id = JsonParser.asInt(json['id']);
+    companyId = JsonParser.asInt(json['companyId']);
+    planId = JsonParser.asInt(json['planId']);
+    billingCycle = JsonParser.asString(json['billingCycle']);
+    startDate = JsonParser.asString(json['startDate']);
+    autoRenew = JsonParser.asBool(json['autoRenew']);
+    status = JsonParser.asString(json['status']);
+    paymentStatus = JsonParser.asString(json['paymentStatus']);
+    lastPaymentDate = JsonParser.asString(json['lastPaymentDate']);
+    endDate = JsonParser.asString(json['endDate']);
+    renewalDate = JsonParser.asString(json['renewalDate']);
     amount = json['amount'] as num?;
     nextPaymentDate = json['nextPaymentDate'];
-    updatedAt = json['updatedAt'];
-    createdAt = json['createdAt'];
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    createdAt = JsonParser.asString(json['createdAt']);
   }
 
   Map<String, dynamic> toJson() {

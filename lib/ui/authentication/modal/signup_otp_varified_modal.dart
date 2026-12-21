@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class SignupOtpVarifiedModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class SignupOtpVarifiedModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   SignupOtpVarifiedModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -38,10 +40,10 @@ class Data {
   Data({this.success, this.phone, this.signupProofToken, this.message});
 
   Data.fromJson(Map<String, dynamic> json) {
-    success = json['success'];
-    phone = json['phone'];
-    signupProofToken = json['signupProofToken'];
-    message = json['message'];
+    success = JsonParser.asBool(json['success']);
+    phone = JsonParser.asString(json['phone']);
+    signupProofToken = JsonParser.asString(json['signupProofToken']);
+    message = JsonParser.asString(json['message']);
   }
 
   Map<String, dynamic> toJson() {

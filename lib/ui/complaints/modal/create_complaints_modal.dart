@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class CreateComplaintsModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class CreateComplaintsModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   CreateComplaintsModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -54,16 +56,16 @@ class Data {
         this.createdAt});
 
   Data.fromJson(Map<String, dynamic> json) {
-    resolutionNotes = json['resolutionNotes'];
-    id = json['id'];
-    ticketNumber = json['ticketNumber'];
-    amcId = json['amcId'];
-    clientId = json['clientId'];
-    issueDescription = json['issueDescription'];
-    priority = json['priority'];
-    status = json['status'];
-    updatedAt = json['updatedAt'];
-    createdAt = json['createdAt'];
+    resolutionNotes = JsonParser.asString(json['resolutionNotes']);
+    id = JsonParser.asInt(json['id']);
+    ticketNumber = JsonParser.asString(json['ticketNumber']);
+    amcId = JsonParser.asInt(json['amcId']);
+    clientId = JsonParser.asInt(json['clientId']);
+    issueDescription = JsonParser.asString(json['issueDescription']);
+    priority = JsonParser.asString(json['priority']);
+    status = JsonParser.asString(json['status']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    createdAt = JsonParser.asString(json['createdAt']);
   }
 
   Map<String, dynamic> toJson() {

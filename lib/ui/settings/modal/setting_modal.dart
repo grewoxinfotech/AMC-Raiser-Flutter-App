@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class SettingModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class SettingModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   SettingModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -73,14 +75,14 @@ class Settings {
         this.updatedAt});
 
   Settings.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    companyId = json['companyId'];
-    group = json['group'];
-    key = json['key'];
+    id = JsonParser.asInt(json['id']);
+    companyId = JsonParser.asInt(json['companyId']);
+    group = JsonParser.asString(json['group']);
+    key = JsonParser.asString(json['key']);
     value = json['value'];
-    type = json['type'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
+    type = JsonParser.asString(json['type']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
   }
 
   Map<String, dynamic> toJson() {

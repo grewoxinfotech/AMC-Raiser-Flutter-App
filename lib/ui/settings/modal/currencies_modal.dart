@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class CurrenciesModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class CurrenciesModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   CurrenciesModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -1106,11 +1108,11 @@ class AED {
   AED({this.code, this.name, this.symbol, this.symbolNative, this.isDefault});
 
   AED.fromJson(Map<String, dynamic> json) {
-    code = json['code'];
-    name = json['name'];
-    symbol = json['symbol'];
-    symbolNative = json['symbolNative'];
-    isDefault = json['isDefault'];
+    code = JsonParser.asString(json['code']);
+    name = JsonParser.asString(json['name']);
+    symbol = JsonParser.asString(json['symbol']);
+    symbolNative = JsonParser.asString(json['symbolNative']);
+    isDefault = JsonParser.asBool(json['isDefault']);
   }
 
   Map<String, dynamic> toJson() {

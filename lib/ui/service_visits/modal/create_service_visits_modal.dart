@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 
 class CreateServiceVisitsModal {
   String? status;
@@ -15,10 +17,10 @@ class CreateServiceVisitsModal {
   });
 
   CreateServiceVisitsModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null
         ? Data.fromJson(json['data'])
         : null;
@@ -71,15 +73,15 @@ class Data {
         .toList() ??
         [];
 
-    id = json['id'];
-    amcId = json['amcId'];
-    technicianId = json['technicianId'];
-    scheduledDate = json['scheduledDate'];
-    serviceNotes = json['serviceNotes'];
-    visitType = json['visitType'];
-    status = json['status'];
-    updatedAt = json['updatedAt'];
-    createdAt = json['createdAt'];
+    id = JsonParser.asInt(json['id']);
+    amcId = JsonParser.asString(json['amcId']);
+    technicianId = JsonParser.asString(json['technicianId']);
+    scheduledDate = JsonParser.asString(json['scheduledDate']);
+    serviceNotes = JsonParser.asString(json['serviceNotes']);
+    visitType = JsonParser.asString(json['visitType']);
+    status = JsonParser.asString(json['status']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    createdAt = JsonParser.asString(json['createdAt']);
   }
 
   Map<String, dynamic> toJson() {

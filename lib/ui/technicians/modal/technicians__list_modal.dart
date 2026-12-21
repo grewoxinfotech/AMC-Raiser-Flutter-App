@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class TechniciansListModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class TechniciansListModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   TechniciansListModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -114,29 +116,29 @@ class Users {
         this.serviceStats});
 
   Users.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    uuid = json['uuid'];
-    name = json['name'];
-    email = json['email'];
-    role = json['role'];
-    phone = json['phone'];
+    id = JsonParser.asInt(json['id']);
+    uuid = JsonParser.asString(json['uuid']);
+    name = JsonParser.asString(json['name']);
+    email = JsonParser.asString(json['email']);
+    role = JsonParser.asString(json['role']);
+    phone = JsonParser.asString(json['phone']);
     alternatePhone = json['alternatePhone'];
     businessName = json['businessName'];
     gstNumber = json['gstNumber'];
-    street = json['street'];
+    street = JsonParser.asString(json['street']);
     landmark = json['landmark'];
-    city = json['city'];
-    state = json['state'];
-    postalCode = json['postalCode'];
-    country = json['country'];
+    city = JsonParser.asString(json['city']);
+    state = JsonParser.asString(json['state']);
+    postalCode = JsonParser.asString(json['postalCode']);
+    country = JsonParser.asString(json['country']);
     mapUrl = json['mapUrl'];
     notes = json['notes'];
-    documentStatus = json['documentStatus'];
-    status = json['status'];
-    otpLoginEnabled = json['otpLoginEnabled'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
-    companyId = json['companyId'];
+    documentStatus = JsonParser.asString(json['documentStatus']);
+    status = JsonParser.asString(json['status']);
+    otpLoginEnabled = JsonParser.asBool(json['otpLoginEnabled']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    companyId = JsonParser.asInt(json['companyId']);
     company =
     json['company'] != null ? new Company.fromJson(json['company']) : null;
     serviceStats = json['serviceStats'] != null
@@ -186,8 +188,8 @@ class Company {
   Company({this.id, this.name});
 
   Company.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
   }
 
   Map<String, dynamic> toJson() {
@@ -219,14 +221,14 @@ class ServiceStats {
         this.pendingComplaints});
 
   ServiceStats.fromJson(Map<String, dynamic> json) {
-    totalServices = json['totalServices'];
-    completedServices = json['completedServices'];
-    pendingServices = json['pendingServices'];
-    inProgressServices = json['inProgressServices'];
-    cancelledServices = json['cancelledServices'];
-    totalComplaints = json['totalComplaints'];
-    resolvedComplaints = json['resolvedComplaints'];
-    pendingComplaints = json['pendingComplaints'];
+    totalServices = JsonParser.asInt(json['totalServices']);
+    completedServices = JsonParser.asInt(json['completedServices']);
+    pendingServices = JsonParser.asInt(json['pendingServices']);
+    inProgressServices = JsonParser.asInt(json['inProgressServices']);
+    cancelledServices = JsonParser.asInt(json['cancelledServices']);
+    totalComplaints = JsonParser.asInt(json['totalComplaints']);
+    resolvedComplaints = JsonParser.asInt(json['resolvedComplaints']);
+    pendingComplaints = JsonParser.asInt(json['pendingComplaints']);
   }
 
   Map<String, dynamic> toJson() {
@@ -252,10 +254,10 @@ class Pagination {
   Pagination({this.total, this.page, this.limit, this.totalPages});
 
   Pagination.fromJson(Map<String, dynamic> json) {
-    total = json['total'];
-    page = json['page'];
-    limit = json['limit'];
-    totalPages = json['totalPages'];
+    total = JsonParser.asInt(json['total']);
+    page = JsonParser.asInt(json['page']);
+    limit = JsonParser.asInt(json['limit']);
+    totalPages = JsonParser.asInt(json['totalPages']);
   }
 
   Map<String, dynamic> toJson() {

@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class ForgetPasswordResetModal {
   String? status;
   int? statusCode;
@@ -8,10 +10,10 @@ class ForgetPasswordResetModal {
       {this.status, this.statusCode, this.module, this.message});
 
   ForgetPasswordResetModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
   }
 
   Map<String, dynamic> toJson() {

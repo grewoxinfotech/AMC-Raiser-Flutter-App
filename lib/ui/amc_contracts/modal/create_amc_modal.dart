@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class CreateAmcModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class CreateAmcModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   CreateAmcModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -74,26 +76,26 @@ class Data {
         this.createdAt});
 
   Data.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    contractNumber = json['contractNumber'];
-    clientId = json['clientId'];
-    equipmentId = json['equipmentId'];
-    companyId = json['companyId'];
-    startDate = json['startDate'];
-    endDate = json['endDate'];
-    serviceFrequency = json['serviceFrequency'];
-    totalAmount = json['totalAmount'];
-    hsnCode = json['hsnCode'];
-    taxRate = json['taxRate'];
-    terms = json['terms'];
-    status = json['status'];
-    amcType = json['amcType'];
-    numberOfServices = json['numberOfServices'];
-    assignedTechnicianId = json['assignedTechnicianId'];
-    paymentStatus = json['paymentStatus'];
-    paidAmount = json['paidAmount'];
-    updatedAt = json['updatedAt'];
-    createdAt = json['createdAt'];
+    id = JsonParser.asInt(json['id']);
+    contractNumber = JsonParser.asString(json['contractNumber']);
+    clientId = JsonParser.asString(json['clientId']);
+    equipmentId = JsonParser.asString(json['equipmentId']);
+    companyId = JsonParser.asInt(json['companyId']);
+    startDate = JsonParser.asString(json['startDate']);
+    endDate = JsonParser.asString(json['endDate']);
+    serviceFrequency = JsonParser.asString(json['serviceFrequency']);
+    totalAmount = JsonParser.asInt(json['totalAmount']);
+    hsnCode = JsonParser.asString(json['hsnCode']);
+    taxRate = JsonParser.asInt(json['taxRate']);
+    terms = JsonParser.asString(json['terms']);
+    status = JsonParser.asString(json['status']);
+    amcType = JsonParser.asString(json['amcType']);
+    numberOfServices = JsonParser.asInt(json['numberOfServices']);
+    assignedTechnicianId = JsonParser.asString(json['assignedTechnicianId']);
+    paymentStatus = JsonParser.asString(json['paymentStatus']);
+    paidAmount = JsonParser.asInt(json['paidAmount']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    createdAt = JsonParser.asString(json['createdAt']);
   }
 
   Map<String, dynamic> toJson() {

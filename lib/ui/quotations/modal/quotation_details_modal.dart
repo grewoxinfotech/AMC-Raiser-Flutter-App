@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class QuotationDetailsModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class QuotationDetailsModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   QuotationDetailsModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -113,40 +115,40 @@ class Data {
     currency = json['currency'] != null
         ? new Currency.fromJson(json['currency'])
         : null;
-    id = json['id'];
-    quotationNumber = json['quotationNumber'];
-    quotationType = json['quotationType'];
-    companyId = json['companyId'];
+    id = JsonParser.asInt(json['id']);
+    quotationNumber = JsonParser.asString(json['quotationNumber']);
+    quotationType = JsonParser.asString(json['quotationType']);
+    companyId = JsonParser.asInt(json['companyId']);
     clientId = json['clientId'];
-    customerName = json['customerName'];
-    customerPhone = json['customerPhone'];
-    customerEmail = json['customerEmail'];
-    customerAddress = json['customerAddress'];
-    customerState = json['customerState'];
-    customerGstNumber = json['customerGstNumber'];
+    customerName = JsonParser.asString(json['customerName']);
+    customerPhone = JsonParser.asString(json['customerPhone']);
+    customerEmail = JsonParser.asString(json['customerEmail']);
+    customerAddress = JsonParser.asString(json['customerAddress']);
+    customerState = JsonParser.asString(json['customerState']);
+    customerGstNumber = JsonParser.asString(json['customerGstNumber']);
     amcId = json['amcId'];
     convertedInvoiceId = json['convertedInvoiceId'];
-    amount = json['amount'];
-    subtotal = json['subtotal'];
-    taxRate = json['taxRate'];
-    taxAmount = json['taxAmount'];
-    discount = json['discount'];
-    issueDate = json['issueDate'];
-    validUntil = json['validUntil'];
-    status = json['status'];
-    notes = json['notes'];
-    terms = json['terms'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
+    amount = JsonParser.asString(json['amount']);
+    subtotal = JsonParser.asString(json['subtotal']);
+    taxRate = JsonParser.asString(json['taxRate']);
+    taxAmount = JsonParser.asString(json['taxAmount']);
+    discount = JsonParser.asString(json['discount']);
+    issueDate = JsonParser.asString(json['issueDate']);
+    validUntil = JsonParser.asString(json['validUntil']);
+    status = JsonParser.asString(json['status']);
+    notes = JsonParser.asString(json['notes']);
+    terms = JsonParser.asString(json['terms']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
     client = json['client'];
     amc = json['amc'];
     company =
     json['company'] != null ? new Company.fromJson(json['company']) : null;
     convertedInvoice = json['convertedInvoice'];
-    viewUrl = json['viewUrl'];
-    downloadUrl = json['downloadUrl'];
-    printUrl = json['printUrl'];
-    pdfUrl = json['pdfUrl'];
+    viewUrl = JsonParser.asString(json['viewUrl']);
+    downloadUrl = JsonParser.asString(json['downloadUrl']);
+    printUrl = JsonParser.asString(json['printUrl']);
+    pdfUrl = JsonParser.asString(json['pdfUrl']);
   }
 
   Map<String, dynamic> toJson() {
@@ -217,7 +219,7 @@ class Items {
     taxRate = num.tryParse(json['taxRate']?.toString() ?? '');
     quantity = num.tryParse(json['quantity']?.toString() ?? '');
     unitPrice = num.tryParse(json['unitPrice']?.toString() ?? '');
-    description = json['description'];
+    description = JsonParser.asString(json['description']);
     equipmentId = json['equipmentId']?.toString();
   }
 
@@ -241,9 +243,9 @@ class Currency {
   Currency({this.code, this.name, this.symbolNative});
 
   Currency.fromJson(Map<String, dynamic> json) {
-    code = json['code'];
-    name = json['name'];
-    symbolNative = json['symbolNative'];
+    code = JsonParser.asString(json['code']);
+    name = JsonParser.asString(json['name']);
+    symbolNative = JsonParser.asString(json['symbolNative']);
   }
 
   Map<String, dynamic> toJson() {
@@ -284,18 +286,18 @@ class Company {
         this.website});
 
   Company.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    phone = json['phone'];
-    email = json['email'];
-    street = json['street'];
-    city = json['city'];
-    state = json['state'];
-    postalCode = json['postalCode'];
-    country = json['country'];
-    gstin = json['gstin'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
+    phone = JsonParser.asString(json['phone']);
+    email = JsonParser.asString(json['email']);
+    street = JsonParser.asString(json['street']);
+    city = JsonParser.asString(json['city']);
+    state = JsonParser.asString(json['state']);
+    postalCode = JsonParser.asString(json['postalCode']);
+    country = JsonParser.asString(json['country']);
+    gstin = JsonParser.asString(json['gstin']);
     logoUrl = json['logoUrl'];
-    website = json['website'];
+    website = JsonParser.asString(json['website']);
   }
 
   Map<String, dynamic> toJson() {

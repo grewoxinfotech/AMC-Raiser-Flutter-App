@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 
 class NotificationsModal {
   String? status;
@@ -15,10 +17,10 @@ class NotificationsModal {
   });
 
   NotificationsModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null
         ? NotificationData.fromJson(json['data'])
         : null;
@@ -55,7 +57,7 @@ class NotificationData {
       });
     }
 
-    unreadCount = json['unreadCount'];
+    unreadCount = JsonParser.asInt(json['unreadCount']);
     pagination = json['pagination'] != null
         ? Pagination.fromJson(json['pagination'])
         : null;
@@ -107,18 +109,18 @@ class Notifications {
         ? NotificationDetails.fromJson(json['data'])
         : null;
 
-    id = json['id'];
-    uuid = json['uuid'];
-    userId = json['userId'];
-    companyId = json['companyId'];
-    title = json['title'];
-    message = json['message'];
-    type = json['type'];
-    link = json['link'];
-    isRead = json['isRead'];
-    readAt = json['readAt'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
+    id = JsonParser.asInt(json['id']);
+    uuid = JsonParser.asString(json['uuid']);
+    userId = JsonParser.asInt(json['userId']);
+    companyId = JsonParser.asInt(json['companyId']);
+    title = JsonParser.asString(json['title']);
+    message = JsonParser.asString(json['message']);
+    type = JsonParser.asString(json['type']);
+    link = JsonParser.asString(json['link']);
+    isRead = JsonParser.asBool(json['isRead']);
+    readAt = JsonParser.asString(json['readAt']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
   }
 
   Map<String, dynamic> toJson() {
@@ -142,7 +144,7 @@ class Notifications {
 
 // Notification Additional Details
 class NotificationDetails {
-  int? dueAmount;
+  num? dueAmount;
   int? invoiceId;
   String? invoiceNumber;
   int? complaintId;
@@ -157,11 +159,11 @@ class NotificationDetails {
   });
 
   NotificationDetails.fromJson(Map<String, dynamic> json) {
-    dueAmount = json['dueAmount'];
-    invoiceId = json['invoiceId'];
-    invoiceNumber = json['invoiceNumber'];
-    complaintId = json['complaintId'];
-    ticketNumber = json['ticketNumber'];
+    dueAmount = JsonParser.asNum(json['dueAmount']);
+    invoiceId = JsonParser.asInt(json['invoiceId']);
+    invoiceNumber = JsonParser.asString(json['invoiceNumber']);
+    complaintId = JsonParser.asInt(json['complaintId']);
+    ticketNumber = JsonParser.asString(json['ticketNumber']);
   }
 
   Map<String, dynamic> toJson() {
@@ -190,10 +192,10 @@ class Pagination {
   });
 
   Pagination.fromJson(Map<String, dynamic> json) {
-    total = json['total'];
-    page = json['page'];
-    limit = json['limit'];
-    totalPages = json['totalPages'];
+    total = JsonParser.asInt(json['total']);
+    page = JsonParser.asInt(json['page']);
+    limit = JsonParser.asInt(json['limit']);
+    totalPages = JsonParser.asInt(json['totalPages']);
   }
 
   Map<String, dynamic> toJson() {

@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class TechniciansDetailsModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class TechniciansDetailsModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   TechniciansDetailsModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -80,29 +82,29 @@ class Data {
         this.createdAt});
 
   Data.fromJson(Map<String, dynamic> json) {
-    uuid = json['uuid'];
-    otpLoginEnabled = json['otpLoginEnabled'];
-    id = json['id'];
-    name = json['name'];
-    email = json['email'];
-    role = json['role'];
-    phone = json['phone'];
-    alternatePhone = json['alternatePhone'];
+    uuid = JsonParser.asString(json['uuid']);
+    otpLoginEnabled = JsonParser.asBool(json['otpLoginEnabled']);
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
+    email = JsonParser.asString(json['email']);
+    role = JsonParser.asString(json['role']);
+    phone = JsonParser.asString(json['phone']);
+    alternatePhone = JsonParser.asString(json['alternatePhone']);
     businessName = json['businessName'];
     gstNumber = json['gstNumber'];
-    companyId = json['companyId'];
-    street = json['street'];
-    landmark = json['landmark'];
-    city = json['city'];
-    state = json['state'];
-    postalCode = json['postalCode'];
-    country = json['country'];
+    companyId = JsonParser.asInt(json['companyId']);
+    street = JsonParser.asString(json['street']);
+    landmark = JsonParser.asString(json['landmark']);
+    city = JsonParser.asString(json['city']);
+    state = JsonParser.asString(json['state']);
+    postalCode = JsonParser.asString(json['postalCode']);
+    country = JsonParser.asString(json['country']);
     mapUrl = json['mapUrl'];
-    notes = json['notes'];
-    documentStatus = json['documentStatus'];
-    status = json['status'];
-    updatedAt = json['updatedAt'];
-    createdAt = json['createdAt'];
+    notes = JsonParser.asString(json['notes']);
+    documentStatus = JsonParser.asString(json['documentStatus']);
+    status = JsonParser.asString(json['status']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    createdAt = JsonParser.asString(json['createdAt']);
   }
 
   Map<String, dynamic> toJson() {

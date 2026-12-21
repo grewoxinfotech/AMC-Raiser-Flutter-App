@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class CreateOrderModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class CreateOrderModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   CreateOrderModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -48,11 +50,11 @@ class Data {
         this.company});
 
   Data.fromJson(Map<String, dynamic> json) {
-    orderId = json['orderId'];
+    orderId = JsonParser.asString(json['orderId']);
     amount = (json['amount'] as num?)?.toInt();
     amountInRupees = json['amountInRupees'] as num?;
-    currency = json['currency'];
-    keyId = json['keyId'];
+    currency = JsonParser.asString(json['currency']);
+    keyId = JsonParser.asString(json['keyId']);
     plan = json['plan'] != null ? new Plan.fromJson(json['plan']) : null;
     company =
     json['company'] != null ? new Company.fromJson(json['company']) : null;
@@ -83,9 +85,9 @@ class Plan {
   Plan({this.id, this.displayName, this.billingCycle});
 
   Plan.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    displayName = json['displayName'];
-    billingCycle = json['billingCycle'];
+    id = JsonParser.asInt(json['id']);
+    displayName = JsonParser.asString(json['displayName']);
+    billingCycle = JsonParser.asString(json['billingCycle']);
   }
 
   Map<String, dynamic> toJson() {
@@ -106,10 +108,10 @@ class Company {
   Company({this.id, this.name, this.email, this.phone});
 
   Company.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    email = json['email'];
-    phone = json['phone'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
+    email = JsonParser.asString(json['email']);
+    phone = JsonParser.asString(json['phone']);
   }
 
   Map<String, dynamic> toJson() {

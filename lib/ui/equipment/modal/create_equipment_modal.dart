@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class CreateEquipmentModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class CreateEquipmentModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   CreateEquipmentModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -74,26 +76,26 @@ class Data {
         this.createdAt});
 
   Data.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    itemType = json['itemType'];
-    category = json['category'];
-    brand = json['brand'];
-    modelNumber = json['modelNumber'];
-    serialNumber = json['serialNumber'];
-    capacity = json['capacity'];
-    location = json['location'];
-    mapUrl = json['mapUrl'];
-    description = json['description'];
-    installationDate = json['installationDate'];
-    warrantyExpiry = json['warrantyExpiry'];
-    price = json['price'];
-    hsnCode = json['hsnCode'];
-    taxRate = json['taxRate'];
-    clientId = json['clientId'];
-    companyId = json['companyId'];
-    updatedAt = json['updatedAt'];
-    createdAt = json['createdAt'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
+    itemType = JsonParser.asString(json['itemType']);
+    category = JsonParser.asString(json['category']);
+    brand = JsonParser.asString(json['brand']);
+    modelNumber = JsonParser.asString(json['modelNumber']);
+    serialNumber = JsonParser.asString(json['serialNumber']);
+    capacity = JsonParser.asString(json['capacity']);
+    location = JsonParser.asString(json['location']);
+    mapUrl = JsonParser.asString(json['mapUrl']);
+    description = JsonParser.asString(json['description']);
+    installationDate = JsonParser.asString(json['installationDate']);
+    warrantyExpiry = JsonParser.asString(json['warrantyExpiry']);
+    price = JsonParser.asInt(json['price']);
+    hsnCode = JsonParser.asString(json['hsnCode']);
+    taxRate = JsonParser.asInt(json['taxRate']);
+    clientId = JsonParser.asInt(json['clientId']);
+    companyId = JsonParser.asInt(json['companyId']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    createdAt = JsonParser.asString(json['createdAt']);
   }
 
   Map<String, dynamic> toJson() {

@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class EquipmentOverviewModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class EquipmentOverviewModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   EquipmentOverviewModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -80,26 +82,26 @@ class Data {
         this.amcs});
 
   Data.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    itemType = json['itemType'];
-    category = json['category'];
-    brand = json['brand'];
-    modelNumber = json['modelNumber'];
-    serialNumber = json['serialNumber'];
-    capacity = json['capacity'];
-    location = json['location'];
-    mapUrl = json['mapUrl'];
-    description = json['description'];
-    installationDate = json['installationDate'];
-    warrantyExpiry = json['warrantyExpiry'];
-    price = json['price'];
-    hsnCode = json['hsnCode'];
-    taxRate = json['taxRate'];
-    clientId = json['clientId'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
-    companyId = json['companyId'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
+    itemType = JsonParser.asString(json['itemType']);
+    category = JsonParser.asString(json['category']);
+    brand = JsonParser.asString(json['brand']);
+    modelNumber = JsonParser.asString(json['modelNumber']);
+    serialNumber = JsonParser.asString(json['serialNumber']);
+    capacity = JsonParser.asString(json['capacity']);
+    location = JsonParser.asString(json['location']);
+    mapUrl = JsonParser.asString(json['mapUrl']);
+    description = JsonParser.asString(json['description']);
+    installationDate = JsonParser.asString(json['installationDate']);
+    warrantyExpiry = JsonParser.asString(json['warrantyExpiry']);
+    price = JsonParser.asString(json['price']);
+    hsnCode = JsonParser.asString(json['hsnCode']);
+    taxRate = JsonParser.asString(json['taxRate']);
+    clientId = JsonParser.asInt(json['clientId']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
+    companyId = JsonParser.asInt(json['companyId']);
     company =
     json['company'] != null ? new Company.fromJson(json['company']) : null;
     client =
@@ -154,8 +156,8 @@ class Company {
   Company({this.id, this.name});
 
   Company.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
   }
 
   Map<String, dynamic> toJson() {
@@ -197,18 +199,18 @@ class Client {
         this.mapUrl});
 
   Client.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
     businessName = json['businessName'];
-    phone = json['phone'];
+    phone = JsonParser.asString(json['phone']);
     alternatePhone = json['alternatePhone'];
-    email = json['email'];
-    street = json['street'];
+    email = JsonParser.asString(json['email']);
+    street = JsonParser.asString(json['street']);
     landmark = json['landmark'];
-    city = json['city'];
-    state = json['state'];
-    postalCode = json['postalCode'];
-    country = json['country'];
+    city = JsonParser.asString(json['city']);
+    state = JsonParser.asString(json['state']);
+    postalCode = JsonParser.asString(json['postalCode']);
+    country = JsonParser.asString(json['country']);
     mapUrl = json['mapUrl'];
   }
 
@@ -262,16 +264,16 @@ class Amcs {
         this.complaints});
 
   Amcs.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    contractNumber = json['contractNumber'];
-    amcType = json['amcType'];
-    startDate = json['startDate'];
-    endDate = json['endDate'];
-    status = json['status'];
-    serviceFrequency = json['serviceFrequency'];
-    numberOfServices = json['numberOfServices'];
-    totalAmount = json['totalAmount'];
-    paymentStatus = json['paymentStatus'];
+    id = JsonParser.asInt(json['id']);
+    contractNumber = JsonParser.asString(json['contractNumber']);
+    amcType = JsonParser.asString(json['amcType']);
+    startDate = JsonParser.asString(json['startDate']);
+    endDate = JsonParser.asString(json['endDate']);
+    status = JsonParser.asString(json['status']);
+    serviceFrequency = JsonParser.asString(json['serviceFrequency']);
+    numberOfServices = JsonParser.asInt(json['numberOfServices']);
+    totalAmount = JsonParser.asString(json['totalAmount']);
+    paymentStatus = JsonParser.asString(json['paymentStatus']);
     technician = json['technician'] != null
         ? new Technician.fromJson(json['technician'])
         : null;
@@ -323,9 +325,9 @@ class Technician {
   Technician({this.id, this.name, this.phone});
 
   Technician.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    phone = json['phone'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
+    phone = JsonParser.asString(json['phone']);
   }
 
   Map<String, dynamic> toJson() {
@@ -346,10 +348,10 @@ class ServiceVisits {
   ServiceVisits({this.id, this.status, this.scheduledDate, this.completedDate});
 
   ServiceVisits.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    status = json['status'];
-    scheduledDate = json['scheduledDate'];
-    completedDate = json['completedDate'];
+    id = JsonParser.asInt(json['id']);
+    status = JsonParser.asString(json['status']);
+    scheduledDate = JsonParser.asString(json['scheduledDate']);
+    completedDate = JsonParser.asString(json['completedDate']);
   }
 
   Map<String, dynamic> toJson() {
@@ -370,9 +372,9 @@ class Complaints {
   Complaints({this.id, this.status, this.priority});
 
   Complaints.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    status = json['status'];
-    priority = json['priority'];
+    id = JsonParser.asInt(json['id']);
+    status = JsonParser.asString(json['status']);
+    priority = JsonParser.asString(json['priority']);
   }
 
   Map<String, dynamic> toJson() {

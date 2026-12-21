@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class PlansListModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class PlansListModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   PlansListModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     if (json['data'] != null) {
       data = <Data>[];
       json['data'].forEach((v) {
@@ -72,19 +74,19 @@ class Data {
     features = json['features'].cast<String>();
     limits =
     json['limits'] != null ? new Limits.fromJson(json['limits']) : null;
-    id = json['id'];
-    name = json['name'];
-    displayName = json['displayName'];
-    description = json['description'];
-    price = json['price'];
-    billingCycle = json['billingCycle'];
-    isActive = json['isActive'];
-    isDefault = json['isDefault'];
-    isTrialPlan = json['isTrialPlan'];
-    isPopular = json['isPopular'];
-    trialDays = json['trialDays'];
-    createdAt = json['createdAt'];
-    updatedAt = json['updatedAt'];
+    id = JsonParser.asInt(json['id']);
+    name = JsonParser.asString(json['name']);
+    displayName = JsonParser.asString(json['displayName']);
+    description = JsonParser.asString(json['description']);
+    price = JsonParser.asString(json['price']);
+    billingCycle = JsonParser.asString(json['billingCycle']);
+    isActive = JsonParser.asBool(json['isActive']);
+    isDefault = JsonParser.asBool(json['isDefault']);
+    isTrialPlan = JsonParser.asBool(json['isTrialPlan']);
+    isPopular = JsonParser.asBool(json['isPopular']);
+    trialDays = JsonParser.asInt(json['trialDays']);
+    createdAt = JsonParser.asString(json['createdAt']);
+    updatedAt = JsonParser.asString(json['updatedAt']);
   }
 
   Map<String, dynamic> toJson() {
@@ -118,9 +120,9 @@ class Limits {
   Limits({this.maxAMCs, this.maxUsers, this.maxEquipment});
 
   Limits.fromJson(Map<String, dynamic> json) {
-    maxAMCs = json['maxAMCs'];
-    maxUsers = json['maxUsers'];
-    maxEquipment = json['maxEquipment'];
+    maxAMCs = JsonParser.asInt(json['maxAMCs']);
+    maxUsers = JsonParser.asInt(json['maxUsers']);
+    maxEquipment = JsonParser.asInt(json['maxEquipment']);
   }
 
   Map<String, dynamic> toJson() {

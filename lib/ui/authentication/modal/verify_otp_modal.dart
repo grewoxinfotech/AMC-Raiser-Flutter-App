@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class VerifyOtpModal {
   String? status;
   int? statusCode;
@@ -9,10 +11,10 @@ class VerifyOtpModal {
       {this.status, this.statusCode, this.module, this.message, this.data});
 
   VerifyOtpModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -37,7 +39,7 @@ class Data {
 
   Data.fromJson(Map<String, dynamic> json) {
     user = json['user'] != null ? new User.fromJson(json['user']) : null;
-    accessToken = json['accessToken'];
+    accessToken = JsonParser.asString(json['accessToken']);
   }
 
   Map<String, dynamic> toJson() {
@@ -60,11 +62,11 @@ class User {
   User({this.id, this.name, this.email, this.role, this.companyId});
 
   User.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    name = json['name'];
-    email = json['email'];
-    role = json['role'];
-    companyId = json['companyId'];
+    id = JsonParser.asString(json['id']);
+    name = JsonParser.asString(json['name']);
+    email = JsonParser.asString(json['email']);
+    role = JsonParser.asString(json['role']);
+    companyId = JsonParser.asInt(json['companyId']);
   }
 
   Map<String, dynamic> toJson() {

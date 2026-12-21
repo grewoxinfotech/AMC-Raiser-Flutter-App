@@ -5,6 +5,7 @@ import 'package:raiser_amc/core/theme/app_colors.dart';
 import 'package:raiser_amc/core/theme/app_fonts.dart';
 import 'package:raiser_amc/core/utils/custom_button.dart';
 import 'package:raiser_amc/core/utils/custom_dialog.dart';
+import 'package:raiser_amc/core/utils/custom_snackbar.dart';
 import 'package:raiser_amc/ui/amc_contracts/view/amc_contracts_list.dart';
 import 'package:raiser_amc/ui/authentication/controller/authentication_controller.dart';
 import 'package:raiser_amc/ui/clients/view/client_screen.dart';
@@ -23,6 +24,9 @@ import 'package:raiser_amc/ui/settings/view/setting_screen.dart';
 import 'package:raiser_amc/ui/subscriptions/view/subscriptions.dart';
 import 'package:raiser_amc/ui/technicians/view/technicians_list.dart';
 import 'package:sizer/sizer.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+const String _kLegalUrl = 'https://raiser.in/';
 
 const List<Map<String, dynamic>> _kAmcDrawerMenu = [
   {'id': 'dashboard', 'label': 'Dashboard', 'icon': Icons.grid_view_rounded},
@@ -61,6 +65,16 @@ const List<Map<String, dynamic>> _kAmcDrawerMenu = [
     'icon': Icons.credit_card_rounded,
   },
   {'id': 'settings', 'label': 'Settings', 'icon': Icons.settings},
+  {
+    'id': 'privacy_policy',
+    'label': 'Privacy Policy',
+    'icon': Icons.privacy_tip_outlined,
+  },
+  {
+    'id': 'terms_conditions',
+    'label': 'Terms & Conditions',
+    'icon': Icons.gavel_outlined,
+  },
 ];
 
 const List<Map<String, dynamic>> _kTechnicianDrawerMenu = [
@@ -85,6 +99,16 @@ const List<Map<String, dynamic>> _kTechnicianDrawerMenu = [
     'id': 'profile',
     'label': 'My Profile',
     'icon': Icons.person_outline_rounded,
+  },
+  {
+    'id': 'privacy_policy',
+    'label': 'Privacy Policy',
+    'icon': Icons.privacy_tip_outlined,
+  },
+  {
+    'id': 'terms_conditions',
+    'label': 'Terms & Conditions',
+    'icon': Icons.gavel_outlined,
   },
 ];
 
@@ -117,6 +141,16 @@ const List<Map<String, dynamic>> _kClientDrawerMenu = [
     'id': 'profile',
     'label': 'My Profile',
     'icon': Icons.person_outline_rounded,
+  },
+  {
+    'id': 'privacy_policy',
+    'label': 'Privacy Policy',
+    'icon': Icons.privacy_tip_outlined,
+  },
+  {
+    'id': 'terms_conditions',
+    'label': 'Terms & Conditions',
+    'icon': Icons.gavel_outlined,
   },
 ];
 
@@ -249,6 +283,54 @@ class _CustomSideDrawerState extends State<CustomSideDrawer> {
       case 'profile':
         _closeAndGo(() => Get.to(() => const PersonalInformation()));
         break;
+      case 'privacy_policy':
+        _closeAndGo(() => _openExternalUrl(_kLegalUrl, 'Privacy Policy'));
+        break;
+      case 'terms_conditions':
+        _closeAndGo(
+          () => _openExternalUrl(_kLegalUrl, 'Terms & Conditions'),
+        );
+        break;
+    }
+  }
+
+  Future<void> _openExternalUrl(String url, String label) async {
+    final Uri uri = Uri.parse(url);
+    try {
+      bool launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        launched = await launchUrl(uri, mode: LaunchMode.platformDefault);
+      }
+      if (!launched) {
+        AppSnackbar.show(
+          title: 'Error',
+          message: 'Could not open $label.',
+          isSuccess: false,
+        );
+      }
+    } catch (_) {
+      try {
+        final bool fallbackLaunched = await launchUrl(
+          uri,
+          mode: LaunchMode.platformDefault,
+        );
+        if (!fallbackLaunched) {
+          AppSnackbar.show(
+            title: 'Error',
+            message: 'Could not open $label.',
+            isSuccess: false,
+          );
+        }
+      } catch (_) {
+        AppSnackbar.show(
+          title: 'Error',
+          message: 'Could not open $label.',
+          isSuccess: false,
+        );
+      }
     }
   }
 

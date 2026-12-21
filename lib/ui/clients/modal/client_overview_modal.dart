@@ -1,3 +1,5 @@
+import 'package:raiser_amc/core/utils/json_parser.dart';
+
 class ClientOverviewModal {
   String? status;
   int? statusCode;
@@ -14,10 +16,10 @@ class ClientOverviewModal {
   });
 
   ClientOverviewModal.fromJson(Map<String, dynamic> json) {
-    status = json['status'];
-    statusCode = json['statusCode'];
-    module = json['module'];
-    message = json['message'];
+    status = JsonParser.asString(json['status']);
+    statusCode = JsonParser.asInt(json['statusCode']);
+    module = JsonParser.asString(json['module']);
+    message = JsonParser.asString(json['message']);
     data = json['data'] != null
         ? ClientOverviewData.fromJson(json['data'])
         : null;
@@ -129,7 +131,7 @@ class Client {
   });
 
   Client.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = JsonParser.asInt(json['id']);
     uuid = json['uuid'];
     name = json['name'];
     email = json['email'];
@@ -138,7 +140,7 @@ class Client {
     alternatePhone = json['alternatePhone'];
     businessName = json['businessName'];
     gstNumber = json['gstNumber'];
-    street = json['street'];
+    street = JsonParser.asString(json['street']);
     landmark = json['landmark'];
     city = json['city'];
     state = json['state'];
@@ -148,10 +150,10 @@ class Client {
     notes = json['notes'];
     documentStatus = json['documentStatus'];
     status = json['status'];
-    otpLoginEnabled = json['otpLoginEnabled'];
+    otpLoginEnabled = JsonParser.asBool(json['otpLoginEnabled']);
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
-    companyId = json['companyId'];
+    companyId = JsonParser.asInt(json['companyId']);
   }
 
   Map<String, dynamic> toJson() => {
@@ -347,7 +349,7 @@ class Equipment {
   });
 
   Equipment.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = JsonParser.asInt(json['id']);
     name = json['name'];
     modelNumber = json['modelNumber'];
     serialNumber = json['serialNumber'];
@@ -374,7 +376,7 @@ class Technician {
   Technician({this.id, this.name, this.phone});
 
   Technician.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = JsonParser.asInt(json['id']);
     name = json['name'];
     phone = json['phone'];
   }
@@ -532,7 +534,7 @@ class ClientAmcInfo {
   ClientAmcInfo({this.id, this.contractNumber, this.status});
 
   ClientAmcInfo.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = JsonParser.asInt(json['id']);
     contractNumber = json['contractNumber'];
     status = json['status'];
   }
@@ -752,7 +754,7 @@ class InvoicePayment {
   });
 
   InvoicePayment.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = JsonParser.asInt(json['id']);
     receiptNumber = json['receiptNumber'];
     amount = json['amount'];
     paymentMethod = json['paymentMethod'];
@@ -837,7 +839,7 @@ class Invoice {
   Invoice({this.id, this.invoiceNumber, this.amount, this.status});
 
   Invoice.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
+    id = JsonParser.asInt(json['id']);
     invoiceNumber = json['invoiceNumber'];
     amount = json['amount'];
     status = json['status'];
