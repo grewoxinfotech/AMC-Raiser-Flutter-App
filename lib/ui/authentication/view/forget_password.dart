@@ -33,30 +33,24 @@ class _ForgetPasswordState extends State<ForgetPassword> {
         Container(
           height: 23.w,
           width: 23.w,
+          padding: EdgeInsets.all(2.2.w),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: AppColors.white,
             borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: AppColors.border.withValues(alpha: 0.8),
+            ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.25),
+                color: AppColors.primary.withValues(alpha: 0.12),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
-          child: Center(
-            child: Text(
-              'R',
-              style: TextStyle(
-                fontSize: 30.sp,
-                fontFamily: AppFonts.bold,
-                color: Colors.white,
-              ),
-            ),
+          child: Image.asset(
+            'assets/images/Raiser AMC Logo.png',
+            fit: BoxFit.contain,
           ),
         ),
         SizedBox(height: 1.8.h),

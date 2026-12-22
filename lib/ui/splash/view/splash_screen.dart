@@ -252,29 +252,28 @@ class _SplashScreenState extends State<SplashScreen>
                           );
                         },
                         child: Container(
-                          height: 20.w,
-                          width: 20.w,
+                          height: 23.w,
+                          width: 23.w,
+                          padding: EdgeInsets.all(2.2.w),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: AppColors.border.withValues(alpha: 0.8),
                             ),
-                            borderRadius: BorderRadius.circular(23),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.28),
+                                color: AppColors.primary.withValues(alpha: 0.14),
                                 blurRadius: 24,
                                 spreadRadius: 0,
                                 offset: const Offset(0, 10),
                               ),
                             ],
                           ),
-                          child: Icon(
-                            Icons.verified_user_rounded,
-                            size: 29.sp,
-                            color: AppColors.white,
+                          child: Image.asset(
+                            'assets/images/Raiser AMC Logo.png',
+                            fit: BoxFit.contain,
                           ),
                         ),
                       ),

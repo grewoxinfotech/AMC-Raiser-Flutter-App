@@ -102,28 +102,28 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Container(
                                   height: 25.w,
                                   width: 25.w,
+                                  padding: EdgeInsets.all(2.2.w),
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFF3978FF),
-                                        Color(0xFF4F46E5),
-                                      ],
+                                    color: AppColors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: AppColors.border.withValues(
+                                        alpha: 0.8,
+                                      ),
                                     ),
-                                    borderRadius: BorderRadius.circular(18),
                                     boxShadow: [
                                       BoxShadow(
                                         color: AppColors.primary.withValues(
-                                          alpha: 0.25,
+                                          alpha: 0.10,
                                         ),
-                                        blurRadius: 15,
+                                        blurRadius: 16,
                                         offset: const Offset(0, 6),
                                       ),
                                     ],
                                   ),
-                                  child: Icon(
-                                    Icons.layers_rounded,
-                                    color: AppColors.white,
-                                    size: 35.sp,
+                                  child: Image.asset(
+                                    'assets/images/Raiser AMC Logo.png',
+                                    fit: BoxFit.contain,
                                   ),
                                 ),
 
